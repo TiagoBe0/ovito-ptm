@@ -1,0 +1,5 @@
+timestep        0.001
+velocity        all create ${temp} ${seed} mom yes rot yes dist gaussian
+fix             f_eq all npt temp ${temp} ${temp} 0.1 ${nptspec}
+run             ${neq}
+unfix           f_eq

@@ -1,0 +1,7 @@
+stage,population,atoms,ptm_other,ptm_fcc,ptm_hcp,amorphous
+assembled,central_source_r_lt_10,240,239,0,1,171
+assembled,insert_source,3963,3933,6,24,2011
+assembled,matrix_source,12063,1356,10707,0,22
+relaxed,central_source_r_lt_10,240,48,153,39,0
+relaxed,insert_source,3963,913,2335,715,0
+relaxed,matrix_source,12063,200,11763,100,0

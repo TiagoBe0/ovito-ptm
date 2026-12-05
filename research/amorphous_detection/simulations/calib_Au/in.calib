@@ -1,0 +1,38 @@
+units           metal
+dimension       3
+boundary        p p p
+atom_style      atomic
+
+variable        case      index perfect
+variable        run       index test
+variable        temp      index 0
+variable        seed      index 12345
+variable        radius    index 10.0
+variable        tmelt     index 3000.0
+variable        nmelt     index 20000
+variable        neq       index 20000
+variable        simdir    index .
+variable        datadir   index .
+variable        a0        equal 4.07011
+variable        relaxspec string "iso 0.0"
+variable        nptspec   string "iso 0.0 0.0 1.0"
+
+include         ${simdir}/geom_${case}.in
+
+mass            * 196.97
+pair_style      eam/alloy
+pair_coeff      * * /home/santi/Documents/lammps2026/potentials/Au-Grochola-JCP05.eam.alloy Au Au
+
+neighbor        2.0 bin
+neigh_modify    delay 0 every 1 check yes
+
+thermo          500
+thermo_style    custom step temp pe press lx ly lz
+
+min_style       cg
+include         ${simdir}/relax.in
+
+if              "${case} == sphere" then "include ${simdir}/melt.in"
+if              "${temp} > 0" then "include ${simdir}/thermal.in"
+
+write_dump      all custom ${datadir}/${run}.dump id type x y z modify sort id

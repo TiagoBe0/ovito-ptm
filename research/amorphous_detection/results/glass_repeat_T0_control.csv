@@ -1,0 +1,5 @@
+sample,group,atoms,ptm_other,fcc,hcp,amorphous,ptm_changed,structure_changed
+glass_T0,bulk,16384,16204,46,132,11087,0,0
+glass_T0,central,240,239,0,1,171,0,0
+glass_repeat_T0,bulk,16384,16204,46,132,11086,0,1
+glass_repeat_T0,central,240,239,0,1,171,0,0

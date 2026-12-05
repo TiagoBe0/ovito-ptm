@@ -1,0 +1,1 @@
+read_data       ${datadir}/poly.lmp extra/atom/types 1

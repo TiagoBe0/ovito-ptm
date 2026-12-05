@@ -1,0 +1,3 @@
+include         ${simdir}/geom_perfect.in
+group           vac id 1 4100 8200 12300
+delete_atoms    group vac

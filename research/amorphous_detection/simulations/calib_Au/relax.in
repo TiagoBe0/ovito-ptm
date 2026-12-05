@@ -1,0 +1,5 @@
+minimize        1.0e-8 1.0e-10 10000 100000
+fix             f_relax all box/relax ${relaxspec}
+minimize        1.0e-8 1.0e-10 10000 100000
+unfix           f_relax
+minimize        1.0e-8 1.0e-10 10000 100000

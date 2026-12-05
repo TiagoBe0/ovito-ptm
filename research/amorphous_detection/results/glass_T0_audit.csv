@@ -1,0 +1,5 @@
+group,atoms,ptm_other,ptm_matched,depth_min,depth_max,neighbor_ends,neighbor_ends_outside,fraction_neighbors_outside
+inside,11087,11080,7,1,4,131665,18421,0.139908
+outside,5297,5124,173,0,2,62883,44462,0.707059
+outside_crystalline,2372,2202,170,0,0,28244,17322,0.613298
+outside_point,2925,2922,3,1,2,34639,27140,0.783510

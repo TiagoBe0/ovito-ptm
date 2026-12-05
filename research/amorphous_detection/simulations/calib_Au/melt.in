@@ -1,0 +1,12 @@
+variable        cx equal 0.5*(xlo+xhi)
+variable        cy equal 0.5*(ylo+yhi)
+variable        cz equal 0.5*(zlo+zhi)
+region          rmelt sphere ${cx} ${cy} ${cz} ${radius} units box
+group           melt region rmelt
+set             group melt type 2
+timestep        0.001
+velocity        melt create ${tmelt} ${seed} mom yes rot no dist gaussian
+fix             f_melt melt nvt temp ${tmelt} ${tmelt} 0.1
+run             ${nmelt}
+unfix           f_melt
+include         ${simdir}/relax.in

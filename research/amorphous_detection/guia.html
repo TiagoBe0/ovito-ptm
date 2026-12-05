@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detección de regiones amorfas en OVITO · Método y validación</title>
+<style>
+:root{color-scheme:light;--ink:#172f36;--blue:#125d70;--line:#cad7d5;--paper:#fcfbf7}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1.05rem/1.6 "Source Sans 3",system-ui,sans-serif}main,header,nav{max-width:57rem;margin:auto;padding:0 clamp(1rem,4vw,3rem)}header{padding-top:3.5rem}h1,h2{font-family:"PT Serif",Georgia,serif;line-height:1.13;letter-spacing:-.025em}h1{font-size:clamp(2.45rem,6vw,4.5rem);margin:.35em 0}h2{font-size:clamp(1.75rem,4vw,2.5rem);margin:.15em 0 .5em}header p{max-width:45rem}.meta{color:var(--blue);font-weight:650}.intro{font-size:1.2rem}nav{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;margin-top:2rem}a{color:var(--blue);text-underline-offset:.2em}section{border-top:1px solid var(--line);margin-top:2rem;padding-top:1.7rem}li{margin:.55rem 0}ol{padding-left:1.35rem}li::marker{color:var(--blue);font-weight:bold}code,pre{font-family:"IBM Plex Mono",monospace;font-size:.9em}pre,aside{background:#e9f1ef;padding:1rem;border-radius:.3rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:.96rem}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:.55rem .5rem}thead{background:#e9f1ef}.scroll{overflow:auto}caption{text-align:left;font-weight:650;margin:.4rem 0}h3{margin:1.55rem 0 .3rem}main{padding-bottom:3rem}p{margin:.6rem 0}a:focus-visible{outline:3px solid #de812e} @media print{nav{display:none}body{background:white;font-size:10pt}header{padding-top:0}tr,aside{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<p class="meta">OVITO · Identify amorphous regions · 4 de diciembre de 2026</p>
+<h1>¿Dónde empieza una región amorfa?</h1>
+<p class="intro">Un átomo en un borde de grano puede tener un entorno desordenado. Para marcar una región amorfa, el modificador busca un conjunto de átomos cuyo desorden se extienda en tres dimensiones y tenga suficiente profundidad y tamaño.</p>
+<p>La entrada es una sola configuración atómica con celda tridimensional. La salida describe la estructura en ese instante. Distinguir un vidrio de un líquido exige además información sobre la movilidad de los átomos.</p>
+</header>
+<nav aria-label="Contenido"><a href="#metodo">Cómo funciona</a><a href="#validacion">Pruebas y resultados</a><a href="#limites">Límites conocidos</a><a href="#uso">Probarlo en OVITO</a></nav>
+<main>
+<section id="metodo"><h2>Del entorno de un átomo a una región</h2>
+<ol>
+<li><strong>Construir la lista de vecinos.</strong> Para el Au se usa por defecto un radio de 3,5 Å, respetando las condiciones periódicas de la celda. La propiedad <code>Coordination</code> cuenta cuántos vecinos hay dentro de ese radio.</li>
+<li><strong>Medir si los entornos vecinos tienen orientaciones parecidas.</strong> Para cada átomo se representan las direcciones de sus enlaces con los componentes de orden orientacional de Steinhardt de grado 6. Un vecino cuenta como enlace conectado si el producto escalar normalizado entre ambas representaciones supera 0,5. Con al menos siete enlaces conectados, el átomo sirve de referencia ordenada. OVITO también entrega q₄, q₆ y sus promedios locales para inspección.</li>
+<li><strong>Encontrar el núcleo.</strong> La profundidad es la distancia mínima hasta una referencia ordenada, medida en saltos entre vecinos. Un átomo desordenado puede iniciar la región a tres o más saltos, o cuando ninguna referencia es alcanzable (profundidad −1). Además debe tener al menos tres vecinos y una distribución de enlaces con extensión en tres direcciones. El cociente entre las extensiones cuadráticas medias, expresadas como longitudes RMS, de los ejes más estrecho y más ancho debe superar 0,3.</li>
+<li><strong>Reconstruir el borde y contar.</strong> Desde esos núcleos el algoritmo avanza hasta tres saltos por átomos desordenados. Cada componente conectado de al menos 50 átomos recibe la etiqueta <code>Amorphous</code> y un identificador de región. Por eso un átomo en el borde puede pertenecer a la región aunque su propia profundidad sea menor que tres.</li>
+</ol>
+<p>Los componentes desordenados restantes reciben una etiqueta geométrica. Los suficientemente grandes se evalúan por sus radios de giro para detectar formas lineales o planares. Los pequeños y los que quedan sin esas formas reciben <code>Point defect</code>, una categoría que también abarca grupos compactos. Una referencia ordenada con menos de diez vecinos recibe <code>Surface</code>.</p>
+<p><a href="../../src/ovito/particles/modifier/analysis/amorphous/IdentifyAmorphousRegionsModifier.cpp">Implementación en C++</a></p></section>
+<section id="validacion"><h2>¿Qué se puso a prueba?</h2>
+<h3>Orden local y geometrías conocidas</h3>
+<p>El test automático <code>AmorphousRegionsSelfTest</code> comprueba los parámetros de orden en configuraciones conocidas, entre ellas FCC, HCP, BCC y un icosaedro. También ejercita la clasificación espacial. En controles aislados, una cadena de 60 átomos quedó enteramente como defecto lineal y una monocapa inclinada de 80 átomos como defecto planar. En la prueba de una esfera sintética atravesada por una lámina, el cálculo independiente en NumPy reprodujo los conteos de C++: 312 amorfos y 196 planares.</p>
+<p><a href="../../src/ovito/particles/modifier/analysis/amorphous/IdentifyAmorphousRegionsSelfTestService.cpp">Casos del test automático</a> · <a href="scripts/amorphous_reference.py">Implementación de referencia</a></p>
+<h3>Controles negativos de oro</h3>
+<p>Con los mismos parámetros se obtuvieron <strong>cero etiquetas amorfas en 300 239 observaciones atómicas de 16 configuraciones</strong>. Se incluyeron FCC, película con superficie libre, policristal, vacancia y poro a 0, 300 y 600 K, y dislocación a 0 K. Son observaciones acumuladas sobre esas muestras.</p>
+<p>El policristal a 600 K ilustra la diferencia entre las preguntas de ambos métodos. El ajuste a plantillas cristalinas de PTM (<i>Polyhedral Template Matching</i>) asignó <code>Other</code> a 13 546 de 28 832 átomos. El modificador encontró cero átomos en regiones amorfas. PTM se usó como comparación independiente. <a href="results/au_default_2026-12-03.csv">Conteos por muestra y temperatura</a></p>
+<h3>Vidrio masivo e inclusiones</h3>
+<p>En el vidrio de Au preparado por fusión y minimización, el modificador identificó una región de <strong>11 087 de 16 384 átomos (67,67 %)</strong>. Esa cifra mide cobertura de la muestra preparada. La etiqueta de preparación por sí sola no establece la estructura final de cada átomo. La distribución radial de vecinos g(r) mostró que parte del material excluido también tenía capas anchas, parecidas a las del interior detectado. <a href="results/glass_T0_rdf.png">Distribución radial por grupo frente al FCC</a></p>
+<div class="scroll"><table><caption>Seguimiento por ID de los mismos 240 átomos centrales del vidrio</caption>
+<thead><tr><th scope="col">Preparación</th><th scope="col">PTM Other antes → después</th><th scope="col">Clasificados amorfos antes → después</th></tr></thead>
+<tbody><tr><th scope="row">Vidrio masivo, segunda relajación</th><td>239 → 239</td><td>171 → 171</td></tr><tr><th scope="row">Vidrio insertado en FCC, radio 20 Å</th><td>239 → 77</td><td>168 → 0</td></tr><tr><th scope="row">Vidrio insertado en FCC, radio 26 Å</th><td>239 → 48</td><td>171 → 0</td></tr></tbody></table></div>
+<p>Después de la relajación de las inclusiones, PTM reconoció orden FCC o HCP en 163 y 192 de esos 240 átomos, respectivamente. Ninguna inclusión conservó un núcleo vítreo verificable de tamaño suficiente. En el control masivo, repetir las tres minimizaciones cambió la etiqueta del modificador en un solo átomo de toda la caja. <a href="results/glass_repeat_T0_control.csv">Control masivo</a> · <a href="results/insert_R20_T0_stages.csv">Inclusión de 20 Å</a> · <a href="results/insert_R26_T0_stages.csv">Inclusión de 26 Å</a></p>
+</section>
+<section id="limites"><h2>Hasta dónde llega la validación</h2>
+<aside><strong>La sensibilidad para una inclusión amorfa persistente sigue abierta.</strong> En otra serie de ocho esferas de Au calentadas dentro de una matriz, entre el 93,3 % y el 100 % de los átomos calentados terminaron con orden FCC según PTM. Para medir cuánto interior vítreo se recupera, cuánto cristal se incorpora y cuál es el radio mínimo detectable hace falta verificar la estructura de la inclusión después de relajarla. <a href="results/au_inclusions_default_2026-12-03.csv">Serie de ocho esferas</a></aside>
+<p>Hay dos falsos positivos reproducidos con los valores de Au. Un cristal cúbico simple dio 1000/1000 átomos amorfos porque cada sitio tenía seis enlaces conectados y se exigían siete. Una bicapa cuadrada ordenada dio 200/200 amorfos porque los enlaces entre capas aportaban extensión en la tercera dirección. El radio de vecinos, el umbral de orden y la prueba de espesor requieren controles adecuados a cada material. <a href="../mesa-directiva.md">Registro de pruebas, parámetros y contraejemplos</a></p>
+</section>
+<section id="uso"><h2>Probarlo en OVITO</h2>
+<p>Desde la raíz del repositorio, abrí el vidrio masivo con la compilación local.</p>
+<pre><code>./build-release/bin/ovito research/amorphous_detection/data/calib_Au/glass_T0.dump</code></pre>
+<p>En <b>Add modification</b>, elegí <b>Identify amorphous regions</b>. Con los valores por defecto deberías obtener una región de 11 087 átomos. En el inspector, <code>Connected Bonds</code> permite revisar el orden local, <code>Disorder Depth</code> indica la distancia al entorno ordenado y <code>Amorphous Region</code> identifica el componente (0 para los átomos exteriores). La tabla por región informa tamaño, número de átomos del núcleo y profundidad máxima.</p>
+<p>Para reproducir la prueba automática del modificador:</p>
+<pre><code>QT_QPA_PLATFORM=offscreen ctest --test-dir build-release -R '^AmorphousRegionsSelfTest$' --output-on-failure</code></pre>
+</section></main></body></html>
