@@ -8,8 +8,11 @@ Cada línea de investigación agrega uno o más modificadores nativos en C++ baj
 
 ## Líneas
 
+La [mesa directiva de Santi, Claude y Codex](mesa-directiva.md) reúne los hallazgos de revisión y las decisiones pendientes.
+
 | Carpeta | Modificador C++ | Estado |
 |---|---|---|
+| [`amorphous_detection/`](amorphous_detection/) | `IdentifyAmorphousRegionsModifier` | calibración en Au |
 | [`dislocation_tracking/`](dislocation_tracking/) | `src/ovito/crystalanalysis/modifier/tracking/DislocationTrackingModifier` | en desarrollo |
 | [`vacancy_analysis/`](vacancy_analysis/) | `src/ovito/particles/modifier/analysis/vacancy/VacancyAnalysisModifier` | en desarrollo |
 | [`amorphous_carbon/`](amorphous_carbon/) | `src/ovito/particles/modifier/analysis/amorphous_carbon/` | en desarrollo |
