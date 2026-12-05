@@ -623,8 +623,8 @@ void StructureAnalysis::identifyStructuresPTM(TaskProgress& progress, const Simu
             return;
     }
 
-    // Use a slightly more lenient RMSD cutoff than the default to capture defect-zone atoms.
-    ptm.setRmsdCutoff(0.12);
+    // Use the same RMSD cutoff as the Polyhedral Template Matching modifier's default.
+    ptm.setRmsdCutoff(0.1);
 
     size_t n = positions()->size();
 
