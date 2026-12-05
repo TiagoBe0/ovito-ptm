@@ -59,23 +59,24 @@ def write_frame(out, header, data, timestep):
 def make_translate(args):
     header, columns, data = read_first_frame(args.source)
     ix = columns.index("x")
-    # Limites de la caja en x, para reenvolver despues de trasladar.
-    xlo, xhi = (float(v) for v in header[5].split()[:2])
-    lx = xhi - xlo
+    # Limites de la caja en x, y, z para reenvolver despues de trasladar (la inclinacion de la
+    # caja del caso patron es ~1e-3 A, despreciable al reenvolver en y).
+    lo = np.array([float(header[5 + k].split()[0]) for k in range(3)])
+    hi = np.array([float(header[5 + k].split()[1]) for k in range(3)])
+    step = np.array([args.dx, args.dy, args.dz])
 
     rng = np.random.default_rng(args.seed)
     out_path = Path(args.out or "dump.known_translate.lammpstrj")
     with open(out_path, "w") as out:
         for i in range(args.frames):
             frame = data.copy()
-            frame[:, ix] += i * args.dx
+            frame[:, ix:ix + 3] += i * step
             if args.noise > 0:
                 frame[:, ix:ix + 3] += rng.normal(0.0, args.noise, size=(len(frame), 3))
-            frame[:, ix] = xlo + np.mod(frame[:, ix] - xlo, lx)
+            frame[:, ix:ix + 3] = lo + np.mod(frame[:, ix:ix + 3] - lo, hi - lo)
             write_frame(out, header, frame, i)
-    print(f"{out_path}: {args.frames} frames, dx = {args.dx} A/frame")
-    print(f"velocidad impuesta = {args.dx / args.dt:.4f} A/ps = {args.dx / args.dt * 100:.1f} m/s "
-          f"(con --dt {args.dt})")
+    print(f"{out_path}: {args.frames} frames, paso = ({args.dx}, {args.dy}, {args.dz}) A/frame")
+    print(f"velocidad impuesta = {np.linalg.norm(step) / args.dt:.4f} A/ps (con --dt {args.dt})")
 
 
 def make_glide(args):
@@ -133,7 +134,9 @@ def main():
 
     t = sub.add_parser("translate")
     t.add_argument("--source", required=True, help="dump de MD del que se toma el primer frame")
-    t.add_argument("--dx", type=float, default=0.2, help="desplazamiento por frame, A")
+    t.add_argument("--dx", type=float, default=0.2, help="desplazamiento por frame en x, A")
+    t.add_argument("--dy", type=float, default=0.0, help="desplazamiento por frame en y, A")
+    t.add_argument("--dz", type=float, default=0.0, help="desplazamiento por frame en z, A")
     t.add_argument("--frames", type=int, default=150)
     t.add_argument("--dt", type=float, default=0.1, help="tiempo por frame, ps (solo para informar)")
     t.add_argument("--noise", type=float, default=0.0, help="sigma del ruido gaussiano por frame, A")

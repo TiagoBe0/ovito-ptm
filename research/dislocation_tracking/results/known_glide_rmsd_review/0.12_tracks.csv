@@ -1,0 +1,4 @@
+track_id,first_frame,last_frame,lifetime_frames,appearances,lifetime_time,burgers_family,mean_length,velocity
+0,0,59,60,60,14.75,Other,39.9817314,1.9969582
+1,0,59,60,60,14.75,1/2<110> (Perfect),39.9682441,0.000936985396
+2,0,59,60,60,14.75,1/6<112> (Shockley),39.9595817,0.197804862
