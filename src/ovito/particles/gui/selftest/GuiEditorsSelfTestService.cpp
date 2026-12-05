@@ -28,6 +28,7 @@
 #include <ovito/gui/desktop/mainwin/cmdpanel/ModifyCommandPage.h>
 #include <ovito/gui/desktop/mainwin/data_inspector/DataInspectorPanel.h>
 #include <ovito/gui/desktop/mainwin/OverlayDrawer.h>
+#include <ovito/gui/base/actions/ActionManager.h>
 #include <ovito/particles/objects/Particles.h>
 #include <ovito/gui/desktop/properties/PropertiesPanel.h>
 #include <ovito/gui/desktop/properties/PropertiesEditor.h>
@@ -273,6 +274,31 @@ void GuiEditorsSelfTestService::tick()
             }
             else {
                 qInfo().noquote() << "  PASS panels closed at startup;" << drawers.size() << "drawers; data inspector opens and closes its drawer";
+            }
+
+            // Inserting a modifier, overlay or utility switches pages through the command panel actions. These must
+            // open the drawer, so that the new editor is seen, and keep the side rail's page buttons in step.
+            OverlayDrawer* commandDrawer = nullptr;
+            for(OverlayDrawer* drawer : drawers) {
+                if(drawer != inspectorDrawer)
+                    commandDrawer = drawer;
+            }
+            auto railChecked = [&](MainWindow::CommandPanelPage page) {
+                const QAction* rail = _ui->mainWindow()->findChild<QAction*>(QStringLiteral("KinkRailPage%1").arg((int)page));
+                return rail && rail->isChecked();
+            };
+            _ui->actionManager()->getAction(ACTION_COMMAND_PANEL_MODIFY)->trigger();
+            const bool modifyShown = commandDrawer->isOpen() && _ui->mainWindow()->currentCommandPanelPage() == MainWindow::MODIFY_PAGE && railChecked(MainWindow::MODIFY_PAGE);
+            _ui->actionManager()->getAction(ACTION_COMMAND_PANEL_RENDER)->trigger();
+            const bool renderShown = commandDrawer->isOpen() && _ui->mainWindow()->currentCommandPanelPage() == MainWindow::RENDER_PAGE
+                && railChecked(MainWindow::RENDER_PAGE) && !railChecked(MainWindow::MODIFY_PAGE);
+            commandDrawer->closeDrawer();
+            if(!modifyShown || !renderShown) {
+                qCritical().noquote() << "  FAIL command panel actions: pipeline page shown in the open drawer:" << modifyShown << ", rendering page:" << renderShown;
+                _failures++;
+            }
+            else {
+                qInfo().noquote() << "  PASS command panel actions open the drawer on their page and check its rail button";
             }
         }
     }

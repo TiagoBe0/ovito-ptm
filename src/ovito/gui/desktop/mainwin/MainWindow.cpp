@@ -428,8 +428,9 @@ void MainWindow::createMainToolbar()
     // page already shown closes the drawer again.
     QActionGroup* pageGroup = new QActionGroup(this);
     pageGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
-    auto addPageAction = [&](CommandPanelPage page, const char* iconName, const QString& text) {
+    auto addPageAction = [&](CommandPanelPage page, const char* iconName, const QString& text, const char* commandActionId) {
         QAction* action = pageGroup->addAction(QIcon::fromTheme(QString::fromLatin1(iconName)), text);
+        action->setObjectName(QStringLiteral("KinkRailPage%1").arg((int)page));
         action->setCheckable(true);
         action->setToolTip(text);
         connect(action, &QAction::triggered, this, [this, page](bool checked) {
@@ -440,11 +441,14 @@ void MainWindow::createMainToolbar()
         });
         _mainToolbar->addAction(action);
         _commandPageActions.push_back(action);
+        // The command panel's own page action is triggered after inserting a modifier, overlay or utility:
+        // open the drawer too, so that the new editor is seen, and check this button.
+        connect(actionManager()->getAction(commandActionId), &QAction::triggered, this, [this, page]() { setCurrentCommandPanelPage(page); });
     };
-    addPageAction(MODIFY_PAGE, "command_panel_tab_modify", tr("Pipeline"));
-    addPageAction(RENDER_PAGE, "command_panel_tab_render", tr("Rendering"));
-    addPageAction(OVERLAY_PAGE, "command_panel_tab_overlays", tr("Viewport layers"));
-    addPageAction(UTILITY_PAGE, "command_panel_tab_utilities", tr("Utilities"));
+    addPageAction(MODIFY_PAGE, "command_panel_tab_modify", tr("Pipeline"), ACTION_COMMAND_PANEL_MODIFY);
+    addPageAction(RENDER_PAGE, "command_panel_tab_render", tr("Rendering"), ACTION_COMMAND_PANEL_RENDER);
+    addPageAction(OVERLAY_PAGE, "command_panel_tab_overlays", tr("Viewport layers"), ACTION_COMMAND_PANEL_OVERLAYS);
+    addPageAction(UTILITY_PAGE, "command_panel_tab_utilities", tr("Utilities"), ACTION_COMMAND_PANEL_UTILITIES);
     connect(_commandDrawer, &OverlayDrawer::openChanged, this, [this](bool open) {
         if(!open) {
             for(QAction* action : _commandPageActions)
