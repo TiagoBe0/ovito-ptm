@@ -215,6 +215,27 @@ SharedFuture<void> DislocationTrackingModificationNode::computeTracks(const Modi
 }
 
 /******************************************************************************
+* Arc-length weighted centroid of a dislocation line.
+******************************************************************************/
+Point3 DislocationTrackingModificationNode::lineCentroid(const std::deque<Point3>& line)
+{
+    if(line.empty())
+        return Point3::Origin();
+    Vector3 weighted = Vector3::Zero();
+    Vector3 pointSum = line.front() - Point3::Origin();
+    FloatType totalLength = 0;
+    for(size_t k = 1; k < line.size(); k++) {
+        const FloatType len = (line[k] - line[k-1]).length();
+        weighted += len * ((line[k-1] - Point3::Origin()) + (line[k] - Point3::Origin())) / 2;
+        totalLength += len;
+        pointSum += line[k] - Point3::Origin();
+    }
+    if(totalLength > FLOATTYPE_EPSILON)
+        return Point3::Origin() + weighted / totalLength;
+    return Point3::Origin() + pointSum / (FloatType)line.size();
+}
+
+/******************************************************************************
 * Extracts the descriptors of all segments of one trajectory frame.
 ******************************************************************************/
 void DislocationTrackingModificationNode::FrameCollector::operator()(int frame, const PipelineFlowState& state)
@@ -241,13 +262,7 @@ void DislocationTrackingModificationNode::FrameCollector::operator()(int frame, 
         const DislocationSegment* seg = segments[i];
         SegmentDescriptor& d = descriptors[i];
 
-        // Centroid = average of the sampling points.
-        if(!seg->line.empty()) {
-            Vector3 sum = Vector3::Zero();
-            for(const Point3& p : seg->line)
-                sum += p - Point3::Origin();
-            d.centroid = Point3::Origin() + sum / (FloatType)seg->line.size();
-        }
+        d.centroid = lineCentroid(seg->line);
 
         // Line direction (end-to-end), used to project the drift velocity perpendicular to the line.
         if(seg->line.size() >= 2) {

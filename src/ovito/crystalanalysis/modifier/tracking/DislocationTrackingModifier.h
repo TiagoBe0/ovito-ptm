@@ -177,6 +177,11 @@ public:
         FloatType velocity = -1;     ///< Glide drift speed, or -1 if the track is too short-lived to fit one.
     };
 
+    /// Centroid of a dislocation line: midpoints of its consecutive spans weighted by span length.
+    /// Unlike the mean of the sampling points, it does not depend on where DXA opens a periodic
+    /// line or on how densely it samples each span. Falls back to the point mean for a zero-length line.
+    static Point3 lineCentroid(const std::deque<Point3>& line);
+
     /// Returns true if the trajectory has already been scanned and tracks have been assigned.
     bool tracksReady() const { return _tracksComputed; }
 

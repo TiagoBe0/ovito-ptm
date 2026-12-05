@@ -142,5 +142,61 @@ class VelocityExportTest(unittest.TestCase):
                                 self.assertAlmostEqual(float(row[field]), max(speeds) if field == "max_velocity" else expected)
 
 
+class LineCentroidTest(unittest.TestCase):
+    """A periodic polyline whose transverse centroid is (20, 20) however DXA opens or samples it."""
+    PERIOD = 40.0
+    FRAMES = 20
+
+    def polyline(self, f, dx):
+        a, b = np.array([18.0 + dx*f, 20, 0]), np.array([22.0 + dx*f, 20, 20])
+        shift = np.array([0, 0, self.PERIOD])
+        start, mid = (a, b) if f % 2 == 0 else (b, a + shift)
+        pts = [start, mid, start + shift]
+        if f % 4 >= 2:
+            # Asymmetric collinear subdivision of one of the two spans.
+            k = 1 if f % 4 == 2 else 2
+            p, q = pts[k-1], pts[k]
+            pts[k:k] = [p + t*(q - p) for t in (0.1, 0.2, 0.3)]
+        if f % 3 == 0:
+            pts.insert(1, pts[1])  # repeated vertex: a zero-length span
+        return np.array(pts)
+
+    def run_case(self, root, dx):
+        dump = root / "loop.ca"
+        with dump.open("w") as stream:
+            for f in range(self.FRAMES):
+                point = np.array([[5.0, 5, 5]] * 3)  # zero-length line: falls back to the point
+                write_frame(stream, f, [([0.5, 0.5, 0], self.polyline(f, dx)), ([0.5, -0.5, 0], point)],
+                            SimpleNamespace(box=self.PERIOD, a0=4.08), np.eye(3))
+        output = root / "frames.csv"
+        subprocess.run([OVITO, "--nogui", "--nthreads", "1", "--dislocation-track",
+                        "--dislocation-track-input", dump, "--dislocation-track-no-dxa",
+                        "--dislocation-track-output", output, "--dislocation-track-time-per-frame", "0.1"],
+                       env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}, capture_output=True, check=True)
+        return read_csv(root / "frames_assignments.csv"), read_csv(root / "frames_tracks.csv")
+
+    def test_still_and_translated(self):
+        for dx, speed in [(0.0, 0.0), (0.2, 2.0)]:
+            with self.subTest(dx=dx), tempfile.TemporaryDirectory() as temp:
+                assignments, tracks = self.run_case(Path(temp), dx)
+                point = [a for a in assignments if float(a["length"]) == 0]
+                self.assertEqual(len(point), self.FRAMES)
+                for a in point:
+                    self.assertEqual([float(a[f"centroid_{c}"]) for c in "xyz"], [5, 5, 5])
+                ids = {a["track_id"] for a in point}
+                assignments = [a for a in assignments if float(a["length"]) > 0]
+                tracks = [t for t in tracks if t["track_id"] not in ids]
+                self.assertEqual(len(tracks), 1)
+                self.assertEqual(len(assignments), self.FRAMES)
+                for a in assignments:
+                    f = int(a["source_frame"])
+                    self.assertAlmostEqual(float(a["centroid_x"]), 20 + dx*f, delta=1e-4, msg=f"frame {f}")
+                    self.assertAlmostEqual(float(a["centroid_y"]), 20, delta=1e-4, msg=f"frame {f}")
+                self.assertAlmostEqual(float(tracks[0]["velocity"]), speed, delta=0.005)
+                t = [0.1*int(a["source_frame"]) for a in assignments]
+                slope = np.polyfit(t, [float(a["centroid_x"]) for a in assignments], 1)[0]
+                self.assertAlmostEqual(slope, speed, delta=0.005)
+
+
 if __name__ == "__main__":
     unittest.main()

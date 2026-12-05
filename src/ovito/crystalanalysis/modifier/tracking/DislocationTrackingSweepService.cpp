@@ -527,12 +527,7 @@ void DislocationTrackingSweepService::runSweep(const RunParameters& params)
         if(const DislocationNetwork* network = state.getObject<DislocationNetwork>()) {
             const int frameIndex = attr(state, QStringLiteral("SourceFrame"), frame).toInt();
             for(const DislocationSegment* seg : network->segments()) {
-                Point3 c = Point3::Origin();
-                if(!seg->line.empty()) {
-                    Vector3 sum = Vector3::Zero();
-                    for(const Point3& p : seg->line) sum += p - Point3::Origin();
-                    c = Point3::Origin() + sum / (FloatType)seg->line.size();
-                }
+                const Point3 c = DislocationTrackingModificationNode::lineCentroid(seg->line);
                 writeCsvRow(assignOut, {
                     QString::number(frameIndex),
                     QString::number(seg->id),

@@ -109,7 +109,7 @@ Diseño en dos clases:
 
 2. **Extracción de descriptores** (`FrameCollector`): por cada segmento de dislocación arma un
    `SegmentDescriptor` compacto con:
-   - `centroid` (promedio de los puntos de la línea),
+   - `centroid` (puntos medios de los tramos ponderados por su longitud; no depende de dónde DXA abre una línea periódica ni de cuántos puntos tiene cada tramo; también es el centroide del CSV de asignaciones),
    - `burgersSpatial` (vector de Burgers en coordenadas espaciales),
    - `length`, `structure`, y `typeId` (familia de Burgers, mapeada a un ID denso por nombre).
 
