@@ -1,0 +1,47 @@
+OVITO (fork del grupo) para Linux de 64 bits - versión portable
+===============================================================
+
+No hace falta instalar nada.
+
+1. Descomprimir el zip en cualquier carpeta.
+2. Abrir OVITO desde una terminal:
+       ./ovito
+   (o doble clic en el archivo "ovito", si el explorador de archivos permite
+   ejecutar scripts). No ejecutar bin/ovito directamente: el script "ovito"
+   indica dónde están las bibliotecas incluidas.
+
+Modo sin interfaz (scripts y servicios por línea de comandos):
+       ./ovito --nogui --help
+
+Requisitos: glibc 2.39 o más nueva (Ubuntu 24.04 o posterior, Linux Mint 22,
+Debian 13, Fedora 40, etc.). Ver la versión con: ldd --version
+Usa OpenGL, X11 y las fuentes del sistema. En sesiones Wayland corre a través
+de XWayland, que viene instalado en los escritorios comunes.
+
+Si los viewports quedan negros o el programa se cierra al arrancar
+------------------------------------------------------------------
+Pasa en máquinas virtuales, escritorio remoto o sin drivers de OpenGL. Probar
+con OpenGL por software (más lento, pero funciona):
+       LIBGL_ALWAYS_SOFTWARE=1 ./ovito
+
+Qué incluye
+-----------
+OVITO 3.14.1 con los modificadores agregados por el grupo, entre ellos:
+- Identify amorphous regions (nuevo, en "Structure identification"): separa
+  regiones amorfas de defectos cristalinos en un único snapshot, con q4/q6,
+  enlaces conectados y profundidad de desorden. Los umbrales por defecto
+  todavía están en calibración.
+- Seguimiento de dislocaciones (Dislocation tracking) con velocidad por
+  dislocación. Cuando un frame no tiene velocidades medibles, la velocidad
+  media/mediana/máxima queda vacía (NaN) y measured_velocity_count = 0.
+- Análisis de vacancias, SOM, Time series, Spatial binning, Identify fcc
+  planar faults, Calculate local entropy, Bond order, Structure factor, etc.
+
+Nota: el DXA usa ahora un cutoff RMSD de 0,1 para PTM (antes 0,12), igual al
+valor por defecto del modificador PTM.
+
+No incluye los plugins de machine learning (necesitan LibTorch).
+
+Licencias
+---------
+OVITO es software libre (GPLv3 / MIT). Qt se distribuye bajo LGPLv3.
