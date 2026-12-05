@@ -27,6 +27,8 @@
 #include <ovito/gui/desktop/mainwin/cmdpanel/CommandPanel.h>
 #include <ovito/gui/desktop/mainwin/cmdpanel/ModifyCommandPage.h>
 #include <ovito/gui/desktop/mainwin/data_inspector/DataInspectorPanel.h>
+#include <ovito/gui/desktop/mainwin/OverlayDrawer.h>
+#include <ovito/particles/objects/Particles.h>
 #include <ovito/gui/desktop/properties/PropertiesPanel.h>
 #include <ovito/gui/desktop/properties/PropertiesEditor.h>
 #include <ovito/gui/desktop/properties/DefaultPropertiesEditor.h>
@@ -241,22 +243,37 @@ void GuiEditorsSelfTestService::tick()
     PipelineListModel* pipelineModel = page->pipelineListModel();
     _ticksInPhase++;
 
-    // The data inspector panel must start collapsed, leaving the viewports all the vertical space.
+    // The panels must start closed, leaving the viewports the whole window. The data inspector lives in a
+    // drawer that its own open() and collapse() requests show and hide.
     if(!_inspectorChecked) {
         _inspectorChecked = true;
+        const QList<OverlayDrawer*> drawers = _ui->mainWindow()->findChildren<OverlayDrawer*>();
         DataInspectorPanel* inspector = _ui->mainWindow()->findChild<DataInspectorPanel*>();
-        QSplitter* splitter = inspector ? qobject_cast<QSplitter*>(inspector->parentWidget()) : nullptr;
-        if(!splitter) {
-            qCritical().noquote() << "  FAIL data inspector: panel or its splitter not found";
+        OverlayDrawer* inspectorDrawer = nullptr;
+        for(OverlayDrawer* drawer : drawers) {
+            if(inspector && drawer->isAncestorOf(inspector))
+                inspectorDrawer = drawer;
+        }
+        if(drawers.size() < 2 || !inspectorDrawer) {
+            qCritical().noquote() << "  FAIL panels: expected the command panel and data inspector drawers, found" << drawers.size() << "drawer(s)";
             _failures++;
         }
-        else if(splitter->sizes().value(1) > inspector->minimumSizeHint().height()) {
-            qCritical().noquote() << "  FAIL data inspector collapsed at startup: splitter sizes" << splitter->sizes()
-                << "(panel minimum" << inspector->minimumSizeHint().height() << ")";
+        else if(std::any_of(drawers.begin(), drawers.end(), [](OverlayDrawer* drawer) { return drawer->isOpen(); })) {
+            qCritical().noquote() << "  FAIL panels closed at startup: at least one drawer is open";
             _failures++;
         }
         else {
-            qInfo().noquote() << "  PASS data inspector collapsed at startup: splitter sizes" << splitter->sizes();
+            inspector->open();
+            bool openedByInspector = inspectorDrawer->isOpen();
+            inspector->collapse();
+            bool closedByInspector = !inspectorDrawer->isOpen();
+            if(!openedByInspector || !closedByInspector) {
+                qCritical().noquote() << "  FAIL data inspector drawer: open() opened it:" << openedByInspector << ", collapse() closed it:" << closedByInspector;
+                _failures++;
+            }
+            else {
+                qInfo().noquote() << "  PASS panels closed at startup;" << drawers.size() << "drawers; data inspector opens and closes its drawer";
+            }
         }
     }
 
@@ -271,10 +288,40 @@ void GuiEditorsSelfTestService::tick()
             startEvaluation();
         if(!_evaluation.isFinished())
             return;
+        if(const DataCollection* data = _evaluation.result().data()) {
+            if(const Particles* particles = data->getObject<Particles>())
+                _expectedParticleCount = (qlonglong)particles->elementCount();
+        }
         _evaluation.reset();
+        _phase = Phase::WaitForMetrics;
+        _ticksInPhase = 0;
+        [[fallthrough]];
+
+    case Phase::WaitForMetrics: {
+        // The metrics strip on the right of the viewports must be visible without opening anything and show the
+        // particle count of the pipeline output and a histogram with data.
+        const QWidget* strip = _ui->mainWindow()->findChild<QWidget*>(QStringLiteral("KinkMetricsStrip"));
+        const QLabel* summary = _ui->mainWindow()->findChild<QLabel*>(QStringLiteral("KinkMetricsSummary"));
+        const QLabel* stats = _ui->mainWindow()->findChild<QLabel*>(QStringLiteral("KinkMetricsHistogramStats"));
+        const QString expectedCount = QStringLiteral("<b>%1</b>").arg(QLocale().toString(_expectedParticleCount));
+        const bool shown = strip && strip->isVisibleTo(_ui->mainWindow()) && summary && stats;
+        const bool countShown = shown && (_expectedParticleCount < 0 || summary->text().contains(expectedCount));
+        const bool histogramShown = shown && !stats->text().isEmpty();
+        if(!countShown || !histogramShown) {
+            if(_ticksInPhase <= 200)
+                return;
+            _failures++;
+            _report << QStringLiteral("  FAIL  metrics strip: shown %1, particle count %2 shown %3, histogram filled %4 (summary: %5)")
+                .arg(shown).arg(_expectedParticleCount).arg(countShown).arg(histogramShown).arg(summary ? summary->text() : QString());
+            qCritical().noquote() << _report.back();
+        }
+        else {
+            qInfo().noquote() << "  PASS metrics strip shows" << _expectedParticleCount << "particles and the histogram:" << stats->text();
+        }
         _phase = Phase::Setup;
         _ticksInPhase = 0;
         [[fallthrough]];
+    }
 
     case Phase::Setup:
         if(_steps.front().className != QStringLiteral("BaderChargeIntegrationModifier") && !findNode(QStringLiteral("CreateBondsModifier"))) {

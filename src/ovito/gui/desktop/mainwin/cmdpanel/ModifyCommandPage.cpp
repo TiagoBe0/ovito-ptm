@@ -207,7 +207,6 @@ ModifyCommandPage::ModifyCommandPage(MainWindowUI& ui, QWidget* parent) : QWidge
     _splitter->setStretchFactor(1,1);
 
     // Create About panel.
-    createAboutPanel();
 
     // Initialize state.
     onSelectedItemChanged();
@@ -265,12 +264,6 @@ void ModifyCommandPage::onSelectedItemChanged()
     if(selectedObject != _propertiesPanel->editObject()) {
         _propertiesPanel->setEditObject(selectedObject);
     }
-
-    // Whenever no object is selected, show information about the program.
-    if(pipelineListModel()->selectedItems().empty())
-        _aboutRollout->show();
-    else
-        _aboutRollout->hide();
 }
 
 /******************************************************************************
@@ -297,45 +290,6 @@ void ModifyCommandPage::onModifierStackDoubleClicked(const QModelIndex& index)
 }
 
 /******************************************************************************
-* Creates the rollout panel that shows information about the application
-* whenever no object is selected.
-******************************************************************************/
-void ModifyCommandPage::createAboutPanel()
-{
-    QWidget* rollout = new QWidget();
-    QVBoxLayout* layout = new QVBoxLayout(rollout);
-    layout->setContentsMargins(8,8,8,8);
-
-    QTextBrowser* aboutLabel = new QTextBrowser(rollout);
-    aboutLabel->setObjectName("AboutLabel");
-    aboutLabel->setOpenExternalLinks(true);
-    aboutLabel->setMinimumHeight(600);
-    aboutLabel->setFrameStyle(QFrame::NoFrame | QFrame::Plain);
-    aboutLabel->viewport()->setAutoFillBackground(false);
-    layout->addWidget(aboutLabel);
-
-    QByteArray newsPage;
-#if !defined(OVITO_BUILD_APPSTORE_VERSION)
-    QSettings settings;
-    if(settings.value("updates/check_for_updates", true).toBool()) {
-        // Retrieve cached news page from settings store.
-        newsPage = settings.value("news/cached_webpage").toByteArray();
-    }
-    if(newsPage.isEmpty()) {
-        QResource res("/gui/mainwin/command_panel/about_panel.html");
-        newsPage = QByteArray((const char *)res.data(), (int)res.size());
-    }
-#else
-    QResource res("/gui/mainwin/command_panel/about_panel_no_updates.html");
-    newsPage = QByteArray((const char *)res.data(), (int)res.size());
-#endif
-
-    // Display cached newsPage
-    _aboutRollout = _propertiesPanel->addRollout(rollout, Application::applicationName());
-    showProgramNotice(QString::fromUtf8(newsPage.constData()));
-}
-
-/******************************************************************************
 * Displays the given HTML page content in the About pane.
 ******************************************************************************/
 void ModifyCommandPage::showProgramNotice(const QString& htmlPage)
@@ -353,6 +307,8 @@ void ModifyCommandPage::showProgramNotice(const QString& htmlPage)
     finalText.replace(QStringLiteral("<p>&nbsp;</p>"), previewNotice);
 #endif
 
+    if(!_aboutRollout)
+        return;
     QTextBrowser* aboutLabel = _aboutRollout->findChild<QTextBrowser*>("AboutLabel");
     OVITO_CHECK_POINTER(aboutLabel);
     aboutLabel->setHtml(finalText);

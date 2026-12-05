@@ -28,6 +28,9 @@
 
 namespace Ovito {
 
+class OverlayDrawer;
+class ViewerSidePanel;
+
 /**
  * \brief The main window of the application.
  *
@@ -187,7 +190,7 @@ private:
     /// The UI object associated with this widget.
     OORef<MainWindowUI> _ui;
 
-    /// The upper main toolbar.
+    /// The vertical side rail with the main actions and the drawer buttons.
     QToolBar* _mainToolbar;
 
     /// The internal status bar widget.
@@ -210,6 +213,18 @@ private:
 
     /// The UI panel containing the data inspector tabs.
     DataInspectorPanel* _dataInspector;
+
+    /// The drawer that slides out over the viewports and holds the command panel.
+    OverlayDrawer* _commandDrawer;
+
+    /// The drawer that slides up over the viewports and holds the data inspector.
+    OverlayDrawer* _inspectorDrawer;
+
+    /// The always-visible panels in the metrics strip to the right of the viewports.
+    std::vector<OORef<ViewerSidePanel>> _sidePanels;
+
+    /// The checkable side rail actions that open the command panel pages, indexed by CommandPanelPage.
+    QList<QAction*> _commandPageActions;
 
     /// The title string to use for the main window (without any dynamic content).
     QString _baseWindowTitle;

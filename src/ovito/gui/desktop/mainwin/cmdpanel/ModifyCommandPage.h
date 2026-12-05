@@ -79,11 +79,6 @@ protected Q_SLOTS:
 
 private:
 
-    /// Creates the rollout panel that shows information about the application whenever no object is selected.
-    void createAboutPanel();
-
-private:
-
     /// This list box shows the modifier stack of the selected scene node(s).
     QListView* _pipelineWidget;
 
@@ -97,7 +92,7 @@ private:
     PropertiesPanel* _propertiesPanel;
 
     /// The panel displaying information about the application when no object is selected.
-    Rollout* _aboutRollout;
+    Rollout* _aboutRollout = nullptr;
 
     /// The splitter widget separating the pipeline editor and the properties panel.
     QSplitter* _splitter;

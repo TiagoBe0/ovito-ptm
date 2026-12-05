@@ -47,11 +47,14 @@
 #include <ovito/core/viewport/ViewportConfiguration.h>
 #include <ovito/core/viewport/ViewportWindow.h>
 #include <ovito/core/utilities/concurrent/TaskProgress.h>
+#include <ovito/core/app/PluginManager.h>
 #include "MainWindow.h"
 #include "ViewportsPanel.h"
 #include "TaskDisplayWidget.h"
 #include "cmdpanel/CommandPanel.h"
 #include "data_inspector/DataInspectorPanel.h"
+#include "OverlayDrawer.h"
+#include "ViewerSidePanel.h"
 
 #ifdef Q_OS_MAC
 #include <ApplicationServices/ApplicationServices.h> // Needed in MainWindow::checkAccessibilityAccess()
@@ -64,7 +67,7 @@ namespace Ovito {
 ******************************************************************************/
 void MainWindow::initializeWindow()
 {
-    _baseWindowTitle = tr("%1 (Open Visualization Tool)").arg(Application::applicationName());
+    _baseWindowTitle = Application::applicationName();
 #if defined(OVITO_DEVELOPMENT_BUILD_DATE)
     _baseWindowTitle += tr(" - Development build %1 created on %2").arg(Application::applicationVersionString()).arg(QStringLiteral(OVITO_DEVELOPMENT_BUILD_DATE));
 #endif
@@ -86,78 +89,130 @@ void MainWindow::initializeWindow()
     // Create the main menu
     createMainMenu();
 
-    // Create the main toolbar.
-    createMainToolbar();
-
-    // Create the viewports panel and the data inspector panel.
-    QSplitter* dataInspectorSplitter = new QSplitter();
-    dataInspectorSplitter->setOrientation(Qt::Vertical);
-    dataInspectorSplitter->setChildrenCollapsible(false);
-    dataInspectorSplitter->setHandleWidth(0);
+    // Create the viewer area: the viewports fill it, and the panels slide out over them on demand.
+    QWidget* viewerArea = new QWidget();
+    viewerArea->setObjectName(QStringLiteral("KinkViewerArea"));
+    QVBoxLayout* viewerAreaLayout = new QVBoxLayout(viewerArea);
+    viewerAreaLayout->setContentsMargins(0, 0, 0, 0);
+    viewerAreaLayout->setSpacing(0);
     _viewportsPanel = new ViewportsPanel(*this);
-    dataInspectorSplitter->addWidget(_viewportsPanel);
-    _dataInspector = new DataInspectorPanel(ui());
-    dataInspectorSplitter->addWidget(_dataInspector);
-    dataInspectorSplitter->setStretchFactor(0, 1);
-    dataInspectorSplitter->setStretchFactor(1, 0);
-    // Start with the data inspector collapsed to its tab bar, so that the viewports get all the vertical space.
-    // Otherwise the splitter sizes the panel to the preferred height of its largest tab page.
-    // The user expands it with the button next to the tabs or by clicking a tab.
-    dataInspectorSplitter->setSizes({ QWIDGETSIZE_MAX, 0 });
-    setCentralWidget(dataInspectorSplitter);
+    viewerAreaLayout->addWidget(_viewportsPanel);
+
+    // The central widget holds the viewer area and, to its right, the strip of always-visible metrics panels.
+    QWidget* centralContainer = new QWidget();
+    QHBoxLayout* centralLayout = new QHBoxLayout(centralContainer);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    centralLayout->addWidget(viewerArea, 1);
+    setCentralWidget(centralContainer);
     _viewportsPanel->setFocus(Qt::OtherFocusReason);
 
-    // Create the animation panel below the viewports.
-    QWidget* animationPanel = new QWidget();
-    QVBoxLayout* animationPanelLayout = new QVBoxLayout();
-    animationPanelLayout->setSpacing(0);
-    animationPanelLayout->setContentsMargins(0, 1, 0, 0);
-    animationPanel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    animationPanel->setLayout(animationPanelLayout);
+    // Create the command panel inside a drawer on the left edge of the viewer area.
+    // The side rail switches its pages, so its own tab row is not needed.
+    _commandPanel = new CommandPanel(ui(), this);
+    _commandPanel->setTabBarVisible(false);
+    QWidget* commandDrawerContents = new QWidget();
+    QVBoxLayout* commandDrawerLayout = new QVBoxLayout(commandDrawerContents);
+    commandDrawerLayout->setContentsMargins(0, 0, 0, 0);
+    commandDrawerLayout->setSpacing(0);
+    QHBoxLayout* pipelineSelectorLayout = new QHBoxLayout();
+    pipelineSelectorLayout->setContentsMargins(8, 6, 8, 6);
+    pipelineSelectorLayout->addWidget(new QLabel(tr("Pipeline:")));
+    pipelineSelectorLayout->addWidget(new SceneNodeSelectionBox(*this), 1);
+    commandDrawerLayout->addLayout(pipelineSelectorLayout);
+    commandDrawerLayout->addWidget(_commandPanel, 1);
+    _commandDrawer = new OverlayDrawer(OverlayDrawer::LeftEdge, QStringLiteral("command_panel_width"), 400, viewerArea);
+    _commandDrawer->setContentWidget(commandDrawerContents);
 
-    // Create animation time slider
+    // Create the data inspector inside a drawer on the bottom edge of the viewer area.
+    _dataInspector = new DataInspectorPanel(ui());
+    _inspectorDrawer = new OverlayDrawer(OverlayDrawer::BottomEdge, QStringLiteral("data_inspector_height"), 320, viewerArea);
+    _inspectorDrawer->setContentWidget(_dataInspector);
+    connect(_dataInspector, &DataInspectorPanel::openRequested, _inspectorDrawer, &OverlayDrawer::openDrawer);
+    connect(_dataInspector, &DataInspectorPanel::collapseRequested, _inspectorDrawer, &OverlayDrawer::closeDrawer);
+
+    // Create the metrics strip from the side panels that the plugins provide. They show the output of the
+    // selected pipeline, which the data inspector fetches even while its drawer is closed.
+    for(OvitoClassPtr clazz : PluginManager::instance().listClasses(ViewerSidePanel::OOClass()))
+        _sidePanels.push_back(static_object_cast<ViewerSidePanel>(clazz->createInstance()));
+    std::sort(_sidePanels.begin(), _sidePanels.end(), [](const OORef<ViewerSidePanel>& a, const OORef<ViewerSidePanel>& b) { return a->orderingKey() < b->orderingKey(); });
+    if(!_sidePanels.empty()) {
+        QWidget* stripContents = new QWidget();
+        QVBoxLayout* stripLayout = new QVBoxLayout(stripContents);
+        stripLayout->setContentsMargins(0, 0, 0, 0);
+        stripLayout->setSpacing(0);
+        for(const OORef<ViewerSidePanel>& panel : _sidePanels)
+            stripLayout->addWidget(panel->createWidget());
+        stripLayout->addStretch(1);
+        QScrollArea* metricsStrip = new QScrollArea();
+        metricsStrip->setObjectName(QStringLiteral("KinkMetricsStrip"));
+        metricsStrip->setWidget(stripContents);
+        metricsStrip->setWidgetResizable(true);
+        metricsStrip->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        metricsStrip->setFrameShape(QFrame::NoFrame);
+        metricsStrip->setFixedWidth(240);
+        centralLayout->addWidget(metricsStrip);
+        connect(_dataInspector, &DataInspectorPanel::pipelineOutputUpdated, this, [this]() {
+            for(const OORef<ViewerSidePanel>& panel : _sidePanels)
+                panel->updateDisplay(_dataInspector->pipelineOutput());
+        });
+    }
+
+    // Create the side rail.
+    createMainToolbar();
+
+    // Create the viewport camera controls, floating in the top right corner of the viewer area.
+    QToolBar* cameraControlBar = new QToolBar(viewerArea);
+    cameraControlBar->setObjectName(QStringLiteral("KinkCameraControls"));
+    cameraControlBar->setOrientation(Qt::Vertical);
+    cameraControlBar->setIconSize(QSize(18, 18));
+    cameraControlBar->addAction(actionManager()->getAction(ACTION_VIEWPORT_ZOOM));
+    cameraControlBar->addAction(actionManager()->getAction(ACTION_VIEWPORT_PAN));
+    cameraControlBar->addAction(actionManager()->getAction(ACTION_VIEWPORT_ORBIT));
+    cameraControlBar->addSeparator();
+    cameraControlBar->addAction(actionManager()->getAction(ACTION_VIEWPORT_ZOOM_SCENE_EXTENTS));
+    cameraControlBar->addAction(actionManager()->getAction(ACTION_VIEWPORT_FOV));
+    cameraControlBar->addAction(actionManager()->getAction(ACTION_VIEWPORT_MAXIMIZE));
+    cameraControlBar->adjustSize();
+    // Keep the camera controls in the corner when the viewer area is resized.
+    class CornerAnchor : public QObject {
+    public:
+        CornerAnchor(QWidget* widget) : QObject(widget), _widget(widget) { widget->parentWidget()->installEventFilter(this); }
+        bool eventFilter(QObject* watched, QEvent* event) override {
+            if(event->type() == QEvent::Resize) {
+                QWidget* area = static_cast<QWidget*>(watched);
+                _widget->move(area->width() - _widget->width() - 8, 8);
+            }
+            return false;
+        }
+    private:
+        QWidget* _widget;
+    };
+    new CornerAnchor(cameraControlBar);
+    cameraControlBar->raise();
+
+    // Create the bottom bar: one thin row with the animation controls, the time slider and the status display.
+    QWidget* bottomBar = new QWidget();
+    bottomBar->setObjectName(QStringLiteral("KinkBottomBar"));
+    bottomBar->setAttribute(Qt::WA_StyledBackground);
+    bottomBar->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    QHBoxLayout* bottomBarLayout = new QHBoxLayout(bottomBar);
+    bottomBarLayout->setContentsMargins(4, 2, 4, 2);
+    bottomBarLayout->setSpacing(4);
+
+    QToolBar* animationControlBar = new QToolBar();
+    animationControlBar->setIconSize(QSize(18, 18));
+    animationControlBar->addAction(actionManager()->getAction(ACTION_GOTO_START_OF_ANIMATION));
+    animationControlBar->addAction(actionManager()->getAction(ACTION_GOTO_PREVIOUS_FRAME));
+    animationControlBar->addAction(actionManager()->getAction(ACTION_TOGGLE_ANIMATION_PLAYBACK));
+    animationControlBar->addAction(actionManager()->getAction(ACTION_GOTO_NEXT_FRAME));
+    animationControlBar->addAction(actionManager()->getAction(ACTION_GOTO_END_OF_ANIMATION));
+    bottomBarLayout->addWidget(animationControlBar);
+
     AnimationTimeSlider* timeSlider = new AnimationTimeSlider(ui());
-    animationPanelLayout->addWidget(timeSlider);
-    AnimationTrackBar* trackBar = new AnimationTrackBar(ui(), timeSlider);
-    animationPanelLayout->addWidget(trackBar);
+    timeSlider->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    bottomBarLayout->addWidget(timeSlider, 3);
 
-    // Create status bar.
-    QWidget* statusBarContainer = new QWidget();
-    statusBarContainer->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    _statusBarLayout = new QHBoxLayout(statusBarContainer);
-    _statusBarLayout->setContentsMargins(2,0,0,0);
-    _statusBarLayout->setSpacing(2);
-    animationPanelLayout->addWidget(statusBarContainer, 1);
-
-    _statusBar = new StatusBar();
-    _statusBar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    _statusBarLayout->addWidget(_statusBar);
-    _statusBar->overflowWidget()->setParent(animationPanel);
-
-    TaskDisplayWidget* taskDisplay = new TaskDisplayWidget(this);
-    taskDisplay->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
-    _statusBarLayout->addWidget(taskDisplay, 1);
-
-    _coordinateDisplay = new CoordinateDisplayWidget(ui(), animationPanel);
-    _coordinateDisplay->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
-    _statusBarLayout->addWidget(_coordinateDisplay);
-    _statusBarLayout->addStrut(std::max(_coordinateDisplay->sizeHint().height(), taskDisplay->sizeHint().height()));
-
-    // Create the animation control toolbar.
-    QToolBar* animationControlBar1 = new QToolBar();
-    animationControlBar1->addAction(actionManager()->getAction(ACTION_GOTO_START_OF_ANIMATION));
-    animationControlBar1->addSeparator();
-    animationControlBar1->addAction(actionManager()->getAction(ACTION_GOTO_PREVIOUS_FRAME));
-    animationControlBar1->addAction(actionManager()->getAction(ACTION_TOGGLE_ANIMATION_PLAYBACK));
-    animationControlBar1->addAction(actionManager()->getAction(ACTION_GOTO_NEXT_FRAME));
-    animationControlBar1->addSeparator();
-    animationControlBar1->addAction(actionManager()->getAction(ACTION_GOTO_END_OF_ANIMATION));
-    QToolBar* animationControlBar2 = new QToolBar();
-    animationControlBar2->addAction(actionManager()->getAction(ACTION_AUTO_KEY_MODE_TOGGLE));
-    QWidget* animationTimeSpinnerContainer = new QWidget();
-    QHBoxLayout* animationTimeSpinnerLayout = new QHBoxLayout(animationTimeSpinnerContainer);
-    animationTimeSpinnerLayout->setContentsMargins(0,0,0,0);
-    animationTimeSpinnerLayout->setSpacing(0);
     class TimeEditBox : public QLineEdit {
     public:
         virtual QSize sizeHint() const { return minimumSizeHint(); }
@@ -166,76 +221,44 @@ void MainWindow::initializeWindow()
     timeEditBox->setToolTip(tr("Current Animation Time"));
     AnimationTimeSpinner* currentTimeSpinner = new AnimationTimeSpinner(ui());
     currentTimeSpinner->setTextBox(timeEditBox);
+    QWidget* animationTimeSpinnerContainer = new QWidget();
+    QHBoxLayout* animationTimeSpinnerLayout = new QHBoxLayout(animationTimeSpinnerContainer);
+    animationTimeSpinnerLayout->setContentsMargins(0,0,0,0);
+    animationTimeSpinnerLayout->setSpacing(0);
     animationTimeSpinnerLayout->addWidget(timeEditBox, 1);
     animationTimeSpinnerLayout->addWidget(currentTimeSpinner);
-    animationControlBar2->addWidget(animationTimeSpinnerContainer);
-    animationControlBar2->addAction(actionManager()->getAction(ACTION_ANIMATION_SETTINGS));
-    animationControlBar2->addWidget(new QWidget());
-
-    QWidget* animationControlPanel = new QWidget();
-    QVBoxLayout* animationControlPanelLayout = new QVBoxLayout(animationControlPanel);
-    animationControlPanelLayout->setSpacing(0);
-    animationControlPanelLayout->setContentsMargins(0, 1, 0, 0);
-    animationControlPanelLayout->addWidget(animationControlBar1);
-    animationControlPanelLayout->addWidget(animationControlBar2);
-    animationControlPanelLayout->addStretch(1);
-    animationControlPanel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
     animationTimeSpinnerContainer->setStyle(QApplication::style());
+    bottomBarLayout->addWidget(animationTimeSpinnerContainer);
 
-    // Create the viewport control toolbar.
-    QToolBar* viewportControlBar1 = new QToolBar();
-    viewportControlBar1->addAction(actionManager()->getAction(ACTION_VIEWPORT_ZOOM));
-    viewportControlBar1->addAction(actionManager()->getAction(ACTION_VIEWPORT_PAN));
-    viewportControlBar1->addAction(actionManager()->getAction(ACTION_VIEWPORT_ORBIT));
-    QToolBar* viewportControlBar2 = new QToolBar();
-    viewportControlBar2->addAction(actionManager()->getAction(ACTION_VIEWPORT_ZOOM_SCENE_EXTENTS));
-    viewportControlBar2->addAction(actionManager()->getAction(ACTION_VIEWPORT_FOV));
-    viewportControlBar2->addAction(actionManager()->getAction(ACTION_VIEWPORT_MAXIMIZE));
-    QWidget* viewportControlPanel = new QWidget();
-    QVBoxLayout* viewportControlPanelLayout = new QVBoxLayout(viewportControlPanel);
-    viewportControlPanelLayout->setSpacing(0);
-    viewportControlPanelLayout->setContentsMargins(0, 1, 0, 0);
-    viewportControlPanelLayout->addWidget(viewportControlBar1);
-    QHBoxLayout* sublayout = new QHBoxLayout();
-    sublayout->addStretch(1);
-    sublayout->addWidget(viewportControlBar2);
-    viewportControlPanelLayout->addLayout(sublayout);
-    viewportControlPanelLayout->addStretch(1);
-    viewportControlPanel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    QToolBar* animationSettingsBar = new QToolBar();
+    animationSettingsBar->setIconSize(QSize(18, 18));
+    animationSettingsBar->addAction(actionManager()->getAction(ACTION_AUTO_KEY_MODE_TOGGLE));
+    animationSettingsBar->addAction(actionManager()->getAction(ACTION_ANIMATION_SETTINGS));
+    bottomBarLayout->addWidget(animationSettingsBar);
 
-    // Create the command panel.
-    _commandPanel = new CommandPanel(ui(), this);
+    // Status messages, running tasks and the transformation display share the right end of the row.
+    QWidget* statusBarContainer = new QWidget();
+    statusBarContainer->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    _statusBarLayout = new QHBoxLayout(statusBarContainer);
+    _statusBarLayout->setContentsMargins(2,0,0,0);
+    _statusBarLayout->setSpacing(2);
+    bottomBarLayout->addWidget(statusBarContainer, 2);
 
-    // Create the bottom docking widget.
-    QWidget* bottomDockWidget = new QWidget();
-    bottomDockWidget->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    QGridLayout* bottomDockLayout = new QGridLayout(bottomDockWidget);
-    bottomDockLayout->setContentsMargins(0,0,0,0);
-    bottomDockLayout->setSpacing(0);
-    QFrame* separatorLine = new QFrame();
-    QPalette pal = separatorLine->palette();
-    pal.setColor(QPalette::WindowText, pal.color(QPalette::Mid));
-    separatorLine->setFrameShape(QFrame::HLine);
-    separatorLine->setFrameShadow(QFrame::Plain);
-    separatorLine->setPalette(pal);
-    bottomDockLayout->addWidget(separatorLine, 1, 0, 1, 5);
-    bottomDockLayout->addWidget(animationPanel, 2, 0);
-    separatorLine = new QFrame();
-    separatorLine->setFrameShape(QFrame::VLine);
-    separatorLine->setFrameShadow(QFrame::Plain);
-    separatorLine->setPalette(pal);
-    bottomDockLayout->addWidget(separatorLine, 2, 1);
-    bottomDockLayout->addWidget(animationControlPanel, 2, 2);
-    separatorLine = new QFrame();
-    separatorLine->setFrameShape(QFrame::VLine);
-    separatorLine->setFrameShadow(QFrame::Plain);
-    separatorLine->setPalette(pal);
-    bottomDockLayout->addWidget(separatorLine, 2, 3);
-    bottomDockLayout->addWidget(viewportControlPanel, 2, 4);
+    _statusBar = new StatusBar();
+    _statusBar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    _statusBarLayout->addWidget(_statusBar);
+    _statusBar->overflowWidget()->setParent(bottomBar);
 
-    // Create docking widgets.
-    createDockPanel(tr("Bottom panel"), "BottomPanel", Qt::BottomDockWidgetArea, Qt::BottomDockWidgetArea, bottomDockWidget);
-    createDockPanel(tr("Command Panel"), "CommandPanel", Qt::RightDockWidgetArea, Qt::DockWidgetAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea), _commandPanel);
+    TaskDisplayWidget* taskDisplay = new TaskDisplayWidget(this);
+    taskDisplay->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
+    _statusBarLayout->addWidget(taskDisplay, 1);
+
+    _coordinateDisplay = new CoordinateDisplayWidget(ui(), bottomBar);
+    _coordinateDisplay->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
+    _statusBarLayout->addWidget(_coordinateDisplay);
+    _statusBarLayout->addStrut(std::max(_coordinateDisplay->sizeHint().height(), taskDisplay->sizeHint().height()));
+
+    createDockPanel(tr("Bottom panel"), "BottomPanel", Qt::BottomDockWidgetArea, Qt::BottomDockWidgetArea, bottomBar);
 
     // Update window title when document path changes.
     connect(&datasetContainer(), &DataSetContainer::filePathChanged, this, [this](const QString& filePath) { setWindowFilePath(filePath); });
@@ -381,42 +404,71 @@ void MainWindow::createMainMenu()
 ******************************************************************************/
 void MainWindow::createMainToolbar()
 {
-    _mainToolbar = addToolBar(tr("Main Toolbar"));
+    _mainToolbar = new QToolBar(tr("Side Rail"));
     _mainToolbar->setObjectName("MainToolbar");
     _mainToolbar->setMovable(false);
+    _mainToolbar->setFloatable(false);
+    _mainToolbar->setOrientation(Qt::Vertical);
+    _mainToolbar->setIconSize(QSize(22, 22));
+    addToolBar(Qt::LeftToolBarArea, _mainToolbar);
 
     _mainToolbar->addAction(actionManager()->getAction(ACTION_FILE_IMPORT));
-    _mainToolbar->addAction(actionManager()->getAction(ACTION_FILE_REMOTE_IMPORT));
-
-    _mainToolbar->addSeparator();
-
     _mainToolbar->addAction(actionManager()->getAction(ACTION_FILE_OPEN));
     _mainToolbar->addAction(actionManager()->getAction(ACTION_FILE_SAVE));
-
     _mainToolbar->addSeparator();
-
     _mainToolbar->addAction(actionManager()->getAction(ACTION_EDIT_UNDO));
     _mainToolbar->addAction(actionManager()->getAction(ACTION_EDIT_REDO));
-
     _mainToolbar->addSeparator();
-
     _mainToolbar->addAction(actionManager()->getAction(ACTION_SELECTION_MODE));
     _mainToolbar->addAction(actionManager()->getAction(ACTION_XFORM_MOVE_MODE));
     _mainToolbar->addAction(actionManager()->getAction(ACTION_XFORM_ROTATE_MODE));
-
     _mainToolbar->addSeparator();
 
+    // Buttons that open the command panel drawer on one of its pages. Clicking the button of the
+    // page already shown closes the drawer again.
+    QActionGroup* pageGroup = new QActionGroup(this);
+    pageGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+    auto addPageAction = [&](CommandPanelPage page, const char* iconName, const QString& text) {
+        QAction* action = pageGroup->addAction(QIcon::fromTheme(QString::fromLatin1(iconName)), text);
+        action->setCheckable(true);
+        action->setToolTip(text);
+        connect(action, &QAction::triggered, this, [this, page](bool checked) {
+            if(checked)
+                setCurrentCommandPanelPage(page);
+            else
+                _commandDrawer->closeDrawer();
+        });
+        _mainToolbar->addAction(action);
+        _commandPageActions.push_back(action);
+    };
+    addPageAction(MODIFY_PAGE, "command_panel_tab_modify", tr("Pipeline"));
+    addPageAction(RENDER_PAGE, "command_panel_tab_render", tr("Rendering"));
+    addPageAction(OVERLAY_PAGE, "command_panel_tab_overlays", tr("Viewport layers"));
+    addPageAction(UTILITY_PAGE, "command_panel_tab_utilities", tr("Utilities"));
+    connect(_commandDrawer, &OverlayDrawer::openChanged, this, [this](bool open) {
+        if(!open) {
+            for(QAction* action : _commandPageActions)
+                action->setChecked(false);
+        }
+    });
+
+    QAction* inspectorAction = new QAction(QIcon::fromTheme(QStringLiteral("inspector_view_table")), tr("Data tables"), this);
+    inspectorAction->setCheckable(true);
+    inspectorAction->setToolTip(tr("Data tables"));
+    connect(inspectorAction, &QAction::triggered, _inspectorDrawer, &OverlayDrawer::setOpen);
+    connect(_inspectorDrawer, &OverlayDrawer::openChanged, inspectorAction, &QAction::setChecked);
+    _mainToolbar->addAction(inspectorAction);
+
+    QWidget* spacer = new QWidget();
+    spacer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+    _mainToolbar->addWidget(spacer);
     _mainToolbar->addAction(actionManager()->getAction(ACTION_RENDER_ACTIVE_VIEWPORT));
 
-    _mainToolbar->addSeparator();
-
-    _mainToolbar->addAction(actionManager()->getAction(ACTION_COMMAND_QUICKSEARCH));
-
-    QLabel* pipelinesLabel = new QLabel(tr("  Pipelines: "));
-    pipelinesLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    pipelinesLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    _mainToolbar->addWidget(pipelinesLabel);
-    _mainToolbar->addWidget(new SceneNodeSelectionBox(*this));
+    // The quick command search is a text field, too wide for the rail: it goes to the right end of the menu bar.
+    QToolBar* searchBar = new QToolBar();
+    searchBar->setObjectName(QStringLiteral("KinkSearchBar"));
+    searchBar->addAction(actionManager()->getAction(ACTION_COMMAND_QUICKSEARCH));
+    menuBar()->setCornerWidget(searchBar, Qt::TopRightCorner);
 }
 
 /******************************************************************************
@@ -513,6 +565,9 @@ MainWindow::CommandPanelPage MainWindow::currentCommandPanelPage() const
 void MainWindow::setCurrentCommandPanelPage(CommandPanelPage page)
 {
     _commandPanel->setCurrentPage(page);
+    if(page < _commandPageActions.size())
+        _commandPageActions[page]->setChecked(true);
+    _commandDrawer->openDrawer();
 }
 
 /******************************************************************************

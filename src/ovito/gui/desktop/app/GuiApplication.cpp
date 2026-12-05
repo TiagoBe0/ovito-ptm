@@ -197,6 +197,39 @@ static void activateThemeColors(bool dark)
 #endif
 
 /******************************************************************************
+* Activates the light Kink theme: a fixed palette, independent of the system
+* color scheme, and the style sheet of the main window shell.
+******************************************************************************/
+static void applyKinkTheme()
+{
+    QPalette palette = qApp->palette();
+    const QColor window(0xf6, 0xf7, 0xf9);
+    const QColor text(0x1f, 0x23, 0x28);
+    const QColor accent(0x25, 0x63, 0xeb);
+    palette.setColor(QPalette::Window, window);
+    palette.setColor(QPalette::WindowText, text);
+    palette.setColor(QPalette::Base, Qt::white);
+    palette.setColor(QPalette::AlternateBase, QColor(0xf1, 0xf3, 0xf6));
+    palette.setColor(QPalette::Text, text);
+    palette.setColor(QPalette::Button, Qt::white);
+    palette.setColor(QPalette::ButtonText, text);
+    palette.setColor(QPalette::Mid, QColor(0xd0, 0xd4, 0xda));
+    palette.setColor(QPalette::Highlight, accent);
+    palette.setColor(QPalette::HighlightedText, Qt::white);
+    palette.setColor(QPalette::Link, accent);
+    palette.setColor(QPalette::ToolTipBase, Qt::white);
+    palette.setColor(QPalette::ToolTipText, text);
+    palette.setColor(QPalette::Disabled, QPalette::WindowText, QColor(0x9a, 0xa0, 0xa8));
+    palette.setColor(QPalette::Disabled, QPalette::Text, QColor(0x9a, 0xa0, 0xa8));
+    palette.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(0x9a, 0xa0, 0xa8));
+    qApp->setPalette(palette);
+
+    QFile styleSheet(QStringLiteral(":/gui/mainwin/kink.qss"));
+    if(styleSheet.open(QIODevice::ReadOnly | QIODevice::Text))
+        qApp->setStyleSheet(QString::fromUtf8(styleSheet.readAll()));
+}
+
+/******************************************************************************
 * Prepares application to start running.
 ******************************************************************************/
 MainThreadOperation GuiApplication::startupApplication()
@@ -206,6 +239,8 @@ MainThreadOperation GuiApplication::startupApplication()
     if(Application::guiEnabled()) {
         // Set up Qt event loop.
         createQtApplication(true);
+
+        applyKinkTheme();
 
         // Activate icon theme that matches the current UI theme.
         bool darkTheme = usingDarkTheme();
@@ -456,15 +491,8 @@ void GuiApplication::reportError(const Exception& ex, bool blocking)
 ******************************************************************************/
 bool GuiApplication::automaticallyEnableDarkMode()
 {
-#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
-    return true;
-#else
-    #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
-        return QSettings().value("ui/automatic_dark_mode", false).toBool();
-    #else
-        return false;
-    #endif
-#endif
+    // Kink always uses its own light theme (see applyKinkTheme()).
+    return false;
 }
 
 /******************************************************************************

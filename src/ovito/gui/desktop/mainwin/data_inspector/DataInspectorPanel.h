@@ -104,6 +104,15 @@ Q_SIGNALS:
     /// Signal is emitted whenever a different pipeline becomes the selected one.
     void selectedPipelineChanged(Pipeline* newPipeline);
 
+    /// Is emitted whenever the output of the selected pipeline has been fetched anew, even while the panel is closed.
+    void pipelineOutputUpdated();
+
+    /// Is emitted by open() when the panel is not hosted by a splitter, asking the host to show it.
+    void openRequested();
+
+    /// Is emitted by collapse() when the panel is not hosted by a splitter, asking the host to hide it.
+    void collapseRequested();
+
 protected:
 
     virtual void mouseReleaseEvent(QMouseEvent* event) override {
@@ -116,6 +125,10 @@ protected:
 
     void resizeEvent(QResizeEvent* event) override;
 
+    void showEvent(QShowEvent* event) override;
+
+    void hideEvent(QHideEvent* event) override;
+
     /// Handles timer events for this object.
     virtual void timerEvent(QTimerEvent* event) override;
 
@@ -123,6 +136,9 @@ private:
 
     /// Updates the list of visible tabs.
     void updateTabsList();
+
+    /// Activates the current applet while the panel is visible and open, and deactivates it otherwise.
+    void updateActiveState();
 
     /// Evaluates the selected pipeline to obtains its output state.
     bool updatePipelineOutput();

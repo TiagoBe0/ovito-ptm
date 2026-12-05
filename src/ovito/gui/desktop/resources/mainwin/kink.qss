@@ -1,0 +1,33 @@
+/* Kink light theme. Rules are scoped to the main window shell (by object name) so that the
+   editors and custom widgets inherited from OVITO keep their own look. */
+
+QMenuBar { background: #ffffff; border-bottom: 1px solid #e3e6ea; }
+QMenuBar::item { padding: 3px 8px; }
+QMenuBar::item:selected { background: #eef1f5; border-radius: 4px; }
+
+QToolBar#KinkSearchBar { background: transparent; border: none; padding: 1px 4px; }
+
+QMainWindow::separator { width: 1px; height: 1px; background: #e3e6ea; }
+
+QToolBar#MainToolbar { background: #ffffff; border: none; border-right: 1px solid #e3e6ea; padding: 4px 3px; spacing: 2px; }
+QToolBar#MainToolbar QToolButton { border: none; border-radius: 6px; padding: 5px; }
+QToolBar#MainToolbar QToolButton:hover { background: #eef1f5; }
+QToolBar#MainToolbar QToolButton:checked { background: #dbe7fe; }
+
+QToolBar#KinkCameraControls { background: #ffffff; border: 1px solid #e3e6ea; border-radius: 8px; padding: 2px; spacing: 1px; }
+QToolBar#KinkCameraControls QToolButton { border: none; border-radius: 5px; padding: 3px; }
+QToolBar#KinkCameraControls QToolButton:hover { background: #eef1f5; }
+QToolBar#KinkCameraControls QToolButton:checked { background: #dbe7fe; }
+
+QFrame#KinkDrawer { background: #ffffff; border: 1px solid #dfe3e8; border-radius: 8px; }
+QWidget#KinkDrawerGrip { background: transparent; }
+QWidget#KinkDrawerGrip:hover { background: #dbe7fe; }
+
+QWidget#KinkBottomBar { background: #ffffff; border-top: 1px solid #e3e6ea; }
+QWidget#KinkBottomBar QToolBar { background: transparent; border: none; spacing: 0px; }
+QWidget#KinkBottomBar QToolButton { border: none; border-radius: 5px; padding: 2px; }
+QWidget#KinkBottomBar QToolButton:hover { background: #eef1f5; }
+
+QScrollArea#KinkMetricsStrip { background: #ffffff; border-left: 1px solid #e3e6ea; }
+QScrollArea#KinkMetricsStrip > QWidget > QWidget { background: #ffffff; }
+QLabel#KinkMetricsHeading { color: #6b7280; font-weight: 600; padding-top: 4px; }

@@ -5,6 +5,7 @@
 	<file>mainwin/command_panel/about_panel.html</file>
 	<file>mainwin/command_panel/about_panel_no_updates.html</file>
 
+	<file>mainwin/kink.qss</file>
 	<file>mainwin/process-stop-16.png</file>
 	<file>mainwin/process-stop-16@2x.png</file>
 	<file>mainwin/process-stop-22.png</file>

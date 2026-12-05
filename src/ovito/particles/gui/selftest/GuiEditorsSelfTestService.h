@@ -50,7 +50,7 @@ class PropertiesEditor;
  *   --gui-editors-selftest grid        Gaussian cube file with a charge density (Bader, isosurface)
  *
  * Run with `QT_QPA_PLATFORM=offscreen ovito --gui-editors-selftest <mode>`; wired into ctest, which also points
- * XDG_CONFIG_HOME to a private directory so that parameters memorized in the user's Ovito.conf do not interfere.
+ * XDG_CONFIG_HOME to a private directory so that parameters memorized in the user's settings file do not interfere.
  * Exits with 0 when every modifier was found in the menu, got its editor and did not end in an error.
  */
 class GuiEditorsSelfTestService : public GuiApplicationService
@@ -99,7 +99,7 @@ private:
     QTimer _timer;
     std::vector<Step> _steps;
     size_t _current = 0;
-    enum class Phase { WaitForImport, Setup, Insert, WaitForEditor, Evaluate, Delete } _phase = Phase::WaitForImport;
+    enum class Phase { WaitForImport, WaitForMetrics, Setup, Insert, WaitForEditor, Evaluate, Delete } _phase = Phase::WaitForImport;
     SharedFuture<PipelineFlowState> _evaluation;
     QString _lastStatus;
     int _stableTicks = 0;
@@ -107,6 +107,7 @@ private:
     QElapsedTimer _stepClock;
     QStringList _report;
     int _failures = 0;
+    qlonglong _expectedParticleCount = -1;    ///< Particle count of the imported data, which the metrics strip must show.
     bool _inspectorChecked = false;    ///< The startup state of the data inspector panel has been checked.
 };
 

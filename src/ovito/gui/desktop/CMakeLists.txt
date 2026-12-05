@@ -35,6 +35,8 @@ OVITO_STANDARD_PLUGIN(Gui
         mainwin/MainWindowUI.cpp
         mainwin/ViewportsPanel.cpp
         mainwin/TaskDisplayWidget.cpp
+        mainwin/OverlayDrawer.cpp
+        mainwin/ViewerSidePanel.cpp
         mainwin/cmdpanel/CommandPanel.cpp
         mainwin/cmdpanel/RenderCommandPage.cpp
         mainwin/cmdpanel/ModifyCommandPage.cpp

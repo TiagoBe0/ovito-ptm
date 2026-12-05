@@ -152,10 +152,13 @@ void DataInspectorPanel::onTabBarClicked(int index)
 ******************************************************************************/
 void DataInspectorPanel::collapse()
 {
+    QSplitter* parentSplitter = qobject_cast<QSplitter*>(parentWidget());
+    if(!parentSplitter) {
+        Q_EMIT collapseRequested();
+        return;
+    }
     if(_appletContainer->height() != 0) {
-        if(QSplitter* parentSplitter = qobject_cast<QSplitter*>(parentWidget())) {
-            parentSplitter->setSizes({ parentSplitter->height(), 0 });
-        }
+        parentSplitter->setSizes({ parentSplitter->height(), 0 });
     }
 }
 
@@ -164,12 +167,15 @@ void DataInspectorPanel::collapse()
 ******************************************************************************/
 void DataInspectorPanel::open()
 {
+    QSplitter* parentSplitter = qobject_cast<QSplitter*>(parentWidget());
+    if(!parentSplitter) {
+        Q_EMIT openRequested();
+        return;
+    }
     if(_appletContainer->height() == 0) {
-        if(QSplitter* parentSplitter = qobject_cast<QSplitter*>(parentWidget())) {
-            int viewportSize = parentSplitter->height() * 2 / 3;
-            int dataInspectorSize = parentSplitter->height() - viewportSize;
-            parentSplitter->setSizes({ viewportSize, dataInspectorSize });
-        }
+        int viewportSize = parentSplitter->height() * 2 / 3;
+        int dataInspectorSize = parentSplitter->height() - viewportSize;
+        parentSplitter->setSizes({ viewportSize, dataInspectorSize });
     }
 }
 
@@ -238,7 +244,34 @@ void DataInspectorPanel::timerEvent(QTimerEvent* event)
 void DataInspectorPanel::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
-    bool isPanelOpen = (_appletContainer->height() > 0);
+    updateActiveState();
+}
+
+/******************************************************************************
+* Is called when the inspector panel becomes visible.
+******************************************************************************/
+void DataInspectorPanel::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    updateActiveState();
+}
+
+/******************************************************************************
+* Is called when the inspector panel gets hidden.
+******************************************************************************/
+void DataInspectorPanel::hideEvent(QHideEvent* event)
+{
+    QWidget::hideEvent(event);
+    updateActiveState();
+}
+
+/******************************************************************************
+* Activates the current applet while the panel is visible and open, and
+* deactivates it otherwise.
+******************************************************************************/
+void DataInspectorPanel::updateActiveState()
+{
+    bool isPanelOpen = isVisible() && (_appletContainer->height() > 0);
     if(!_inspectorActive && isPanelOpen) {
         _inspectorActive = true;
         _expandCollapseAction->setIcon(_collapseIcon);
@@ -266,6 +299,7 @@ void DataInspectorPanel::updateInspector()
 {
     // Obtain the pipeline output of the currently selected scene node.
     updatePipelineOutput();
+    Q_EMIT pipelineOutputUpdated();
 
     // Update the list of visible tabs.
     updateTabsList();

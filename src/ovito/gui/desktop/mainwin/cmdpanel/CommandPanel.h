@@ -46,6 +46,9 @@ public:
         _tabWidget->setCurrentIndex((int)newPage);
     }
 
+    /// Shows or hides the row of page tabs, for hosts that switch pages by other means.
+    void setTabBarVisible(bool visible) { _tabWidget->tabBar()->setVisible(visible); }
+
     /// Returns the currently active command page.
     MainWindow::CommandPanelPage currentPage() const { return static_cast<MainWindow::CommandPanelPage>(_tabWidget->currentIndex()); }
 
