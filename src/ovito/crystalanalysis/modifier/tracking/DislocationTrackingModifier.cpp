@@ -703,12 +703,14 @@ void DislocationTrackingModificationNode::buildTracks()
             FloatType v = velocityOfTrack(tid);
             if(v >= 0) driftHere.push_back(v);
         }
+        m.measuredVelocityCount = static_cast<int>(driftHere.size());
         if(!driftHere.empty()) {
             std::sort(driftHere.begin(), driftHere.end());
             FloatType sum = 0;
             for(FloatType v : driftHere) sum += v;
             m.meanVelocity = sum / (FloatType)driftHere.size();
-            m.medianVelocity = driftHere[driftHere.size() / 2];
+            const size_t mid = driftHere.size() / 2;
+            m.medianVelocity = (driftHere.size() % 2) ? driftHere[mid] : (driftHere[mid-1] + driftHere[mid]) / 2;
             m.maxVelocity = driftHere.back();
         }
     }
@@ -813,6 +815,7 @@ void DislocationTrackingModificationNode::applyTracks(const ModifierEvaluationRe
         state.setAttribute(QStringLiteral("DislocationTracking.annihilation"), QVariant::fromValue(m.annihilation), this);
         state.setAttribute(QStringLiteral("DislocationTracking.reactions"), QVariant::fromValue(m.reactions), this);
         state.setAttribute(QStringLiteral("DislocationTracking.total_density"), QVariant::fromValue(m.totalDensity), this);
+        state.setAttribute(QStringLiteral("DislocationTracking.measured_velocity_count"), m.measuredVelocityCount, this);
         state.setAttribute(QStringLiteral("DislocationTracking.mean_velocity"), QVariant::fromValue(m.meanVelocity), this);
         state.setAttribute(QStringLiteral("DislocationTracking.median_velocity"), QVariant::fromValue(m.medianVelocity), this);
         state.setAttribute(QStringLiteral("DislocationTracking.max_velocity"), QVariant::fromValue(m.maxVelocity), this);

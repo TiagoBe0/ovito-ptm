@@ -333,8 +333,10 @@ QString DislocationTrackingSweepService::variantToString(const QVariant& value)
         return {};
     switch(value.metaType().id()) {
     case QMetaType::Double:
+        if(!std::isfinite(value.toDouble())) return {};
         return QLocale::c().toString(value.toDouble(), 'g', 16);
     case QMetaType::Float:
+        if(!std::isfinite(value.toFloat())) return {};
         return QLocale::c().toString(value.toFloat(), 'g', 9);
     default:
         break;
@@ -467,7 +469,8 @@ void DislocationTrackingSweepService::runSweep(const RunParameters& params)
         QStringLiteral("frank_max_residual"),
         QStringLiteral("frank_mean_residual"),
         QStringLiteral("status_type"),
-        QStringLiteral("status_text")
+        QStringLiteral("status_text"),
+        QStringLiteral("measured_velocity_count")
     });
 
     // Per-segment assignment table: (frame, segment) -> track ID. This is what tracking-accuracy
@@ -518,7 +521,8 @@ void DislocationTrackingSweepService::runSweep(const RunParameters& params)
             variantToString(attr(state, QStringLiteral("DislocationTracking.frank_max_residual"))),
             variantToString(attr(state, QStringLiteral("DislocationTracking.frank_mean_residual"))),
             statusTypeName(status.type()),
-            status.text()
+            status.text(),
+            variantToString(attr(state, QStringLiteral("DislocationTracking.measured_velocity_count")))
         });
         if(const DislocationNetwork* network = state.getObject<DislocationNetwork>()) {
             const int frameIndex = attr(state, QStringLiteral("SourceFrame"), frame).toInt();

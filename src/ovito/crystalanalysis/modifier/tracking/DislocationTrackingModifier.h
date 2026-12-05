@@ -160,9 +160,10 @@ public:
         int annihilation = 0;          ///< Deaths with no surviving neighbour: true annihilation.
         int reactions = 0;             ///< Births/deaths next to another dislocation: junction splits/merges.
         FloatType totalDensity = 0;    ///< Total dislocation density (line length / cell volume).
-        FloatType meanVelocity = 0;    ///< Mean per-dislocation speed in this frame.
-        FloatType medianVelocity = 0;  ///< Median per-dislocation speed in this frame.
-        FloatType maxVelocity = 0;     ///< Maximum per-dislocation speed in this frame.
+        int measuredVelocityCount = 0;
+        FloatType meanVelocity = std::numeric_limits<FloatType>::quiet_NaN();    ///< Mean per-dislocation speed in this frame.
+        FloatType medianVelocity = std::numeric_limits<FloatType>::quiet_NaN();  ///< Median per-dislocation speed in this frame.
+        FloatType maxVelocity = std::numeric_limits<FloatType>::quiet_NaN();     ///< Maximum per-dislocation speed in this frame.
         std::vector<FloatType> densityByType;  ///< Density per Burgers vector family (indexed like _typeNames).
     };
 

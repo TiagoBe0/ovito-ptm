@@ -138,8 +138,9 @@ Diseño en dos clases:
      (track que termina con `lastFrame < N-1`), y su clasificación por vecindad:
      `nucleation`/`annihilation` (aparece o desaparece aislada) vs `reactions` (split/merge en unión),
    - `total_density` (largo total de línea / volumen de celda) y `density.<familia>`,
-   - `mean_velocity`, `median_velocity`, `max_velocity`: agregados de la deriva de los tracks
-     presentes en ese frame,
+   - `measured_velocity_count` cuenta los tracks presentes con ajuste de velocidad. Cuando vale cero,
+     `mean_velocity`, `median_velocity` y `max_velocity` quedan en blanco en el CSV y en NaN en los
+     atributos. Con mediciones, la mediana de un número par de tracks promedia ambos valores centrales,
    - `frank_junctions`, `frank_max_residual`, `frank_mean_residual`: chequeo de la regla de Frank
      (Σb = 0 recorriendo cada `junctionRing`).
 
