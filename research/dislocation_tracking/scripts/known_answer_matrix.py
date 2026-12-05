@@ -47,6 +47,12 @@ POSITION_TOL = 3.0
 # Tolerancia: 1 % relativo, con un piso absoluto para los tracks de verdad cero (A/ps).
 REL_TOL = 0.01
 ABS_TOL = 0.01
+# Dispersion del error por track entre semillas (A/ps): desvio estandar de 20 tracks (base y
+# seed2-5; sigma = 0,05 A, 60 frames, dt = 0,1 ps) con el centroide por arco (ronda 2, 2026-12-05).
+# Con ruido, la tolerancia admite 3 veces esa dispersion, escalada como el error estandar de una
+# pendiente de minimos cuadrados: proporcional a sigma y a 1/(dt*sqrt(N(N^2-1))).
+SEED_SPREAD = 0.0135
+SEED_CASE = dict(noise=0.05, frames=60, dt=0.1)
 
 
 def translate(name, dx=0.2, dy=0.0, dz=0.0, noise=0.05, frames=60, seed=1, method="ptm", dt=0.1):
@@ -107,6 +113,13 @@ def generate(case, wdir):
 def read_csv(path):
     with path.open(newline="") as f:
         return list(csv.DictReader(f))
+
+
+def tolerance(case, truth):
+    n, n0 = case["frames"], SEED_CASE["frames"]
+    scale = (case["noise"] / SEED_CASE["noise"]) * (SEED_CASE["dt"] / case["dt"]) \
+        * math.sqrt(n0 * (n0**2 - 1) / (n * (n**2 - 1)))
+    return max(REL_TOL * truth, ABS_TOL, 3 * SEED_SPREAD * scale)
 
 
 def evaluate(case, frames, tracks, assignments):
@@ -172,7 +185,7 @@ def evaluate(case, frames, tracks, assignments):
                 errors.append(error)
                 if truth > 0:
                     relative.append(error / truth)
-        ok_v &= error is not None and error <= max(REL_TOL * truth, ABS_TOL)
+        ok_v &= error is not None and error <= tolerance(case, truth)
         rows.append(dict(case=case["name"], track_id=t["track_id"], identity=label,
                          burgers_family=t["burgers_family"], lifetime_frames=t["lifetime_frames"],
                          mean_length=t["mean_length"], full_coverage=covered, v_true=truth,
@@ -187,7 +200,7 @@ def evaluate(case, frames, tracks, assignments):
                    missing_identity_frames=missing, births=births, deaths=deaths,
                    v_min=min(measured, default=None), v_max=max(measured, default=None),
                    max_abs_err=max(errors, default=None), max_rel_err_moving=max(relative, default=None),
-                   tolerance=max(REL_TOL * case["v_true"], ABS_TOL), passed=ok, error="")
+                   tolerance=tolerance(case, case["v_true"]), passed=ok, error="")
     return summary, rows
 
 

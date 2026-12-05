@@ -77,6 +77,23 @@ class GlideEvaluationTest(unittest.TestCase):
         self.assertEqual(summary["measured_tracks"], 0)
 
 
+class ToleranceTest(unittest.TestCase):
+    def test_seed_floor_scales_like_the_slope_error(self):
+        base = matrix.translate("t")
+        self.assertAlmostEqual(matrix.tolerance(base, 2.0), 3 * matrix.SEED_SPREAD)
+        self.assertAlmostEqual(matrix.tolerance(base, 0.0), 3 * matrix.SEED_SPREAD)
+        noisier = matrix.translate("t", noise=0.10)
+        self.assertAlmostEqual(matrix.tolerance(noisier, 2.0), 6 * matrix.SEED_SPREAD)
+        short = matrix.translate("t", frames=20)
+        self.assertAlmostEqual(matrix.tolerance(short, 2.0),
+                               3 * matrix.SEED_SPREAD * (60 * 3599 / (20 * 399)) ** 0.5)
+
+    def test_noise_free_and_fast_cases_keep_the_old_floor(self):
+        self.assertEqual(matrix.tolerance(matrix.translate("t", noise=0.0), 0.0), matrix.ABS_TOL)
+        self.assertAlmostEqual(matrix.tolerance(matrix.translate("t", dx=5.0, noise=0.0), 50.0), 0.5)
+        self.assertEqual(matrix.tolerance(matrix.glide("t"), 2.0), 0.02)
+
+
 class ResumeTest(unittest.TestCase):
     def test_failed_case_retried_and_tables_rebuilt(self):
         case = glide("test")
