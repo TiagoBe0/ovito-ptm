@@ -69,7 +69,7 @@ IF(GIT_FOUND AND OVITO_USE_GIT_REVISION_NUMBER)
 ENDIF()
 
 # The application's name shown in the main window's title bar:
-SET(OVITO_APPLICATION_NAME "Ovito")
+SET(OVITO_APPLICATION_NAME "Kink")
 IF(OVITO_APPLICATION_NAME_OVERRIDE)
     SET(OVITO_APPLICATION_NAME "${OVITO_APPLICATION_NAME_OVERRIDE}")
 ENDIF()
@@ -77,8 +77,10 @@ ENDIF()
 # The copyright notice shown in the application's About dialog:
 STRING(TIMESTAMP OVITO_CURRENT_YEAR "%Y")
 SET(OVITO_COPYRIGHT_NOTICE
-    "<p>A scientific data visualization and analysis software <br>for particle-based simulations.</p>\
-     <p>Copyright (C) ${OVITO_CURRENT_YEAR}, OVITO GmbH, Germany</p>\
+    "<p>Atomistic defect analysis and visualization <br>for particle-based simulations.</p>\
+     <p>Copyright (C) ${OVITO_CURRENT_YEAR}, Kink contributors</p>\
+     <p>Based on OVITO Basic, Copyright (C) 2025, OVITO GmbH, Germany.<br>\
+     Kink is not affiliated with or endorsed by OVITO GmbH.</p>\
      <p>\
      This is free, open-source software, and you are welcome to redistribute\
      it under certain conditions. See the user manual for copying conditions.</p>")

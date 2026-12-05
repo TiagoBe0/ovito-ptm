@@ -267,11 +267,11 @@ ENDIF()
 IF(NOT EMSCRIPTEN)
     ADD_TEST(NAME DelaunayVacancySelfTest COMMAND Ovito --nogui --delaunay-vacancy-selftest)
 ENDIF()
-# Same test with a nonsensical lattice constant and no site output memorized as the user's defaults in Ovito.conf, which the
+# Same test with a nonsensical lattice constant and no site output memorized as the user's defaults in the settings file, which the
 # command-line service must ignore. QSettings reads XDG_CONFIG_HOME only on Linux and macOS (Windows: registry).
 IF(NOT EMSCRIPTEN AND NOT WIN32)
     SET(_delaunay_user_config "${CMAKE_CURRENT_BINARY_DIR}/delaunay_vacancy_user_defaults_config")
-    FILE(WRITE "${_delaunay_user_config}/Ovito/Ovito.conf" "[Particles]\nDelaunayVacancyModifier\\latticeConstant=0.9\nDelaunayVacancyModifier\\outputVacancySites=false\n")
+    FILE(WRITE "${_delaunay_user_config}/${OVITO_APPLICATION_NAME}/${OVITO_APPLICATION_NAME}.conf" "[Particles]\nDelaunayVacancyModifier\\latticeConstant=0.9\nDelaunayVacancyModifier\\outputVacancySites=false\n")
     ADD_TEST(NAME DelaunayVacancyUserDefaultsSelfTest COMMAND Ovito --nogui --delaunay-vacancy-selftest)
     SET_TESTS_PROPERTIES(DelaunayVacancyUserDefaultsSelfTest PROPERTIES ENVIRONMENT "XDG_CONFIG_HOME=${_delaunay_user_config}")
 ENDIF()
@@ -358,7 +358,7 @@ IF(NOT EMSCRIPTEN)
     # GUI smoke test of the editors of the modifiers ported from OVITO Pro; runs the real main window off-screen.
     ADD_TEST(NAME GuiEditorsParticlesSelfTest COMMAND Ovito --gui-editors-selftest particles)
     ADD_TEST(NAME GuiEditorsGridSelfTest COMMAND Ovito --gui-editors-selftest grid)
-    # A private config directory keeps parameters memorized in the user's Ovito.conf out of the test.
+    # A private config directory keeps parameters memorized in the user's settings file out of the test.
     # On Windows the native platform plugin is used (the main window stays hidden; the viewports still need
     # OpenGL 3.x, which the CI provides through Mesa) and Qt's messages are sent to stderr, since a
     # GUI-subsystem executable has no console.

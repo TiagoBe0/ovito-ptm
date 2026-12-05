@@ -39,13 +39,12 @@ bool StandaloneApplication::initialize(int& argc, char** argv)
         return false;
 
     // Set the application name.
-    QCoreApplication::setApplicationName(QStringLiteral("Ovito"));
-    QCoreApplication::setOrganizationName(tr("Ovito"));
-    QCoreApplication::setOrganizationDomain("ovito.org");
+    QCoreApplication::setApplicationName(QStringLiteral("Kink"));
+    QCoreApplication::setOrganizationName(QStringLiteral("Kink"));
     QCoreApplication::setApplicationVersion(QStringLiteral(OVITO_VERSION_STRING));
 
     // Register command line arguments.
-    _cmdLineParser.setApplicationDescription(tr("OVITO - Open Visualization Tool"));
+    _cmdLineParser.setApplicationDescription(tr("Kink - atomistic defect analysis and visualization"));
     registerCommandLineParameters(_cmdLineParser);
 
     // Parse command line arguments.

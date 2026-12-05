@@ -154,8 +154,8 @@ void UpdateNotificationService::applicationStarting()
     OVITO_ASSERT(ui);
     _mainWindow = ui->mainWindow();
 
-    // Get operating system
-#if !defined(OVITO_BUILD_APPSTORE_VERSION)
+    // Kink has no update server: it never contacts ovito.org, which announces OVITO releases.
+#if 0
     const QSettings settings;
     if(settings.value("updates/check_for_updates", true).toBool()) {
         QString operatingSystemString;

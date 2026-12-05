@@ -97,8 +97,8 @@ void GeneralSettingsPage::insertSettingsDialogPage(QTabWidget* tabWidget)
     asSeparateObjectsBtn->setText(asSeparateObjectsBtn->text() + tr(" (requires OVITO Pro)"));
 #endif
 
-    // Group "Program updates":
-#if !defined(OVITO_BUILD_APPSTORE_VERSION)
+    // Group "Program updates" (Kink has no update server, see UpdateNotificationService):
+#if 0
     QGroupBox* updateGroupBox = new QGroupBox(tr("Program updates"), page);
     layout1->addWidget(updateGroupBox);
     layout2 = new QGridLayout(updateGroupBox);
@@ -134,7 +134,9 @@ void GeneralSettingsPage::saveValues(QTabWidget* tabWidget)
 #endif
 
 #if !defined(OVITO_BUILD_APPSTORE_VERSION)
+#if 0
     settings.setValue("updates/check_for_updates", _enableUpdateChecks->isChecked());
+#endif
 #endif
 }
 

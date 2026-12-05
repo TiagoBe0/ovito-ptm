@@ -163,7 +163,7 @@ public:
         OORef<Pipeline> pipeline = OORef<Pipeline>::create();
         pipeline->setHead(source);
 
-        // Every parameter is set explicitly, so that defaults memorized in the user's Ovito.conf cannot leak in.
+        // Every parameter is set explicitly, so that defaults memorized in the user's settings file cannot leak in.
         OORef<IdentifyAmorphousRegionsModifier> modifier = OORef<IdentifyAmorphousRegionsModifier>::create();
         modifier->setCutoff(cutoff);
         modifier->setConnectionThreshold(threshold);
