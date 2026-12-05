@@ -49,6 +49,7 @@ OVITO_STANDARD_PLUGIN(ParticlesGui
         modifier/analysis/binning/SpatialBinningModifierEditor.cpp
         modifier/analysis/planar_faults/IdentifyFCCPlanarFaultsModifierEditor.cpp
         modifier/analysis/entropy/CalculateLocalEntropyModifierEditor.cpp
+        modifier/analysis/amorphous/IdentifyAmorphousRegionsModifierEditor.cpp
         modifier/analysis/bonds/BondAnalysisModifierEditor.cpp
         modifier/analysis/rings/FindRingsModifierEditor.cpp
         modifier/analysis/bond_order/BondOrderModifierEditor.cpp

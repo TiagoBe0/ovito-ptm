@@ -282,6 +282,13 @@ IF(NOT EMSCRIPTEN)
     ADD_TEST(NAME LocalEntropySelfTest COMMAND Ovito --nogui --local-entropy-selftest)
 ENDIF()
 
+# In-process regression test for the Identify amorphous regions modifier (see
+# IdentifyAmorphousRegionsSelfTestService in the Particles plugin). Compares against NumPy reference values from
+# research/amorphous_detection/scripts/steinhardt_reference.py and amorphous_reference.py.
+IF(NOT EMSCRIPTEN)
+    ADD_TEST(NAME AmorphousRegionsSelfTest COMMAND Ovito --nogui --amorphous-regions-selftest)
+ENDIF()
+
 # In-process regression test for the Bond analysis modifier (see BondAnalysisSelfTestService in
 # the Particles plugin). Exact histogram counts for a hand-built 4-atom bonded system.
 IF(NOT EMSCRIPTEN)

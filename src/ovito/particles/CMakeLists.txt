@@ -65,6 +65,8 @@ SET(SourceFiles
     modifier/analysis/planar_faults/IdentifyFCCPlanarFaultsSelfTestService.cpp
     modifier/analysis/entropy/CalculateLocalEntropyModifier.cpp
     modifier/analysis/entropy/CalculateLocalEntropySelfTestService.cpp
+    modifier/analysis/amorphous/IdentifyAmorphousRegionsModifier.cpp
+    modifier/analysis/amorphous/IdentifyAmorphousRegionsSelfTestService.cpp
     modifier/analysis/bonds/BondAnalysisModifier.cpp
     modifier/analysis/bonds/BondAnalysisSelfTestService.cpp
     modifier/analysis/surface/ConstructSurfaceSelfTestService.cpp

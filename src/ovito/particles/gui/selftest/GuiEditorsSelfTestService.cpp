@@ -168,6 +168,7 @@ void GuiEditorsSelfTestService::applicationStarted()
             {"ColorByTypeModifier"}, {"SliceModifier"}, {"ConstructSurfaceModifier"}, {"DislocationAnalysisModifier"},
             {"VacancyAnalysisModifier", false, true},       // Evaluated at the last frame, which has a vacancy.
             {"DelaunayVacancyModifier"},
+            {"IdentifyAmorphousRegionsModifier"},
         };
     }
     else if(mode == QStringLiteral("grid")) {
@@ -294,6 +295,12 @@ void GuiEditorsSelfTestService::tick()
             throw Exception(tr("Modifier %1 disappeared from the pipeline.").arg(_steps[_current].className));
         if(PropertiesEditor* editor = findEditor(node)) {
             qInfo().noquote() << "GUI editors self-test: inserted" << _steps[_current].className << "with editor" << editor->getOOClass().name();
+            // The default editor shows no parameter fields: the modifier would run with its defaults only.
+            if(dynamic_object_cast<DefaultPropertiesEditor>(editor)) {
+                _failures++;
+                _report << QStringLiteral("  FAIL  %1 has only the default editor, without parameter fields").arg(_steps[_current].className, -34);
+                qCritical().noquote() << _report.back();
+            }
             beginEvaluation();
         }
         else if(_ticksInPhase > 100) {
