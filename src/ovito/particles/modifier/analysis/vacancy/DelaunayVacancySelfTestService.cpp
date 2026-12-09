@@ -136,8 +136,9 @@ bool check(const QString& name, bool ok, const QString& detail)
     return ok;
 }
 
-/// Evaluates the modifier on one frame and checks the number of vacancies and their positions.
-bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int frame, bool refine, size_t expected)
+/// Evaluates a freshly created modifier on one frame of the given file. The pipeline is returned in `pipeline` because
+/// the attributes of the output are keyed by the modification node, which lives only as long as the pipeline.
+PipelineFlowState evaluate(const QUrl& url, DelaunayVacancyModifier::LatticeType lattice, bool refine, int frame, OORef<Pipeline>& pipeline, ModificationNode*& node)
 {
     OORef<FileSourceImporter> importer = dynamic_object_cast<FileSourceImporter>(FileImporter::autodetectFileFormat(url).blockForResult());
     if(!importer)
@@ -146,21 +147,41 @@ bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int fram
     OORef<FileSource> source = OORef<FileSource>::create();
     source->setSource({url}, std::move(importer), false);
     (void) source->updateListOfFrames().blockForResult();
-    OORef<Pipeline> pipeline = OORef<Pipeline>::create();
+    pipeline = OORef<Pipeline>::create();
     pipeline->setHead(source);
     OORef<DelaunayVacancyModifier> mod = OORef<DelaunayVacancyModifier>::create();
-    mod->setLattice(c.lattice);
+    mod->setLattice(lattice);
     mod->setRefineWithLocalLattice(refine);
-    ModificationNode* node = pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
+    node = pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
+    return pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(frame), true, false)).blockForResult();
+}
 
-    PipelineFlowState state = pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(frame), true, false)).blockForResult();
-    const QVariant count = state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.vacancy_count"));
-    if(!count.isValid())
-        throw Exception(QStringLiteral("The vacancy count attribute is missing from the pipeline output: %1").arg(state.status().text()));
+QVariant attribute(const PipelineFlowState& state, ModificationNode* node, const char* name)
+{
+    const QVariant value = state.getAttributeValue(node, QLatin1String(name));
+    if(!value.isValid())
+        throw Exception(QStringLiteral("The attribute %1 is missing from the pipeline output: %2").arg(QLatin1String(name)).arg(state.status().text()));
+    return value;
+}
+
+/// Evaluates the modifier on one frame and checks the number of vacancies and clusters, their positions,
+/// and that the crystal is reported as inside the validated domain.
+bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int frame, bool refine, size_t expected, size_t expectedClusters)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    PipelineFlowState state = evaluate(url, c.lattice, refine, frame, pipeline, node);
+    const qlonglong count = attribute(state, node, "DelaunayVacancy.vacancy_count").toLongLong();
 
     const QString label = QStringLiteral("%1, %2, %3").arg(c.name).arg(testCase.name).arg(refine ? "local lattice" : "void merge only");
-    bool ok = check(label + QStringLiteral(" count"), count.toLongLong() == (qlonglong)expected,
-        QStringLiteral("%1 (expected %2)").arg(count.toLongLong()).arg(expected));
+    bool ok = check(label + QStringLiteral(" count"), count == (qlonglong)expected,
+        QStringLiteral("%1 (expected %2)").arg(count).arg(expected));
+    const qlonglong clusters = attribute(state, node, "DelaunayVacancy.cluster_count").toLongLong();
+    ok &= check(label + QStringLiteral(" clusters"), clusters == (qlonglong)expectedClusters,
+        QStringLiteral("%1 (expected %2)").arg(clusters).arg(expectedClusters));
+    const bool inDomain = attribute(state, node, "DelaunayVacancy.in_domain").toBool();
+    ok &= check(label + QStringLiteral(" domain"), inDomain,
+        QStringLiteral("in_domain = %1, lattice fraction %2").arg(inDomain).arg(attribute(state, node, "DelaunayVacancy.lattice_fraction").toDouble()));
 
     // Every removed site must be reported within a fraction of the nearest-neighbor distance.
     const Particles* sites = state.expectObject<Particles>();
@@ -178,7 +199,35 @@ bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int fram
                 QStringLiteral("nearest detection %1 A from the removed site (tolerance %2 A)").arg(best).arg(tolerance));
         }
     }
+
+    // The cluster ids of the sites are 1..clusters, numbered by decreasing size.
+    const Property* clusterProperty = sites->getProperty(Particles::ClusterProperty);
+    ok &= check(label + QStringLiteral(" cluster property"), clusterProperty && clusterProperty->size() == pos.size(),
+        clusterProperty ? QStringLiteral("%1 values").arg(clusterProperty->size()) : QStringLiteral("missing"));
+    if(clusterProperty) {
+        std::vector<size_t> sizes(clusters + 1, 0);
+        bool inRange = true;
+        for(int64_t id : BufferReadAccess<int64_t>(clusterProperty)) {
+            if(id < 1 || id > clusters) { inRange = false; break; }
+            sizes[id]++;
+        }
+        bool sorted = inRange;
+        for(size_t k = 2; inRange && k < sizes.size(); k++)
+            sorted &= sizes[k] >= 1 && sizes[k] <= sizes[k - 1];
+        ok &= check(label + QStringLiteral(" cluster ids"), sorted, QStringLiteral("ids in 1..%1, numbered by decreasing size").arg(clusters));
+    }
     return ok;
+}
+
+/// A crystal analyzed with the wrong lattice must be reported as outside the validated domain.
+bool checkWrongLattice(const QUrl& url, const Crystal& c, DelaunayVacancyModifier::LatticeType assumed)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    PipelineFlowState state = evaluate(url, assumed, true, 0, pipeline, node);
+    const bool inDomain = attribute(state, node, "DelaunayVacancy.in_domain").toBool();
+    return check(QStringLiteral("%1 analyzed as the wrong lattice, domain").arg(c.name), !inDomain && state.status().type() == PipelineStatus::Warning,
+        QStringLiteral("in_domain = %1, status: %2").arg(inDomain).arg(state.status().text()));
 }
 
 }   // End of anonymous namespace
@@ -194,7 +243,7 @@ void DelaunayVacancySelfTestService::registerCommandLineOptions(QCommandLinePars
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-run")},
         tr("Run the Delaunay vacancy analysis modifier on the last frame of the given file and write the detected sites (see --delaunay-vacancy-out)."), tr("file")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-out")},
-        tr("Output text file of --delaunay-vacancy-run: one 'x y z' line per detected vacancy."), tr("file")));
+        tr("Output text file of --delaunay-vacancy-run: one 'x y z cluster' line per detected vacancy (cluster ids from 1, by decreasing size)."), tr("file")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-lattice")},
         tr("Lattice assumed by --delaunay-vacancy-run: 'bcc' (default) or 'fcc'."), tr("lattice")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-a0")},
@@ -270,21 +319,26 @@ void DelaunayVacancySelfTestService::runBatch(const QCommandLineParser& parser)
             throw Exception(tr("--delaunay-vacancy-a0 must be a non-negative number."));
         mod->setLatticeConstant(a0);
     }
-    pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
+    ModificationNode* node = pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
 
     const int lastFrame = std::max(0, source->numberOfSourceFrames() - 1);
     PipelineFlowState state = pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(lastFrame), true, false)).blockForResult();
     const Particles* sites = state.expectObject<Particles>();
     BufferReadAccess<Point3> pos(sites->expectProperty(Particles::PositionProperty));
+    BufferReadAccess<int64_t> cluster(sites->expectProperty(Particles::ClusterProperty));
 
     QFile file(parser.value(QStringLiteral("delaunay-vacancy-out")));
     if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
         throw Exception(tr("Cannot write %1").arg(file.fileName()));
     QTextStream out(&file);
     out.setRealNumberPrecision(8);
-    for(const Point3& p : pos)
-        out << p.x() << " " << p.y() << " " << p.z() << "\n";
-    qInfo().noquote() << "Delaunay vacancy: frame" << lastFrame << "->" << pos.size() << "vacancies," << state.status().text();
+    for(size_t i = 0; i < pos.size(); i++)
+        out << pos[i].x() << " " << pos[i].y() << " " << pos[i].z() << " " << cluster[i] << "\n";
+    qInfo().noquote() << "Delaunay vacancy: frame" << lastFrame << "->" << pos.size() << "vacancies,"
+        << state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.cluster_count")).toLongLong() << "clusters,"
+        << "in_domain" << state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.in_domain")).toBool()
+        << "lattice_fraction" << state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.lattice_fraction")).toDouble() << ","
+        << QString(state.status().text()).replace(QLatin1Char('\n'), QLatin1Char(' '));
 }
 
 /******************************************************************************
@@ -300,20 +354,28 @@ bool DelaunayVacancySelfTestService::runTest()
     for(const Crystal* c : {&BCC_FE, &FCC_CU}) {
         // Positions in units of a0. The divacancy removes a site and its first neighbor.
         const double d1 = (c->lattice == DelaunayVacancyModifier::BCC) ? 0.5 : 0.5;
+        const bool bcc = (c->lattice == DelaunayVacancyModifier::BCC);
+        // Third neighbors: sqrt(2) a0 in BCC, sqrt(3/2) a0 in FCC. The 2NN cluster cutoff lies between a0 and this distance.
+        const std::array<double,3> third = bcc ? std::array<double,3>{3.0, 3.0, 2.0} : std::array<double,3>{2.5, 3.0, 2.5};
         const std::vector<Case> cases = {
             {"perfect crystal", {}},
             {"single vacancy", {{2.0, 2.0, 2.0}}},
-            {"first-neighbor divacancy", {{2.0, 2.0, 2.0}, {2.0 + d1, 2.0 + d1, 2.0 + (c->lattice == DelaunayVacancyModifier::BCC ? d1 : 0.0)}}},
+            {"first-neighbor divacancy", {{2.0, 2.0, 2.0}, {2.0 + d1, 2.0 + d1, 2.0 + (bcc ? d1 : 0.0)}}},
             {"three isolated vacancies", {{1.0, 1.0, 1.0}, {3.0, 4.0, 1.0}, {4.0, 1.0, 3.0}}},
+            {"second-neighbor divacancy", {{2.0, 2.0, 2.0}, {3.0, 2.0, 2.0}}},
+            {"third-neighbor pair", {{2.0, 2.0, 2.0}, third}},
         };
         const QString path = dir.filePath(QStringLiteral("delaunay_vacancy_test_%1.dump").arg(c->n));
         writeDump(path, *c, cases);
         const QUrl url = QUrl::fromLocalFile(path);
-        ok &= checkCase(url, *c, cases[0], 0, true, 0);
-        ok &= checkCase(url, *c, cases[1], 1, true, 1);
-        ok &= checkCase(url, *c, cases[1], 1, false, 1);
-        ok &= checkCase(url, *c, cases[2], 2, true, 2);
-        ok &= checkCase(url, *c, cases[3], 3, true, 3);
+        ok &= checkCase(url, *c, cases[0], 0, true, 0, 0);
+        ok &= checkCase(url, *c, cases[1], 1, true, 1, 1);
+        ok &= checkCase(url, *c, cases[1], 1, false, 1, 1);
+        ok &= checkCase(url, *c, cases[2], 2, true, 2, 1);
+        ok &= checkCase(url, *c, cases[3], 3, true, 3, 3);
+        ok &= checkCase(url, *c, cases[4], 4, true, 2, 1);
+        ok &= checkCase(url, *c, cases[5], 5, true, 2, 2);
+        ok &= checkWrongLattice(url, *c, bcc ? DelaunayVacancyModifier::FCC : DelaunayVacancyModifier::BCC);
     }
 
     qInfo().noquote() << (ok ? "Delaunay vacancy self-test: ALL PASSED" : "Delaunay vacancy self-test: FAILED");

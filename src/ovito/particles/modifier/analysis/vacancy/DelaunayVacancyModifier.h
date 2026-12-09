@@ -44,9 +44,16 @@ namespace Ovito {
  *      assigned is reported as one vacancy. This separates divacancies and vacancy clusters, which
  *      the plain void merge counts as a single void.
  *
+ *   4. The vacancy sites are grouped into clusters up to second neighbors (cutoff midway between the second- and
+ *      third-neighbor distances, as in ML-VAC software/mlvac/mlvac.py). Each site gets a Cluster id (1 = largest)
+ *      and a color; the cluster size histogram goes to the "delaunay-vacancy-clusters" data table.
+ *
  * All length thresholds scale with the lattice constant a0, which is estimated from the median
  * nearest-neighbor distance when not given. Free surfaces (non-periodic directions) produce spurious
- * voids, so the modifier is meant for periodic bulk crystals.
+ * voids, so the modifier is meant for periodic bulk crystals. A domain guard (also from mlvac.py) turns the
+ * status into a warning when the cell is not fully periodic, when the lattice constant implied by the cell
+ * volume differs from a0 by 2 % or more, or when fewer than 80 % of the atoms have the first-neighbor
+ * coordination of the assumed lattice.
  */
 class OVITO_PARTICLES_EXPORT DelaunayVacancyModifier : public Modifier
 {

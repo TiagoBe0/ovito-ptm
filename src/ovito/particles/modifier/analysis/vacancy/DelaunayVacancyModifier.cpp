@@ -25,12 +25,14 @@
 #include <ovito/particles/util/CutoffNeighborFinder.h>
 #include <ovito/particles/objects/Particles.h>
 #include <ovito/stdobj/simcell/SimulationCell.h>
+#include <ovito/stdobj/table/DataTable.h>
 #include <ovito/delaunay/DelaunayTessellation.h>
 #include <ovito/core/dataset/pipeline/ModificationNode.h>
 #include <ovito/core/utilities/units/UnitsManager.h>
 #include "DelaunayVacancyModifier.h"
 
 #include <array>
+#include <random>
 #include <set>
 
 namespace Ovito {
@@ -58,13 +60,15 @@ struct LatticeInfo
     Vector3 basis[4];
     FloatType nnDistance;   ///< First-neighbor distance.
     FloatType holeRadius;   ///< Radius of the largest interstitial hole of the perfect lattice.
+    FloatType nn3Distance;  ///< Third-neighbor distance (the second-neighbor distance is 1 in both lattices).
+    int coordination;       ///< Number of first neighbors.
 };
 
 LatticeInfo latticeInfo(DelaunayVacancyModifier::LatticeType type)
 {
     if(type == DelaunayVacancyModifier::BCC)
-        return { 2, {Vector3(0, 0, 0), Vector3(0.5, 0.5, 0.5)}, FloatType(std::sqrt(3.0) / 2), FloatType(std::sqrt(5.0) / 4) };
-    return { 4, {Vector3(0, 0, 0), Vector3(0.5, 0.5, 0), Vector3(0.5, 0, 0.5), Vector3(0, 0.5, 0.5)}, FloatType(1.0 / std::sqrt(2.0)), FloatType(0.5) };
+        return { 2, {Vector3(0, 0, 0), Vector3(0.5, 0.5, 0.5)}, FloatType(std::sqrt(3.0) / 2), FloatType(std::sqrt(5.0) / 4), FloatType(std::sqrt(2.0)), 8 };
+    return { 4, {Vector3(0, 0, 0), Vector3(0.5, 0.5, 0), Vector3(0.5, 0, 0.5), Vector3(0, 0.5, 0.5)}, FloatType(1.0 / std::sqrt(2.0)), FloatType(0.5), FloatType(std::sqrt(1.5)), 12 };
 }
 
 /// Length scales of the method relative to a0 (the values of the Python prototype at a0 = 2.862 A).
@@ -72,6 +76,10 @@ constexpr FloatType NMS_RADIUS = 0.7;           ///< Minimum separation of two r
 constexpr FloatType LINK_EXTRA = 0.175;         ///< Void centers closer than nn distance + this are one group.
 constexpr FloatType LOCAL_RADIUS = 2.1;         ///< Radius of atoms used to fit the local lattice.
 constexpr FloatType SITE_RADIUS = 1.157;        ///< Lattice sites within this distance of a group are tested.
+
+/// Validated domain of the method (ML-VAC software/mlvac/mlvac.py, validated on Fe BCC cascades).
+constexpr FloatType DOMAIN_A0_TOLERANCE = 0.02;     ///< Maximum relative deviation of the box-volume lattice constant from a0.
+constexpr FloatType DOMAIN_MIN_FRACTION = 0.80;     ///< Minimum fraction of atoms with the coordination of the perfect lattice.
 
 struct DetectionParams
 {
@@ -85,6 +93,11 @@ struct DetectionResult
     std::vector<Point3> sites;  ///< Detected vacancy positions (wrapped into the cell).
     size_t numVoids = 0;        ///< Voids after merging, before the local lattice refinement.
     FloatType a0 = 0;           ///< Lattice constant used.
+    std::vector<int64_t> clusterIds;    ///< 1-based cluster of each site, numbered by decreasing cluster size.
+    std::vector<int64_t> clusterSizes;  ///< Number of sites of each cluster (index = cluster id - 1).
+    FloatType a0Box = 0;            ///< Lattice constant implied by the cell volume and the atom count (0 if not fully periodic).
+    FloatType latticeFraction = 0;  ///< Fraction of atoms with the first-neighbor coordination of the perfect lattice.
+    QStringList domainProblems;     ///< Reasons why the sample is outside the validated domain (empty = inside).
 };
 
 /// Wraps a list of points into a position property (the neighbor finders operate on properties).
@@ -253,6 +266,78 @@ void refineGroup(const std::vector<Point3>& centers, const CutoffNeighborFinder&
     }
 }
 
+/// Groups the vacancy sites into clusters: sites up to second neighbors apart belong to the same cluster (cutoff midway
+/// between the second- and third-neighbor distances, (1 + sqrt 2) a0 / 2 in BCC as in ML-VAC). Clusters are numbered
+/// from 1 by decreasing size; equal sizes keep the order of their first site.
+void clusterSites(const SimulationCellData& cell, FloatType a0, const LatticeInfo& lat, DetectionResult& result)
+{
+    const size_t n = result.sites.size();
+    result.clusterIds.assign(n, 0);
+    result.clusterSizes.clear();
+    if(n == 0)
+        return;
+    std::vector<size_t> parent(n);
+    std::iota(parent.begin(), parent.end(), size_t(0));
+    auto findRoot = [&](size_t i) { while(parent[i] != i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+    ConstPropertyPtr siteProperty = makePositionProperty(result.sites);
+    CutoffNeighborFinder finder(FloatType(0.5) * (1 + lat.nn3Distance) * a0, siteProperty, cell, {});
+    for(size_t i = 0; i < n; i++) {
+        for(CutoffNeighborFinder::Query q(finder, i); !q.atEnd(); q.next())
+            parent[findRoot(i)] = findRoot(q.current());
+    }
+
+    // Clusters in order of their first site, then sorted by decreasing size.
+    std::map<size_t, size_t> rootToCluster;
+    std::vector<size_t> label(n);
+    std::vector<int64_t> sizes;
+    for(size_t i = 0; i < n; i++) {
+        auto [it, inserted] = rootToCluster.emplace(findRoot(i), sizes.size());
+        if(inserted) sizes.push_back(0);
+        label[i] = it->second;
+        sizes[it->second]++;
+    }
+    std::vector<size_t> order(sizes.size());
+    std::iota(order.begin(), order.end(), size_t(0));
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return sizes[a] > sizes[b]; });
+    std::vector<int64_t> rank(sizes.size());
+    for(size_t k = 0; k < order.size(); k++) {
+        rank[order[k]] = (int64_t)k + 1;
+        result.clusterSizes.push_back(sizes[order[k]]);
+    }
+    for(size_t i = 0; i < n; i++)
+        result.clusterIds[i] = rank[label[i]];
+}
+
+/// Checks that the sample lies in the domain where the method was validated: a fully periodic cell (free surfaces
+/// produce spurious voids), a cell volume consistent with a0, and a crystal of the assumed lattice.
+void checkDomain(const BufferReadAccess<Point3>& positions, const ConstPropertyPtr& positionProperty, const SimulationCellData& cell,
+                 FloatType a0, const LatticeInfo& lat, DetectionResult& result)
+{
+    if(!cell.hasPbc(0) || !cell.hasPbc(1) || !cell.hasPbc(2))
+        result.domainProblems.push_back(DelaunayVacancyModifier::tr("the cell is not periodic in all directions (free surfaces produce spurious voids)"));
+    else {
+        result.a0Box = std::cbrt(lat.numBasis * cell.volume3D() / positions.size());
+        if(std::abs(result.a0Box / a0 - 1) >= DOMAIN_A0_TOLERANCE)
+            result.domainProblems.push_back(DelaunayVacancyModifier::tr("the lattice constant from the cell volume (%1) differs from a0 (%2) by %3% or more")
+                .arg(result.a0Box).arg(a0).arg(DOMAIN_A0_TOLERANCE * 100));
+    }
+
+    // Coordination within the midpoint of the first- and second-neighbor distances.
+    CutoffNeighborFinder finder(FloatType(0.5) * (lat.nnDistance + 1) * a0, positionProperty, cell, {});
+    size_t matching = 0;
+    for(size_t i = 0; i < positions.size(); i++) {
+        int count = 0;
+        for(CutoffNeighborFinder::Query q(finder, i); !q.atEnd(); q.next())
+            count++;
+        if(count == lat.coordination)
+            matching++;
+    }
+    result.latticeFraction = positions.size() ? (FloatType)matching / positions.size() : 0;
+    if(result.latticeFraction < DOMAIN_MIN_FRACTION)
+        result.domainProblems.push_back(DelaunayVacancyModifier::tr("only %1% of the atoms have the coordination of the assumed lattice (minimum %2%)")
+            .arg(result.latticeFraction * 100, 0, 'f', 1).arg(DOMAIN_MIN_FRACTION * 100, 0, 'f', 0));
+}
+
 /// The detection algorithm.
 DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const SimulationCell* simCell, const DetectionParams& params, const ConstPropertyPtr& positionProperty, TaskProgress& progress)
 {
@@ -264,6 +349,7 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
     const FloatType a0 = result.a0;
     if(!(a0 > 0) || positions.size() < 4)
         return result;
+    checkDomain(positions, positionProperty, cell, a0, lat, result);
 
     // Stage 1: Delaunay voids. The ghost layer must exceed the largest circumsphere of interest.
     const FloatType threshold = FloatType(0.5) * a0 * (lat.holeRadius + lat.nnDistance);
@@ -305,6 +391,7 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
 
     if(!params.refine || voids.empty()) {
         result.sites = std::move(voids);
+        clusterSites(cell, a0, lat, result);
         return result;
     }
 
@@ -336,6 +423,7 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
     std::vector<FloatType> zeroScore(sites.size(), 0);
     for(size_t i : suppressNonMaxima(sites, zeroScore, cell, NMS_RADIUS * a0))
         result.sites.push_back(sites[i]);
+    clusterSites(cell, a0, lat, result);
     return result;
 }
 
@@ -384,6 +472,8 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
                 if(const Particles* cachedParticles = cachedState.getObject<Particles>())
                     state.replaceObject(particles, cachedParticles);
             }
+            if(const DataTable* cachedTable = cachedState.getObjectBy<DataTable>(request.modificationNode(), QStringLiteral("delaunay-vacancy-clusters")))
+                state.addObject(cachedTable);
             state.adoptAttributesFrom(cachedState, request.modificationNode());
         }
         return std::move(state);
@@ -412,13 +502,51 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
             BufferWriteAccess<Point3, access_mode::discard_write> posAcc = sites->createProperty(Particles::PositionProperty);
             std::copy(result.sites.begin(), result.sites.end(), posAcc.begin());
             posAcc.reset();
+            BufferWriteAccess<int64_t, access_mode::discard_write> clusterAcc = sites->createProperty(Particles::ClusterProperty);
+            std::copy(result.clusterIds.begin(), result.clusterIds.end(), clusterAcc.begin());
+            clusterAcc.reset();
+            // One random color per cluster, reproducible from run to run.
+            std::mt19937 rng(1);
+            std::uniform_real_distribution<GraphicsFloatType> uniform;
+            std::vector<ColorG> clusterColors(result.clusterSizes.size());
+            for(ColorG& color : clusterColors)
+                color = ColorG::fromHSV(uniform(rng), GraphicsFloatType(1) - uniform(rng) * GraphicsFloatType(0.4), GraphicsFloatType(1) - uniform(rng) * GraphicsFloatType(0.3));
+            BufferWriteAccess<ColorG, access_mode::discard_write> colorAcc = sites->createProperty(Particles::ColorProperty);
+            for(size_t i = 0; i < result.sites.size(); i++)
+                colorAcc[i] = clusterColors[result.clusterIds[i] - 1];
+            colorAcc.reset();
             state.replaceObject(particles, sites);
         }
+
+        // Cluster size histogram: number of clusters of each size from 1 to the largest.
+        const int64_t largest = result.clusterSizes.empty() ? 0 : result.clusterSizes.front();
+        PropertyPtr sizeColumn = DataTable::OOClass().createUserProperty(DataBuffer::Uninitialized, largest, Property::Int32, 1, QStringLiteral("Cluster Size"));
+        PropertyPtr countColumn = DataTable::OOClass().createUserProperty(DataBuffer::Initialized, largest, Property::Int64, 1, QStringLiteral("Count"));
+        {
+            BufferWriteAccess<int32_t, access_mode::discard_write> sizeAcc(sizeColumn);
+            std::iota(sizeAcc.begin(), sizeAcc.end(), 1);
+            BufferWriteAccess<int64_t, access_mode::read_write> countAcc(countColumn);
+            for(int64_t size : result.clusterSizes)
+                countAcc[size - 1]++;
+        }
+        DataTable* table = state.createObject<DataTable>(QStringLiteral("delaunay-vacancy-clusters"), createdByNode, DataTable::BarChart,
+            tr("Vacancy cluster sizes"), std::move(countColumn), std::move(sizeColumn));
+        table->setAxisLabelX(tr("Vacancies per cluster"));
+        table->setAxisLabelY(tr("Clusters"));
 
         state.addAttribute(QStringLiteral("DelaunayVacancy.vacancy_count"), QVariant::fromValue<qlonglong>(result.sites.size()), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.void_count"), QVariant::fromValue<qlonglong>(result.numVoids), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_constant"), QVariant::fromValue(result.a0), createdByNode);
-        state.setStatus(PipelineStatus(PipelineStatus::Success, tr("Found %1 vacancies (lattice constant %2)").arg(result.sites.size()).arg(result.a0)));
+        state.addAttribute(QStringLiteral("DelaunayVacancy.cluster_count"), QVariant::fromValue<qlonglong>(result.clusterSizes.size()), createdByNode);
+        state.addAttribute(QStringLiteral("DelaunayVacancy.largest_cluster_size"), QVariant::fromValue<qlonglong>(largest), createdByNode);
+        state.addAttribute(QStringLiteral("DelaunayVacancy.box_lattice_constant"), QVariant::fromValue(result.a0Box), createdByNode);
+        state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_fraction"), QVariant::fromValue(result.latticeFraction), createdByNode);
+        state.addAttribute(QStringLiteral("DelaunayVacancy.in_domain"), QVariant::fromValue(result.domainProblems.empty()), createdByNode);
+        QString statusText = tr("Found %1 vacancies in %2 clusters (lattice constant %3)").arg(result.sites.size()).arg(result.clusterSizes.size()).arg(result.a0);
+        if(result.domainProblems.empty())
+            state.setStatus(PipelineStatus(PipelineStatus::Success, statusText));
+        else
+            state.setStatus(PipelineStatus(PipelineStatus::Warning, statusText + tr("\nOutside the validated domain, the count may be wrong: ") + result.domainProblems.join(QStringLiteral("; ")) + QStringLiteral(".")));
         return std::move(state);
     });
 }

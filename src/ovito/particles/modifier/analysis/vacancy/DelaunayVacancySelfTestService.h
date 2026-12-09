@@ -33,14 +33,16 @@ namespace Ovito {
  * In-process regression test for DelaunayVacancyModifier.
  *
  * Builds periodic BCC (Fe) and FCC (Cu) crystals with thermal-like random displacements and with a known
- * set of atoms removed: none, one vacancy, a first-neighbor divacancy, and three isolated vacancies.
- * The modifier must report exactly the removed sites, and the reported sites must coincide with them.
+ * set of atoms removed: none, one vacancy, first- and second-neighbor divacancies, a third-neighbor pair and three
+ * isolated vacancies. The modifier must report exactly the removed sites at their positions, group them into the
+ * expected 2NN clusters, and report the crystal as inside the validated domain; a crystal analyzed with the wrong
+ * lattice must be reported as outside it.
  *
  * Run with `ovito --nogui --delaunay-vacancy-selftest`; wired into `ctest` via src/main/CMakeLists.txt.
  *
  * The same service also offers a batch mode for validation against external ground truth:
  * `ovito --nogui --delaunay-vacancy-run DUMP --delaunay-vacancy-out SITES.txt [--delaunay-vacancy-lattice bcc|fcc]`
- * evaluates the modifier on the last frame of DUMP and writes one "x y z" line per detected vacancy.
+ * evaluates the modifier on the last frame of DUMP and writes one "x y z cluster" line per detected vacancy.
  */
 class OVITO_PARTICLES_EXPORT DelaunayVacancySelfTestService : public ApplicationService
 {
