@@ -1,0 +1,3 @@
+source_frame,timestep,structure,structure_method,ablation,time_per_frame,track_count,births,deaths,nucleation,annihilation,reactions,total_density,mean_velocity,median_velocity,max_velocity,frank_junctions,frank_max_residual,frank_mean_residual,status_type,status_text,measured_velocity_count
+0,200000,bcc,cna,none,2,531,0,70,0,0,70,0.001183285878851839,,,,274,1.602932374207597e-16,4.208099232875454e-17,success,639 dislocation tracks,0
+1,202000,bcc,cna,none,2,569,108,0,0,0,108,0.001185341874564304,,,,297,1.603372989843521e-16,3.367013133713534e-17,success,639 dislocation tracks,0

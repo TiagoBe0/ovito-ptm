@@ -35,7 +35,7 @@ Shockley relajados, línea ‖ z, glide ‖ x, normal al plano ‖ y; 15 776 át
 | Método | PTM vs CNA en el caso base y en glide | dependencia del detector |
 | glide | dx ∈ {0,1; 0,5; 1}, ±x | glide real sobre red fija |
 
-El criterio actual exige una identidad completa por línea esperada, una aparición por frame, cero altas y bajas, y |v − v_verdad| ≤ máx(1 % de v_verdad, 0,01 Å/ps). Para este Au se asignan las identidades por posición transversal con periodicidad y radio de 3 Å.
+El criterio actual exige una identidad completa por línea esperada, una aparición por frame, cero altas y bajas, y |v − v_verdad| ≤ máx(1 % de v_verdad, 0,01 Å/ps, 3·0,0135·(σ/0,05)·(0,1/dt)·√(60·3599/(N(N²−1))) Å/ps). El último término es la dispersión entre semillas escalada como el error de la pendiente (decisión de Santi, 2026-12-05). Para este Au se asignan las identidades por posición transversal con periodicidad y radio de 3 Å.
 
 ## Estado
 
@@ -45,13 +45,14 @@ El criterio actual exige una identidad completa por línea esperada, una aparici
       (entrada "Matriz de velocidad con respuesta conocida, primera ronda").
 - [x] Revisión de Codex de la ronda 1. Cuatro filas reproducidas. Hallazgos y criterios de cierre en la mesa.
 - [x] Corregir la validación de identidad, cobertura y reanudación. Distinguir rapidez ausente y cero en los agregados, y corregir la mediana para muestras pares.
-- [ ] Claude: documentar el fallo del centroide con una polilínea periódica de geometría conocida y dos velocidades impuestas. [Protocolo de ronda 2](../../research/mesa-directiva.md#próximo-paso-con-claude--prueba-del-centroide-de-línea)
-- [ ] Claude: compartir el centroide ponderado por arco entre tracker y exportador, verificar el sintético y comparar cuatro controles de Au antes de completar la matriz.
+- [x] Claude: documentar el fallo del centroide con una polilínea periódica de geometría conocida y dos velocidades impuestas. [Protocolo de ronda 2](../../research/mesa-directiva.md#próximo-paso-con-claude--prueba-del-centroide-de-línea)
+- [x] Claude: compartir el centroide ponderado por arco entre tracker y exportador, verificar el sintético y comparar cuatro controles de Au antes de completar la matriz.
 - [ ] Codex: recalcular desde los vértices, reproducir los controles sin ruido y paralelos a z, y registrar el error residual por identidad.
 - [x] A/B controlado en `glide0.5`: el cutoff explica la pérdida del móvil con 0,1.
 - [ ] Medir el efecto en los otros tres casos de glide PTM.
 - [ ] Un frame con fallo de DXA no debe abortar la corrida.
 - [ ] Error estándar de la pendiente por track en tracks.csv.
+- 2026-12-05, ronda 2 (centroide por arco): 8/32 aprueban; residuo ~0,015–0,03 Å/ps con σ=0,05 Å. SIGSEGV en glide0.1 con `--jobs 1` (no requiere solapamiento); el reintento terminó. Detalle en la mesa.
 - Abiertos los fallos intermitentes en paralelo. En la ronda 1 hubo SIGABRT en seed4 y cna. Durante los controles posteriores ocurrió un SIGSEGV en noise0.15 con corridas solapadas. En otro intento el mismo caso terminó.
 - El Shockley a 0,198 Å/ps de agosto se reprodujo con PTM 0,12. El ajuste recoge un salto en y de 1,98 Å entre los frames 33 y 34. Queda por identificar la causa geométrica.
 

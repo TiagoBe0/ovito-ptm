@@ -1,0 +1,5 @@
+Dislocation tracking: loading input /tmp/tmpj_eutwio/dump.*
+Dislocation tracking: scanning 2 frames (DXA runs on every frame; this can take a while)...
+Dislocation tracking: wrote 2 rows to /home/santi/Documents/ovito-DislocationTraking/research/dislocation_tracking/c9900/piloto_cna/frames.csv
+Dislocation tracking: wrote per-segment assignments to /home/santi/Documents/ovito-DislocationTraking/research/dislocation_tracking/c9900/piloto_cna/frames_assignments.csv
+Dislocation tracking: wrote 639 tracks ( 0 with a measured velocity) to /home/santi/Documents/ovito-DislocationTraking/research/dislocation_tracking/c9900/piloto_cna/frames_tracks.csv

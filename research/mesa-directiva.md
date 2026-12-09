@@ -1,8 +1,194 @@
 # Mesa directiva de Santi, Claude y Codex
 
+## Paquetes de Kink para Linux y Windows · 9 de diciembre de 2026
+
+**Pedido de Santi.** *"compilemos una version para windows y linux"*.
+
+**Linux (Claude).** `build-release` compiló sin el OOM del 6/12 (8 GB libres en disco). `ctest` dio 28/28, incluido el chequeo de IBM Plex en `GuiEditorsParticlesSelfTest`, que había quedado sin prueba válida. Paquete: `releases/linux-x64/kink-linux-x64_2026-12-09.zip` (124 MB), `9de1b1258` + cambios sin commitear. Descomprimido aparte y con `env -i`, pasaron `--amorphous-regions-selftest`, `--video-selftest` y `--gui-editors-selftest particles`. No se probó en otra máquina.
+
+**Visor blanco (pedido de Santi: *"cambiemos los colores del viewer que actualmente son los mismos que ovito. Quiero ponerles un color blanco puro"*).** El esquema claro que ya existía en Preferencias → Viewports pasa a ser el de fábrica: fondo (1, 1, 1), con títulos y selección negros y grilla gris oscura. "Dark" conserva los colores de OVITO. RED: el nuevo chequeo de `GuiEditorsParticlesSelfTest` falló con fondo (0, 0, 0). GREEN: ctest 28/28. Ojo: quien ya guardó ajustes de viewport (por ejemplo, el eje vertical) tiene los colores escritos en `~/.config/Kink/Kink.conf` y sigue viendo negro hasta elegir "Light" en Preferencias. Es el caso de la máquina de Santi. No se revisó a ojo en la GUI.
+
+**Windows.** Sólo se compila en el CI, que corre al pushear `feature/ptm-dxa`. Santi autorizó commitear y pushear.
+
+**Clasificador amorfo.** El modificador está commiteado (`078c3b0ba`) con editor y self-test, pero la calibración sigue abierta: falta un control positivo embebido, el radio mínimo detectable y la calibración del umbral 0,3.
+
+## Preparación de la compresión BCC c9900 · 7 de diciembre de 2026
+
+Codex verificó las 152 sumas MD5 del manifiesto (151 dumps y log), las cabeceras y el orden temporal de 986 078 átomos periódicos. La [carpeta de análisis](dislocation_tracking/c9900/README.md) incluye el lanzador y la serie mecánica sincronizada, de 0 a 300 ps cada 2 ps y hasta −30 % de deformación ingenieril en z.
+
+Se ejecutaron DXA y seguimiento con PTM y CNA en los pasos 200000 y 202000. Ambos métodos devolvieron éxito en los dos cuadros. Las densidades PTM fueron 1,17365 y 1,17056 × 10¹⁷ m⁻², frente a 1,18329 y 1,18534 × 10¹⁷ m⁻² con CNA. PTM enlazó 440 identidades entre ambos cuadros y CNA enlazó 461. Los 181 tracks PTM con una sola aparición requieren inspección para interpretar su origen. El piloto permite comparar densidades y segmentación. Quedan abiertos el barrido completo, la revisión de eventos y el control de la contribución afín a las velocidades.
+
+## Tipografía IBM Plex en Kink · 6 de diciembre de 2026
+
+**Pedido de Santi.** *"Quiero que cambiemos la tipografia, pongamos unas fuentes distintas pero igual de tecnicas ya que es software cientifico"*. Eligió IBM Plex Sans + IBM Plex Mono.
+
+**Cambios (sin commitear).**
+- `src/ovito/gui/desktop/resources/fonts/`: Plex Sans Regular, Italic, Medium, SemiBold, Bold, BoldItalic; Plex Mono Regular, Medium, SemiBold; `OFL.txt`. Se convirtieron sin pérdida, de WOFF a TTF con fontTools, desde `@ibm/plex-sans@2.0.0` y `@ibm/plex-mono@2.5.0` de npm. En total son 1,8 MB.
+- `CMakeLists.txt` de Gui: recurso aparte `kink_fonts` con `BIG_RESOURCES`. Embebidas en `gui.qrc`, rcc genera un `.cpp` de 8,6 MB.
+- `applyKinkTheme` registra las fuentes y usa Plex Sans en toda la aplicación. Si alguna fuente no carga, se mantiene la del sistema.
+- `kink.qss`: Plex Mono en las estadísticas del histograma y en las tablas del inspector de datos; los encabezados quedan en Plex Sans.
+- La terminal del agente y el extracto de archivo de `InputColumnMappingDialog` usan Plex Mono, con la mono del sistema como respaldo.
+- `--gui-editors-selftest particles`: nuevo chequeo con `QFontInfo` de que la interfaz resuelve a Plex Sans y los números a Plex Mono.
+
+**Pruebas.** No hay prueba válida todavía. Un primer self-test corrió con el binario anterior y no cuenta. `build-release` no compila: el kernel mata `cc1plus` por un OOM global. `/proc/meminfo` indica unos 26 GB de MemAvailable, pero el informe del OOM marca la caché de archivos como no reclamable (`all_unreclaimable? yes`). El disco raíz está al 100 % (2,3 GB libres). La falla se repite con `-j1` en `InputColumnMappingDialog.cpp`, una línea de cambio. Es un problema del entorno.
+
+**Abierto.** Liberar disco y caché, compilar `build-release` y correr el self-test offscreen. Revisar visualmente el resultado y la build de Windows del CI.
+
+## Exportación de video MP4/GIF en Linux · 5 de diciembre de 2026
+
+**Pedido de Santi.** *"necesito que arreglemos la generacion de movies mp4 o gif en ovito kink para linux sobretodo"*.
+
+**Diagnóstico (Claude).** El encoder escribe GIF, AVI, MP4 y MOV a 64×48 en el build local y en el zip `kink-linux-x64_2026-12-05`, que incluye libavcodec, libx264 y sus dependencias. Se encontraron dos fallas:
+1. **Tamaños impares.** MP4 y MOV usan H.264 en yuv420p y rechazan un ancho o alto impar con *"Could not open video codec: Generic error in an external library"*. Basta un tamaño de render como 1001×751 para provocarlo. Hasta ahora sólo se redondeaba el ancho de GIF.
+2. **AppImage del CI sin video.** `linux.yml` no instalaba las librerías de desarrollo de FFmpeg. CMake sólo advierte y compila sin `OVITO_VIDEO_OUTPUT_SUPPORT`. Además, la prueba del AppImage no corría `--video-selftest`, a diferencia de la de Windows.
+
+**Cambios.**
+- `VideoEncoder::openFile` redondea las dimensiones hacia abajo, al múltiplo del bloque de croma del formato de píxel (`av_pix_fmt_desc_get`). `writeFrame` ya reescala la imagen con `sws_scale`.
+- `--video-selftest` ahora cubre GIF, AVI, MP4 y MOV a 64×48 y 65×49. Para MP4 y MOV verifica el box `ftyp`.
+- `linux.yml` instala `libav*-dev`, `libswscale-dev` y `libswresample-dev`, y corre `--video-selftest` sobre el AppImage en el contenedor limpio. Un binario sin FFmpeg no reconoce la opción y sale con código 1, así que el CI falla.
+
+**Pruebas.** El test detectó la falla antes del arreglo: 65×49 en MP4 y MOV falló con el error de arriba. Después del arreglo pasan los 10 casos, y `ctest` en `build-release` da 28/28. El CI de Linux no se corrió (no hubo push). Tampoco se verificó la exportación desde la GUI: no hay un ffprobe local para inspeccionar los archivos.
+
+**Verificación independiente (subagente verifier).** No encontró bloqueos. Con una prueba aparte contra libav 6.1, reprodujo el fallo de libx264 con 65×49, 65×48 y 64×49. Sus advertencias, ya aplicadas:
+- El self-test ahora cubre cada dimensión impar por separado (16 casos de video).
+- El contenedor de prueba del AppImage instala `libasound2t64`. libavfilter depende de libflite y ésta de ALSA, que linuxdeploy deja al host.
+
+Al rehacer la prueba volvió a dar 28/28. Advertencias que siguen en pie:
+- El AppImage crece mucho: FFmpeg arrastra unas 167 bibliotecas, alrededor de 210 MB sin comprimir.
+- AVI a tamaño impar también se reescala 1 px.
+- Un render de 1 px sigue sin poder exportarse a MP4.
+
+**Paquete.** Se generó con `research/linux_build/build_portable_zip.sh build-release releases/linux-x64 kink-linux-x64_2026-12-05-video` y quedó en `releases/linux-x64/kink-linux-x64_2026-12-05-video.zip` (123 MB). El zip anterior del mismo día sigue ahí, sin el arreglo. Se descomprimió en otra carpeta y se corrió `--video-selftest` con entorno limpio (`env -i`, HOME vacío): pasaron los 16 casos. Se copiaron los archivos de salida mientras corría la prueba y se decodificaron con OpenCV (AVI, MP4 y MOV) y Pillow (GIF): 15 de 16 tienen 4 cuadros legibles. El MOV de 65×49 se borró antes de poder copiarlo. Los videos con tamaño impar salen recortados a par, por ejemplo 64×48. El GIF conserva la altura impar porque sólo se redondea el ancho. No se probó en otra máquina.
+
+**Abierto.** Que Santi pruebe en la GUI un render de animación a MP4 y GIF y confirme si su síntoma era éste. Si era otro, describir el error.
+
+## Barra de modificadores y paquete Linux de Kink · 5 de diciembre de 2026
+
+**Pedido de Santi.** *"Quiero pensar una mejor forma de listar todos los modificadores porque uno está un montón de tiempo buscando entre todos"*. Propuso separar los de selección y eliminación en una barra de íconos y destacar DXA, PTM, WS y Coordination analysis. Aprobó la propuesta de Claude (*"me gustan tus sugerencias, continuemos"*) y pidió un zip para Linux.
+
+**Revisión de `e6f729387` y `9de1b1258` (Claude).** No hay errores que rompan algo. Se arreglaron tres detalles:
+- El rediseño había quitado la barra de keyframes (`AnimationTrackBar`). Volvió debajo del slider de tiempo.
+- Quedaba un comentario suelto del panel About.
+- El cajón guardaba su tamaño al soltar cualquier botón del mouse. Ahora sólo lo guarda al soltar el izquierdo.
+
+Sigue abierto: el chequeo de novedades todavía descarga la página de ovito.org, aunque ya no la muestra. Corresponde al rebrand.
+
+**Barra de modificadores (`ModifierQuickBar`).** Está arriba de la lista del pipeline, en el cajón Pipeline, y tiene tres filas:
+1. **Chips con sigla:** DXA, PTM, WS, CN, CNA y Cluster por defecto. Se cambian con el botón "+" (menú por categoría) o con clic derecho → "Unpin". Se guardan en `kink/pinned_modifiers`.
+2. **Íconos SVG nuevos** para Expression selection, Select type, Manual selection, Invert selection, Clear selection, Delete selected, Slice, Replicate y Affine transformation.
+3. **Buscador con alias**, que también acepta términos en castellano: "ws" y "vacan" encuentran Wigner-Seitz, "dxa" encuentra Dislocation analysis y "borrar" encuentra Delete selected. Incluye las plantillas. Enter inserta el primer resultado.
+
+El desplegable completo sigue debajo. Todo pasa por las mismas acciones `InsertModifier.*` del ActionManager. Las reglas de inserción:
+- Con un ítem seleccionado, el modificador va encima de él y se verifica que sea aplicable.
+- Sin selección, va al final del pipeline, como hace `PipelineListModel::applyModifiers`.
+
+Ubicación: dentro del cajón. Santi aprobó las sugerencias sin elegir entre el cajón y el visor, así que queda por confirmar si la quiere siempre visible sobre el visor.
+
+**Pruebas.**
+- **RED.** El nuevo `checkModifierQuickBar` del test de editores de la GUI falló con "not found on the pipeline page".
+- **GREEN.** El test verifica los 6 chips, los 9 íconos con tooltip, la inserción y el borrado de Clear selection por clic, 5 búsquedas por alias, que "zzqx" no devuelva resultados y que Enter inserte el primer resultado.
+- **Ajuste del test.** El test comprobaba `isEnabled()` sin refrescar el estado de las acciones. Al refrescarlo el buscador antes de que hubiera enlaces, BondOrder figuraba como no aplicable. Ahora el test llama a `updateActionState()` igual que la lista al abrirse.
+- **ctest 28/28 en `build-release`.** Incluye `ConstructSurfaceSelfTest`, que en la primera revisión figuraba como fallido.
+
+**Paquete.** Se generó con `research/linux_build/build_portable_zip.sh build-release releases/linux-x64 kink-linux-x64_2026-12-05` y quedó en `releases/linux-x64/kink-linux-x64_2026-12-05.zip` (123 MB).
+- Se descomprimió en otra carpeta y se corrió el test de editores de la GUI con entorno limpio: ALL PASSED, con la barra incluida.
+- `VERSION.txt` dice `9de1b1258 + cambios sin commitear en src/`.
+- No se probó en otra máquina.
+- El `LEEME.txt` y el lanzador `./ovito` todavía dicen OVITO.
+
+**Abierto.**
+- Que Santi revise la barra a ojo. No se abrió la GUI en el escritorio.
+- Falta commitear el cambio.
+- Pendiente: lista de recientes debajo del buscador y renombrar el lanzador y el LEEME a Kink.
+
+## Kink pasa a ser la rama principal · 5 de diciembre de 2026
+
+**Decisión de Santi.** *"a partir de ahora esta es la rama mas importante y que debe funcionar bien en linux y windows"*. `feature/rebrand` se llevó por *fast-forward* a `feature/ptm-dxa` (`bc8ade289` nombre y atribución, `e6f729387` visor, `9de1b1258` arreglo) y se pusheó hasta `e6f729387`. El CI de Windows y Linux corre con ese push. `9de1b1258` falta pushear. Las ramas viejas (`ovito-vacancy`, `ovitopro-win`, `feature/dislocation-tracking*`) no se tocaron; queda decidir si se archivan.
+
+**Franja de métricas.** Es una franja fija de 240 px a la derecha del visor (`ViewerSidePanel` + `MetricsSidePanel`) con conteos, celda, tipos e histograma en vivo. El test de los editores de la GUI exige que se vea sin abrir nada, que muestre el número de partículas y que el histograma tenga datos. RED: falla sin los objectName. La mutación que quita `updateDisplay` falla con "No pipeline output.". El pedido textual de la franja no quedó registrado: Santi debe confirmarla, porque con riel y franja el visor ocupa ~85 % de 1920 px.
+
+**Verificador independiente (sin bloqueantes).**
+- **Portabilidad a MSVC: sin problemas.** Los exports son correctos. Qt 6 compila con `-utf-8` los literales no ASCII. No hay choques con macros de `windows.h`.
+- **S1, arreglado en `9de1b1258`.** Las acciones de página del command panel cambiaban la página oculta sin abrir el cajón, así que el editor de un modificador recién insertado no se veía. Ahora pasan por `setCurrentCommandPanelPage`. El test nuevo falló primero (RED) y ahora pasa. ctest 28/28.
+- **Abierto:**
+  - S2: un `Kink.conf` guardado con `bc8ade289` restaura el riel como toolbar superior. Falta versionar `saveState`/`restoreState`.
+  - Rendimiento de la franja con más de 1 M de átomos sin medir.
+  - NaN/inf en el histograma.
+  - Los cajones izquierdo e inferior se solapan en la esquina.
+  - Falta un test de carga de `.ovito`.
+
+**Propuesta abierta.** Kink en red de oficina: descubrimiento en la LAN, "ver lo que ve X" con la sesión `.ovito` en sólo lectura y modo seguir. Para diseñarlo hay que saber si los dumps están en un disco compartido.
+
+## Acceso local a Kink · 5 de diciembre de 2026
+
+Codex creó el enlace relativo `build-kink` en la raíz hacia `.worktrees/rebrand/build-release`. Se verificó que `./build-kink/bin/ovito --version` devuelve Kink 3.14.1.
+
+## Rebrand · ronda 2 · visor Kink · 5 de diciembre de 2026
+
+**Dónde está.** Todo el rebrand vive en el worktree `.worktrees/rebrand` (rama `feature/rebrand`, avanzada en *fast-forward* hasta `feature/ptm-dxa` @ b4d141872), para no cambiarle la rama al agente que trabaja en `feature/ptm-dxa`. Todavía no hay commits del rebrand. **Pendiente de Santi:** en el checkout principal quedaron sin commitear, como copia, las 7 ediciones de la unidad 1 y `odd/tasks/rebrand.md`. Hay que revertirlas allí para que no entren en `feature/ptm-dxa`. El plan completo está en `odd/tasks/rebrand.md` del worktree.
+
+**Unidad 1 (nombre y atribución), verificada.** La app se llama Kink: lo cambian `--version`, la descripción de la CLI, el título de la ventana y el *About*. El *About* dice "Based on OVITO Basic, © 2025 OVITO GmbH" y que Kink no está afiliado a OVITO GmbH. Las cabeceras de copyright, los LICENSE y el historial quedan intactos. Los ajustes de la GUI pasan a `~/.config/Kink/`. El verificador independiente encontró un bloqueante, ya arreglado: `DelaunayVacancyUserDefaultsSelfTest` plantaba `Ovito/Ovito.conf` y pasaba sin probar nada; ahora usa `${OVITO_APPLICATION_NAME}`. **Pruebas:** ctest 28/28 en el build principal.
+
+**Unidad UI (visor Kink), escrita y sin compilar todavía.** Santi pidió: *"quiero que la pantalla sea 90% visualizador y que los modifiers y tablas se desplieguen pero que esten minimzados todo el tiempo y si el usuario los quiere usar que los abra"*. Eligió un cajón superpuesto al visor, un estilo claro minimalista y una barra de animación fina.
+
+- `mainwin/OverlayDrawer.{h,cpp}` (nuevo): panel hijo del área del visor, fuera del layout. Se ancla al borde izquierdo o al inferior. Su tamaño se ajusta con un grip y queda guardado en QSettings (`app/drawers/*`). Se cierra con Esc.
+- `MainWindow.cpp`:
+  - La toolbar principal pasa a ser un riel vertical a la izquierda, con botones checkables que abren el `CommandPanel` en un cajón izquierdo. Las tabs del panel quedan ocultas y el selector de pipeline va en su cabecera.
+  - Otro botón abre el `DataInspectorPanel` en un cajón inferior.
+  - Los controles de cámara flotan arriba a la derecha.
+  - La barra inferior queda en una sola fila: animación, slider, tiempo, auto-key, ajustes y estado.
+  - Se eliminaron el dock del Command Panel y la track bar de keyframes.
+  - `setCurrentCommandPanelPage` ahora abre el cajón.
+- `DataInspectorPanel`: cuando el padre no es un `QSplitter`, `open()` y `collapse()` emiten `openRequested`/`collapseRequested`. El estado activo de los applets pasa a depender también de `isVisible()`, así que una tabla oculta no se actualiza.
+- `GuiApplication.cpp`: `automaticallyEnableDarkMode()` devuelve siempre false. `applyKinkTheme()` fija una paleta clara y carga `resources/mainwin/kink.qss`, con reglas acotadas por objectName a la carcasa.
+- Desviación respecto de lo pedido: el cajón **no** se cierra al hacer clic afuera, porque los modos de pick de los modificadores necesitan clicks en el visor con el editor abierto.
+
+**Pruebas de la unidad UI.** El primer build completo se cortó por un *internal compiler error* de gcc en `OpenGLLinePrimitive.cpp`, un archivo que no se tocó. El reintento compiló sin errores. Los dos `GuiEditors*SelfTest` fallaron porque exigían el inspector colapsado dentro de un `QSplitter`, que ya no existe. Esa verificación se reemplazó por el requisito nuevo: dos cajones cerrados al arrancar, y `open()`/`collapse()` del inspector abren y cierran su cajón. Una mutación (sin `Q_EMIT openRequested()`) hace fallar la verificación nueva con "open() opened it: false". Con el código restaurado, ctest da 28/28 y los editores pasan con el panel dentro del cajón. Una captura real mostró que el riel medía unos 265 px porque contenía el campo de búsqueda rápida. La búsqueda se movió a la esquina de la barra de menú; ese cambio está compilado y testeado, pero sin captura nueva. El texto "This is a non-commercial session." que aparecía sobre la captura no está en el código: es el cartel de una herramienta de escritorio remoto del sistema, no de Kink. **No abrir ventanas en el escritorio de Santi:** puede estar transmitiendo con OBS.
+
+**Para la revisión de Codex.**
+1. Ciclo de vida de `DataInspectorPanel` fuera del splitter: `openDataInspector()` → `open()` → `openRequested` → cajón visible. ¿Algún camino deja applets activos con el cajón oculto, o al revés?
+2. `GuiEditorsSelfTestService` sobre editores con el panel oculto: ¿depende de que los widgets sean visibles?
+3. Una hoja de estilo global (`qApp->setStyleSheet`) con `OvitoStyle` como QProxyStyle: ¿hay riesgo de regresiones visuales en los rollouts y spinners heredados?
+4. Que `automaticallyEnableDarkMode()` devuelva false deja inerte la opción de modo oscuro automático de Windows en `GeneralSettingsPage`. ¿Se oculta?
+
+**Abierto:** iconos y logo de Kink; URLs y textos "OVITO Pro" en la UI; chequeo de actualizaciones contra ovito.org; ejecutable `kink` + empaquetado y CI; README con atribución; revisión de datos publicables.
+
+## Ronda 2 · centroide de línea ponderado por arco · 5 de diciembre de 2026
+
+**Claude.** Primero se commiteó en `feature/ptm-dxa` el trabajo pendiente, en ocho unidades (`a953cde46`…`fc95a1348`). Después se hizo la prueba del centroide.
+
+**Reproducción del fallo (RED).** `LineCentroidTest` en [test_known_answer_matrix.py](dislocation_tracking/scripts/test_known_answer_matrix.py) arma un `.ca` con período 40 Å y vértices (18,20,0), (22,20,20), (18,20,40). En los frames pares la línea se abre en A y en los impares en B. Un frame de cada cuatro subdivide asimétricamente un tramo (puntos en 0,1/0,2/0,3), uno de cada tres repite un vértice, y hay un segmento extra de longitud cero. Con el binario anterior, el primer frame que discrepa es el 0: x = 19,3333 frente a 20. La serie de x transversal es 19,33 / 20,67 / 19,07 / 19,73, y se repite. La rapidez ajustada da 0,0150 Å/ps en reposo y 1,9850 Å/ps en traslación (verdad 2).
+
+**Corrección (GREEN).** `DislocationTrackingModificationNode::lineCentroid` calcula la suma de los puntos medios de los tramos ponderados por su longitud, dividida por la longitud total. Si la longitud total es cero, usa el promedio de los puntos. La comparten el descriptor de seguimiento y el CSV de asignaciones del barrido. En el sintético: un único ID en los 20 frames, centroide analítico con tolerancia 1e-4 Å, reposo < 0,005 Å/ps, traslación 2,000 ± 0,005 Å/ps y pendiente con signo correcta en el CSV. El punto de longitud cero se exporta en (5,5,5). `test_known_answer_matrix.py`: 9/9. ctest: 28/28.
+
+**Efecto con DXA** (RMSD 0,10, semillas de la ronda 1, `--jobs 1 --threads 4`). [Resultados](dislocation_tracking/results/known_matrix/0e16929d258d3a3c)
+
+| Control | Error máx. antes → después (Å/ps) | Tolerancia | Identidades |
+|---|---:|---:|---|
+| noise0 | 0,02381 → 0,00830 | 0,02 | 4 → 4, aprueba |
+| base | 0,02576 → 0,01483 | 0,02 | 4 → 4, aprueba |
+| dir_z | 0,04264 → 0,01875 | 0,01 | 4 → 4, sigue fuera |
+| glide0.5_cna | 0,00215 → 0,00274 | 0,02 | 2 → 2, aprueba |
+
+En los 32 casos pasan 8, frente a 5 de la ronda 1. Ganan `base`, `noise0`, `xy30` y `v3`; en `v3` se recupera la cuarta identidad, con un error que baja de 1,247 a 0,014 Å/ps. Pierde `seed4`: su partial1 da 2,0246 frente al límite de 2,02, cuando antes daba 2,0101. De los 30 casos con error medible en ambas rondas, 21 mejoran y 9 empeoran. Los nueve que empeoran tienen ruido σ ≥ 0,05 Å y cambios de entre 0,001 y 0,014 Å/ps. Al quitar el sesgo de muestreo queda un residuo de ~0,015–0,03 Å/ps con σ = 0,05 Å, que atribuyo a la rugosidad de la línea DXA y no al centroide. La tolerancia del 1 % queda en el mismo orden que ese residuo. Los casos cortos (N6–N20), el ruido alto y `v5` siguen lejos del criterio, por los mismos motivos que en la ronda 1.
+
+**Fallo intermitente.** `glide0.1` murió con SIGSEGV en la primera pasada **corriendo solo** (`--jobs 1`), así que el fallo no requiere procesos solapados. Al reintentar terminó sin error: 1 track, 0,00043 Å/ps, fuera de criterio como en la ronda 1 porque con PTM 0,1 se pierde la línea móvil. El directorio del intento fallido quedó en `data/known_matrix/0e16929d258d3a3c/glide0.1/attempt-8drlrjk2`.
+
+**Tolerancia por semillas (decisión de Santi: seguir la recomendación de Claude).** El error por track en las 5 semillas del caso base (20 tracks; σ = 0,05 Å, 60 frames, dt = 0,1 ps) tiene un desvío estándar de 0,0135 Å/ps y una media de +0,0068 Å/ps. Ese sesgo está a 2,2 errores estándar de cero y queda abierto. La tolerancia pasa a ser el máximo entre el 1 % de la verdad, 0,01 Å/ps y 3 × 0,0135 Å/ps. El término de dispersión se escala como el error estándar de una pendiente de mínimos cuadrados: lineal en σ y proporcional a 1/(dt·√(N(N²−1))). La escala lineal en σ es una hipótesis: sólo se midió la dispersión a σ = 0,05 Å. En los casos sin ruido rigen los pisos anteriores. Al reevaluar las salidas archivadas pasan 22 de 32 casos.
+
+Hay que leer estos aprobados con cuidado:
+- Las cinco semillas aprueban por construcción, porque ellas mismas calibran la tolerancia. La evidencia independiente son los otros siete casos con σ = 0,05 Å (`v0.01`, `v0.05`, `neg_x`, `dir_y`, `dir_z`, `xz45`, `cna`): todos quedan dentro de la tolerancia, con un error máximo de 0,024 Å/ps.
+- En N6, N10 y N20 aprobar significa que el resultado es compatible con su propia incertidumbre. La incertidumbre llega a ±1,30, ±0,60 y ±0,21 Å/ps sobre una verdad de 2 Å/ps: son mediciones poco útiles.
+
+Siguen fallando `v5`, ruido ≥ 0,15 Å y siete de los ocho glides. Los glides fallan por identidades o fragmentos, salvo `glide-0.5`, que excede 0,02 por 0,0015 Å/ps. Commits: `0e85b1245` (centroide) y `b4d141872` (tolerancia).
+
+**Abierto.** Revisión de Codex (paso 4): reconstruir desde los vértices del `.ca` y contrastar `noise0` y `dir_z` track por track. Medir la dispersión entre semillas a σ = 0,10 Å para comprobar la escala lineal. Causa del SIGSEGV.
+
 ## Rebrand para abrir el repositorio · 5 de diciembre de 2026
 
-Santi pidió una rama para quitar el rastro de OVITO y poder publicar el repositorio. Se acordó cambiar la marca respetando la licencia, sin borrar la atribución: GPL v3 y MIT exigen conservar los avisos de copyright, y el historial de git queda intacto. Se creó la rama `feature/rebrand` desde `feature/ptm-dxa` @ ef6b9f66f. El plan y el inventario de puntos de marca están en [rebrand.md](../odd/tasks/rebrand.md). `rea-main/`, `MultiSOM-main/`, `releases/` y el manual HTML de Pro nunca se commitearon (verificado con `git log --all`). **Abierto:** el nombre nuevo de la herramienta y si se renombran los identificadores internos `ovito::`/`OVITO_*`.
+Santi pidió una rama para quitar el rastro de OVITO y poder publicar el repositorio. Se acordó cambiar la marca respetando la licencia, sin borrar la atribución: GPL v3 y MIT exigen conservar los avisos de copyright, y el historial de git queda intacto. Se creó la rama `feature/rebrand` desde `feature/ptm-dxa` @ ef6b9f66f. El plan y el inventario de puntos de marca están en [rebrand.md](../odd/tasks/rebrand.md). `rea-main/`, `MultiSOM-main/`, `releases/` y el manual HTML de Pro nunca se commitearon (verificado con `git log --all`). Santi eligió el nombre **Kink**; los identificadores internos `ovito::`/`OVITO_*` se dejan.
+
+**Unidad 1 (nombre visible y atribución).** Cambiaron el nombre de la app (`cmake/Version.cmake`), el nombre y la organización de Qt (sin dominio), la descripción de la CLI, el título de la ventana y el *About*, que ahora dice "Based on OVITO Basic © OVITO GmbH" y que Kink no está afiliado a OVITO GmbH. Los ajustes de la GUI se guardan ahora en `~/.config/Kink/`. **Pruebas:** build `-j4` correcto, ctest 28/28, `--version` imprime "Kink 3.14.1" y la cadena de atribución está en `Gui.so`. **Abierto:** el ejecutable sigue llamándose `ovito` (unidad 4); faltan iconos, las URLs y textos "OVITO Pro" de la UI, el chequeo de actualizaciones contra ovito.org, el README y la higiene de datos.
 
 ## Revisión de Claude y paquete Linux andy_version · 4 de diciembre de 2026
 
