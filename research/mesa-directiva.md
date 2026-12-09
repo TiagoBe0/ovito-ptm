@@ -24,6 +24,13 @@
 
 **Windows.** Sólo se compila en el CI, que corre al pushear `feature/ptm-dxa`. Santi autorizó commitear y pushear.
 
+**Paquetes finales (`58fd467c5`).** El CI pasó en Windows (ctest 26/26) y en Linux (28/28, con la prueba del AppImage en contenedor limpio).
+- `releases/windows-x64/kink-windows-x64_2026-12-09.zip`, 58 MB.
+- `releases/linux-appimage/Kink-x86_64_2026-12-09.AppImage`, 127 MB. En local pasó `--amorphous-regions-selftest`.
+- `releases/linux-x64/kink-linux-x64_2026-12-09.zip`, zip portable armado en local.
+
+Ninguno se probó en otra máquina. Falta que Santi revise el visor a ojo.
+
 **Clasificador amorfo.** El modificador está commiteado (`078c3b0ba`) con editor y self-test, pero la calibración sigue abierta: falta un control positivo embebido, el radio mínimo detectable y la calibración del umbral 0,3.
 
 ## Preparación de la compresión BCC c9900 · 7 de diciembre de 2026
