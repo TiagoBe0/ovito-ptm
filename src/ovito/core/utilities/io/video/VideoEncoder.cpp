@@ -27,6 +27,7 @@
 extern "C" {
 #include <libavutil/mathematics.h>
 #include <libavutil/opt.h>
+#include <libavutil/pixdesc.h>
 #include <libavcodec/avcodec.h>
 #include <libavfilter/avfilter.h>
 #include <libavfilter/buffersrc.h>
@@ -230,6 +231,14 @@ void VideoEncoder::openFile(const QString& filename, int width, int height, floa
         if(_codec->pix_fmts)
             _codecContext->pix_fmt = _codec->pix_fmts[0];
 #endif
+        // Chroma-subsampled formats (e.g. yuv420p of H.264 in MP4/MOV) reject odd frame sizes.
+        // Round down to a multiple of the chroma block; writeFrame() rescales the rendered image to it.
+        if(const AVPixFmtDescriptor* desc = ::av_pix_fmt_desc_get(_codecContext->pix_fmt)) {
+            const int alignW = 1 << desc->log2_chroma_w;
+            const int alignH = 1 << desc->log2_chroma_h;
+            if(width >= alignW) _codecContext->width = width & ~(alignW - 1);
+            if(height >= alignH) _codecContext->height = height & ~(alignH - 1);
+        }
     }
 
     // Some formats want stream headers to be separate.
