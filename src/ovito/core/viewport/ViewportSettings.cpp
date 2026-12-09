@@ -85,14 +85,33 @@ ViewportSettings::ViewportSettings()
 ******************************************************************************/
 void ViewportSettings::restoreDefaultViewportColors()
 {
-    // Kink: pure white viewer, with dark captions, grid and selection so they stay legible on it.
+    // Kink: white-to-blue-gray gradient, slate lines and captions, and the interface's blue accent.
     _viewportColors[COLOR_VIEWPORT_BKG] = Color(1.0f, 1.0f, 1.0f);
-    _viewportColors[COLOR_GRID] = Color(0.6f, 0.6f, 0.6f);
-    _viewportColors[COLOR_GRID_INTENS] = Color(0.5f, 0.5f, 0.5f);
-    _viewportColors[COLOR_GRID_AXIS] = Color(0.4f, 0.4f, 0.4f);
-    _viewportColors[COLOR_VIEWPORT_CAPTION] = Color(0.0f, 0.0f, 0.0f);
-    _viewportColors[COLOR_SELECTION] = Color(0.0f, 0.0f, 0.0f);
-    _viewportColors[COLOR_UNSELECTED] = Color(0.5f, 0.5f, 1.0f);
+    _viewportColors[COLOR_VIEWPORT_BKG_BOTTOM] = Color(0xE3 / 255.0f, 0xE8 / 255.0f, 0xF0 / 255.0f);    // #E3E8F0
+    _viewportColors[COLOR_GRID] = Color(0xCB / 255.0f, 0xD5 / 255.0f, 0xE1 / 255.0f);                   // #CBD5E1
+    _viewportColors[COLOR_GRID_INTENS] = Color(0x94 / 255.0f, 0xA3 / 255.0f, 0xB8 / 255.0f);            // #94A3B8
+    _viewportColors[COLOR_GRID_AXIS] = Color(0x64 / 255.0f, 0x74 / 255.0f, 0x8B / 255.0f);              // #64748B
+    _viewportColors[COLOR_VIEWPORT_CAPTION] = Color(0x37 / 255.0f, 0x41 / 255.0f, 0x51 / 255.0f);       // #374151
+    _viewportColors[COLOR_SELECTION] = Color(0x25 / 255.0f, 0x63 / 255.0f, 0xEB / 255.0f);             // #2563EB
+    _viewportColors[COLOR_UNSELECTED] = Color(0x33 / 255.0f, 0x41 / 255.0f, 0x55 / 255.0f);            // #334155
+    _viewportColors[COLOR_ACTIVE_VIEWPORT_BORDER] = Color(0x25 / 255.0f, 0x63 / 255.0f, 0xEB / 255.0f); // #2563EB
+    _viewportColors[COLOR_ANIMATION_MODE] = Color(0xDC / 255.0f, 0x26 / 255.0f, 0x26 / 255.0f);         // #DC2626
+    _viewportColors[COLOR_CAMERAS] = Color(0x64 / 255.0f, 0x74 / 255.0f, 0x8B / 255.0f);               // #64748B
+}
+
+/******************************************************************************
+* Sets all viewport colors to the original dark OVITO scheme.
+******************************************************************************/
+void ViewportSettings::restoreOvitoViewportColors()
+{
+    _viewportColors[COLOR_VIEWPORT_BKG] = Color(0.0f, 0.0f, 0.0f);
+    _viewportColors[COLOR_VIEWPORT_BKG_BOTTOM] = Color(0.0f, 0.0f, 0.0f);
+    _viewportColors[COLOR_GRID] = Color(0.5f, 0.5f, 0.5f);
+    _viewportColors[COLOR_GRID_INTENS] = Color(0.6f, 0.6f, 0.6f);
+    _viewportColors[COLOR_GRID_AXIS] = Color(0.7f, 0.7f, 0.7f);
+    _viewportColors[COLOR_VIEWPORT_CAPTION] = Color(1.0f, 1.0f, 1.0f);
+    _viewportColors[COLOR_SELECTION] = Color(1.0f, 1.0f, 1.0f);
+    _viewportColors[COLOR_UNSELECTED] = Color(0.6f, 0.6f, 1.0f);
     _viewportColors[COLOR_ACTIVE_VIEWPORT_BORDER] = Color(1.0f, 1.0f, 0.0f);
     _viewportColors[COLOR_ANIMATION_MODE] = Color(1.0f, 0.0f, 0.0f);
     _viewportColors[COLOR_CAMERAS] = Color(0.5f, 0.5f, 1.0f);
@@ -166,15 +185,48 @@ void ViewportSettings::load(QSettings& store)
         }
     }
     OVITO_ASSERT(colorEnum.isValid());
+    std::array<Color, NUMBER_OF_COLORS> storedColors = _viewportColors;
+    std::array<bool, NUMBER_OF_COLORS> isStored{};
     for(const QString& key : store.childKeys()) {
         QColor c = store.value(key).value<QColor>();
         bool ok;
         int index = colorEnum.keyToValue(qUtf8Printable(key), &ok);
         if(ok && index >= 0 && index < NUMBER_OF_COLORS && c.isValid()) {
-            _viewportColors[index] = Color(c);
+            storedColors[index] = Color(c);
+            isStored[index] = true;
         }
     }
     store.endGroup();
+
+    // Colors stored before the background gradient existed have no COLOR_VIEWPORT_BKG_BOTTOM key. If they are one of
+    // OVITO's two presets, Dark (the factory colors) or the former Light (the first white Kink build), the Kink scheme
+    // replaces them; OVITO writes all colors whenever any viewport setting is saved, so they rarely reflect a choice.
+    // The next save records the Kink scheme. Custom colors are kept, as a uniform background.
+    if(std::find(isStored.begin(), isStored.end(), true) != isStored.end() && !isStored[COLOR_VIEWPORT_BKG_BOTTOM]) {
+        ViewportSettings ovitoDark;
+        ovitoDark.restoreOvitoViewportColors();
+        std::array<Color, NUMBER_OF_COLORS> ovitoLight = ovitoDark._viewportColors;
+        ovitoLight[COLOR_VIEWPORT_BKG] = Color(1.0f, 1.0f, 1.0f);
+        ovitoLight[COLOR_GRID] = Color(0.6f, 0.6f, 0.6f);
+        ovitoLight[COLOR_GRID_INTENS] = Color(0.5f, 0.5f, 0.5f);
+        ovitoLight[COLOR_GRID_AXIS] = Color(0.4f, 0.4f, 0.4f);
+        ovitoLight[COLOR_VIEWPORT_CAPTION] = Color(0.0f, 0.0f, 0.0f);
+        ovitoLight[COLOR_SELECTION] = Color(0.0f, 0.0f, 0.0f);
+        ovitoLight[COLOR_UNSELECTED] = Color(0.5f, 0.5f, 1.0f);
+        auto storedMatches = [&](const std::array<Color, NUMBER_OF_COLORS>& preset) {
+            for(size_t i = 0; i < storedColors.size(); i++) {
+                const Color& a = storedColors[i];
+                const Color& b = preset[i];
+                if(isStored[i] && (std::abs(a.r() - b.r()) > 1.0 / 255 || std::abs(a.g() - b.g()) > 1.0 / 255 || std::abs(a.b() - b.b()) > 1.0 / 255))
+                    return false;
+            }
+            return true;
+        };
+        if(storedMatches(ovitoDark._viewportColors) || storedMatches(ovitoLight))
+            return;
+        storedColors[COLOR_VIEWPORT_BKG_BOTTOM] = storedColors[COLOR_VIEWPORT_BKG];
+    }
+    _viewportColors = storedColors;
 }
 #endif
 

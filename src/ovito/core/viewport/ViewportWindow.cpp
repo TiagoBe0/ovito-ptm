@@ -40,6 +40,28 @@
 
 namespace Ovito {
 
+/******************************************************************************
+* Returns a one-pixel-wide image with a vertical gradient from the top to the
+* bottom color. It is cached, so that the texture is uploaded only when a color changes.
+******************************************************************************/
+static const QImage& backgroundGradientImage(const Color& top, const Color& bottom, QImage::Format format)
+{
+    static QImage image;
+    static Color cachedTop, cachedBottom;
+    if(image.isNull() || image.format() != format || top != cachedTop || bottom != cachedBottom) {
+        constexpr int height = 256;
+        QImage gradient(1, height, QImage::Format_ARGB32);
+        for(int y = 0; y < height; y++) {
+            const FloatType t = (FloatType)y / (height - 1);
+            gradient.setPixelColor(0, y, (QColor)(top * (1 - t) + bottom * t));
+        }
+        image = gradient.convertToFormat(format);
+        cachedTop = top;
+        cachedBottom = bottom;
+    }
+    return image;
+}
+
 /// Controls the margin size between the overlay render frame and the viewport border.
 #define VIEWPORT_RENDER_FRAME_SIZE FloatType(0.93)
 
@@ -252,6 +274,18 @@ Future<void> ViewportWindow::buildAndRenderFrameGraph()
     frameGraph->setClearColor(viewport()->renderPreviewMode()
         ? dataset->renderSettings()->backgroundColorAt(time)
         : Viewport::viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG));
+
+    // Kink: vertical background gradient behind the scene (interactive viewports only; rendered images keep
+    // the uniform background color of the render settings).
+    if(!viewport()->renderPreviewMode()) {
+        const Color& top = Viewport::viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG);
+        const Color& bottom = Viewport::viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG_BOTTOM);
+        if(top != bottom) {
+            frameGraph->addCommandGroup(FrameGraph::UnderLayer).addPrimitivePreprojected(std::make_unique<ImagePrimitive>(
+                backgroundGradientImage(top, bottom, frameGraph->preferredImageFormat()),
+                Box2(Point2(0, 0), Point2(windowSize.width(), windowSize.height()))));
+        }
+    }
 
     // Render construction grid.
     if(viewport()->isGridVisible())

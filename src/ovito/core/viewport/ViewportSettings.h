@@ -48,6 +48,7 @@ public:
         COLOR_ACTIVE_VIEWPORT_BORDER,   ///< Border of the active viewport
         COLOR_ANIMATION_MODE,           ///< Border color when animation mode is active
         COLOR_CAMERAS,                  ///< Camera icons
+        COLOR_VIEWPORT_BKG_BOTTOM,      ///< Bottom end of the vertical background gradient (top end: COLOR_VIEWPORT_BKG)
 
         NUMBER_OF_COLORS
     };
@@ -76,8 +77,11 @@ public:
     /// \return The color that should be used for the given type of element.
     void setViewportColor(ViewportColor which, const Color& color);
 
-    /// \brief Sets all viewport colors to their default values.
+    /// \brief Sets all viewport colors to their default values (the Kink scheme).
     void restoreDefaultViewportColors();
+
+    /// \brief Sets all viewport colors to the original dark OVITO scheme, without background gradient.
+    void restoreOvitoViewportColors();
 
     /// Returns the rotation axis to be used with orbit mode.
     Vector3 upVector() const;

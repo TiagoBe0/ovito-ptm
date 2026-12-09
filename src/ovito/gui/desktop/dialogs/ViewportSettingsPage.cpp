@@ -142,16 +142,7 @@ void ViewportSettingsPage::saveValues(QTabWidget* tabWidget)
     }
     else {
         // Dark color scheme (the original OVITO colors).
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_VIEWPORT_BKG, Color(0.0f, 0.0f, 0.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID, Color(0.5f, 0.5f, 0.5f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID_INTENS, Color(0.6f, 0.6f, 0.6f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID_AXIS, Color(0.7f, 0.7f, 0.7f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_VIEWPORT_CAPTION, Color(1.0f, 1.0f, 1.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_SELECTION, Color(1.0f, 1.0f, 1.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_UNSELECTED, Color(0.6f, 0.6f, 1.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_ACTIVE_VIEWPORT_BORDER, Color(1.0f, 1.0f, 0.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_ANIMATION_MODE, Color(1.0f, 0.0f, 0.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_CAMERAS, Color(0.5f, 0.5f, 1.0f));
+        _viewportSettings.restoreOvitoViewportColors();
     }
 
     // Store current settings.

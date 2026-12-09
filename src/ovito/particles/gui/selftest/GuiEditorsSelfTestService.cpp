@@ -48,6 +48,8 @@
 #include <QCommandLineParser>
 #include <QTextStream>
 #include <QCompleter>
+#include <QTemporaryDir>
+#include <QSettings>
 
 namespace Ovito {
 
@@ -359,21 +361,7 @@ void GuiEditorsSelfTestService::tick()
                 qInfo().noquote() << "  PASS fonts: interface" << uiFamily << "and data" << dataFamily;
             }
         }
-        // Kink's default viewer is pure white, with dark captions and grid so they stay legible on it.
-        {
-            const ViewportSettings defaults;
-            const Color bkg = defaults.viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG);
-            const Color caption = defaults.viewportColor(ViewportSettings::COLOR_VIEWPORT_CAPTION);
-            if(bkg != Color(1, 1, 1) || caption != Color(0, 0, 0)) {
-                _failures++;
-                _report << QStringLiteral("  FAIL  viewer colors: background (%1, %2, %3) (expected white), caption (%4, %5, %6) (expected black)")
-                    .arg(bkg.r()).arg(bkg.g()).arg(bkg.b()).arg(caption.r()).arg(caption.g()).arg(caption.b());
-                qCritical().noquote() << _report.back();
-            }
-            else {
-                qInfo().noquote() << "  PASS viewer colors: white background, black captions";
-            }
-        }
+        checkViewerColors();
         checkModifierQuickBar();
         _phase = Phase::Setup;
         _ticksInPhase = 0;
@@ -499,6 +487,86 @@ void GuiEditorsSelfTestService::tick()
         return;
     }
     }
+}
+
+/******************************************************************************
+* Checks the factory viewer colors and the migration of stored ones.
+******************************************************************************/
+void GuiEditorsSelfTestService::checkViewerColors()
+{
+    auto check = [&](bool ok, const QString& what) {
+        if(ok) {
+            qInfo().noquote() << "  PASS viewer colors:" << what;
+        }
+        else {
+            _failures++;
+            _report << QStringLiteral("  FAIL  viewer colors: ") + what;
+            qCritical().noquote() << _report.back();
+        }
+    };
+    auto same = [](const Color& a, const Color& b) {
+        return std::abs(a.r() - b.r()) < 2e-3 && std::abs(a.g() - b.g()) < 2e-3 && std::abs(a.b() - b.b()) < 2e-3;
+    };
+    const Color white(1, 1, 1);
+    const Color gradientBottom(0xE3 / 255.0, 0xE8 / 255.0, 0xF0 / 255.0);
+    const Color kinkBlue(0x25 / 255.0, 0x63 / 255.0, 0xEB / 255.0);
+
+    // Factory scheme: white-to-#E3E8F0 gradient, Kink blue for the active viewport.
+    const ViewportSettings defaults;
+    check(same(defaults.viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG), white)
+        && same(defaults.viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG_BOTTOM), gradientBottom),
+        QStringLiteral("default background is a white to #E3E8F0 gradient"));
+    check(same(defaults.viewportColor(ViewportSettings::COLOR_ACTIVE_VIEWPORT_BORDER), kinkBlue),
+        QStringLiteral("default active viewport border is Kink blue"));
+
+    // Stored settings written before the gradient existed (no COLOR_VIEWPORT_BKG_BOTTOM key).
+    QTemporaryDir tmpDir;
+    auto loadFrom = [&](const QString& name, auto&& prepare) {
+        QSettings store(tmpDir.filePath(name), QSettings::IniFormat);
+        prepare(store);
+        store.sync();
+        ViewportSettings loaded;
+        loaded.load(store);
+        return std::make_pair(loaded.viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG),
+                              loaded.viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG_BOTTOM));
+    };
+    ViewportSettings legacy;
+    legacy.restoreOvitoViewportColors();
+    const auto [migratedTop, migratedBottom] = loadFrom(QStringLiteral("legacy.ini"), [&](QSettings& store) {
+        legacy.save(store);
+        store.remove(QStringLiteral("Colors/COLOR_VIEWPORT_BKG_BOTTOM"));
+    });
+    check(same(migratedTop, white) && same(migratedBottom, gradientBottom),
+        QStringLiteral("stored OVITO factory colors migrate to the Kink scheme"));
+
+    // The white scheme of the previous Kink build is OVITO's former "Light" preset.
+    const auto [oldLightTop, oldLightBottom] = loadFrom(QStringLiteral("oldlight.ini"), [&](QSettings& store) {
+        const std::pair<const char*, QColor> oldLight[] = {
+            {"COLOR_VIEWPORT_BKG", QColor(255, 255, 255)}, {"COLOR_GRID", QColor(153, 153, 153)},
+            {"COLOR_GRID_INTENS", QColor(128, 128, 128)}, {"COLOR_GRID_AXIS", QColor(102, 102, 102)},
+            {"COLOR_VIEWPORT_CAPTION", QColor(0, 0, 0)}, {"COLOR_SELECTION", QColor(0, 0, 0)},
+            {"COLOR_UNSELECTED", QColor(128, 128, 255)}, {"COLOR_ACTIVE_VIEWPORT_BORDER", QColor(255, 255, 0)},
+            {"COLOR_ANIMATION_MODE", QColor(255, 0, 0)}, {"COLOR_CAMERAS", QColor(128, 128, 255)}};
+        for(const auto& [key, color] : oldLight)
+            store.setValue(QStringLiteral("Colors/") + QLatin1String(key), color);
+    });
+    check(same(oldLightTop, white) && same(oldLightBottom, gradientBottom),
+        QStringLiteral("stored former Light preset migrates to the Kink scheme"));
+
+    ViewportSettings custom;
+    custom.restoreOvitoViewportColors();
+    custom.setViewportColor(ViewportSettings::COLOR_VIEWPORT_BKG, Color(0.2, 0, 0));
+    const auto [keptTop, keptBottom] = loadFrom(QStringLiteral("custom.ini"), [&](QSettings& store) {
+        custom.save(store);
+        store.remove(QStringLiteral("Colors/COLOR_VIEWPORT_BKG_BOTTOM"));
+    });
+    check(same(keptTop, Color(0.2, 0, 0)) && same(keptBottom, Color(0.2, 0, 0)),
+        QStringLiteral("stored custom colors are kept, without gradient"));
+
+    // The Dark scheme chosen in Kink's preferences survives a restart.
+    const auto [darkTop, darkBottom] = loadFrom(QStringLiteral("dark.ini"), [&](QSettings& store) { legacy.save(store); });
+    check(same(darkTop, Color(0, 0, 0)) && same(darkBottom, Color(0, 0, 0)),
+        QStringLiteral("a saved Dark scheme is kept"));
 }
 
 /******************************************************************************

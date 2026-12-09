@@ -94,6 +94,9 @@ private:
     /// Prints the summary and leaves the event loop.
     void finish();
 
+    /// Checks the factory viewer colors and the migration of stored ones.
+    void checkViewerColors();
+
     /// Checks the quick bar of pinned and editing modifiers and the modifier search field of the pipeline page.
     void checkModifierQuickBar();
 
