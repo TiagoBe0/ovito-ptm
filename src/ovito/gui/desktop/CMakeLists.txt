@@ -166,9 +166,15 @@ IF(APPLE)
     TARGET_LINK_LIBRARIES(Gui PRIVATE "-framework ApplicationServices")
 ENDIF()
 
-# Bundled IBM Plex typefaces (SIL Open Font License, see resources/fonts/OFL.txt). Embedded as binary data
-# instead of a generated C++ array, which would take the compiler gigabytes of memory.
-qt_add_resources(Gui "kink_fonts" PREFIX "/gui/fonts" BASE "resources/fonts/" BIG_RESOURCES
+# Bundled IBM Plex typefaces (SIL Open Font License, see resources/fonts/OFL.txt). With GCC they are embedded as
+# binary data instead of a generated C++ array, which would take the compiler gigabytes of memory. MSVC compiles the
+# array without trouble, and rcc's second pass cannot patch MSVC object files ("No data signature found").
+IF(MSVC)
+    SET(KINK_FONTS_BIG_RESOURCES "")
+ELSE()
+    SET(KINK_FONTS_BIG_RESOURCES BIG_RESOURCES)
+ENDIF()
+qt_add_resources(Gui "kink_fonts" PREFIX "/gui/fonts" BASE "resources/fonts/" ${KINK_FONTS_BIG_RESOURCES}
     FILES
         "resources/fonts/IBMPlexSans-Regular.ttf"
         "resources/fonts/IBMPlexSans-Italic.ttf"
