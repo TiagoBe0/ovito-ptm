@@ -8,6 +8,20 @@
 
 **Visor blanco (pedido de Santi: *"cambiemos los colores del viewer que actualmente son los mismos que ovito. Quiero ponerles un color blanco puro"*).** El esquema claro que ya existía en Preferencias → Viewports pasa a ser el de fábrica: fondo (1, 1, 1), con títulos y selección negros y grilla gris oscura. "Dark" conserva los colores de OVITO. RED: el nuevo chequeo de `GuiEditorsParticlesSelfTest` falló con fondo (0, 0, 0). GREEN: ctest 28/28. Ojo: quien ya guardó ajustes de viewport (por ejemplo, el eje vertical) tiene los colores escritos en `~/.config/Kink/Kink.conf` y sigue viendo negro hasta elegir "Light" en Preferencias. Es el caso de la máquina de Santi. No se revisó a ojo en la GUI.
 
+**Visor con identidad propia (segundo pedido: *"no me gustan los colores del viwewr sigue igual que ovito , que podemos ponerle para diferenciarlo o hacerlo ver mas novedoso"*).** Santi eligió "Degradado claro" y "Migrar una vez".
+- Fondo con degradado vertical de blanco a #E3E8F0, sólo en el visor interactivo. Las imágenes renderizadas y el modo preview conservan el fondo de Render settings.
+- Borde del viewport activo #2563EB (el azul de la interfaz), celda sin seleccionar #334155, títulos #374151 y grilla en grises azulados.
+- "Dark" en Preferencias restaura los colores de OVITO.
+- Hay un nuevo color `COLOR_VIEWPORT_BKG_BOTTOM`. Si los colores guardados no tienen esa clave y coinciden con un preset de OVITO (Dark de fábrica o el Light anterior, que era el blanco de `0794b7474`), se reemplazan una vez por el esquema de Kink. Los colores propios se conservan, sin degradado.
+
+**Pruebas.** El self-test de la GUI tiene 6 chequeos de colores: valores de fábrica, migración de Dark y del Light anterior, colores propios conservados y Dark guardado por Kink. RED observado en el caso del Light anterior. Una mutación que desactiva la migración hace fallar el test. ctest dio 28/28. El verificador independiente no encontró bloqueos y su sonda C++ cubrió 11 casos de `load()`.
+
+**Sin verificar.** No se vio el degradado en pantalla: con `QT_QPA_PLATFORM=offscreen` Qt se cae en `rhiFlush` al mostrar la ventana, y no hay Xvfb. Santi tiene que mirarlo. La celda de un pipeline seleccionado se dibuja en azul (COLOR_SELECTION).
+
+**CI del push `d38ca65d5`.** Fallaron los dos builds, por causas ajenas al visor:
+- Windows: el rcc de MSVC no admite el modo `BIG_RESOURCES` de las fuentes ("No data signature found"). Ahora ese modo se usa sólo con GCC.
+- AppImage: faltaba `libfribidi.so.0` en el contenedor de prueba (linuxdeploy lo deja al sistema). Se agregó `libfribidi0`.
+
 **Windows.** Sólo se compila en el CI, que corre al pushear `feature/ptm-dxa`. Santi autorizó commitear y pushear.
 
 **Clasificador amorfo.** El modificador está commiteado (`078c3b0ba`) con editor y self-test, pero la calibración sigue abierta: falta un control positivo embebido, el radio mínimo detectable y la calibración del umbral 0,3.
