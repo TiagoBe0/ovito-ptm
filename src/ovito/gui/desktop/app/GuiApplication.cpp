@@ -224,6 +224,21 @@ static void applyKinkTheme()
     palette.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(0x9a, 0xa0, 0xa8));
     qApp->setPalette(palette);
 
+    // Bundled typefaces (IBM Plex, SIL Open Font License): the sans for the interface, the mono for
+    // numeric data. Registered per process, so the look is the same on every platform.
+    bool fontsLoaded = true;
+    for(const char* file : {"IBMPlexSans-Regular", "IBMPlexSans-Italic", "IBMPlexSans-Medium", "IBMPlexSans-SemiBold",
+                            "IBMPlexSans-Bold", "IBMPlexSans-BoldItalic", "IBMPlexMono-Regular", "IBMPlexMono-Medium",
+                            "IBMPlexMono-SemiBold"}) {
+        if(QFontDatabase::addApplicationFont(QStringLiteral(":/gui/fonts/%1.ttf").arg(QLatin1String(file))) < 0)
+            fontsLoaded = false;
+    }
+    if(fontsLoaded) {
+        QFont font = qApp->font();
+        font.setFamilies({QStringLiteral("IBM Plex Sans")});
+        qApp->setFont(font);
+    }
+
     QFile styleSheet(QStringLiteral(":/gui/mainwin/kink.qss"));
     if(styleSheet.open(QIODevice::ReadOnly | QIODevice::Text))
         qApp->setStyleSheet(QString::fromUtf8(styleSheet.readAll()));

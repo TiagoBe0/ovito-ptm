@@ -31,3 +31,13 @@ QWidget#KinkBottomBar QToolButton:hover { background: #eef1f5; }
 QScrollArea#KinkMetricsStrip { background: #ffffff; border-left: 1px solid #e3e6ea; }
 QScrollArea#KinkMetricsStrip > QWidget > QWidget { background: #ffffff; }
 QLabel#KinkMetricsHeading { color: #6b7280; font-weight: 600; padding-top: 4px; }
+QLabel#KinkMetricsHistogramStats { font-family: "IBM Plex Mono"; }
+
+/* Numeric data tables read in the mono face, with column headers kept in the interface face. */
+Ovito--DataInspectorPanel QTableView { font-family: "IBM Plex Mono"; }
+Ovito--DataInspectorPanel QHeaderView { font-family: "IBM Plex Sans"; }
+
+QWidget#KinkModifierQuickBar QToolButton[kinkChip="true"] { border: 1px solid #cfd6e0; border-radius: 10px; padding: 2px 9px; background: #f1f5fb; font-weight: 600; }
+QWidget#KinkModifierQuickBar QToolButton[kinkChip="true"]:hover { background: #dbe7fe; border-color: #2563eb; }
+QToolButton#KinkPinMenu { border: 1px dashed #cfd6e0; border-radius: 10px; padding: 2px 7px; color: #6b7280; }
+QToolButton#KinkPinMenu::menu-indicator { image: none; width: 0px; }

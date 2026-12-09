@@ -43,6 +43,7 @@ OVITO_STANDARD_PLUGIN(Gui
         mainwin/cmdpanel/OverlayCommandPage.cpp
         mainwin/cmdpanel/UtilityCommandPage.cpp
         mainwin/cmdpanel/UtilityListModel.cpp
+        mainwin/cmdpanel/ModifierQuickBar.cpp
         mainwin/data_inspector/DataInspectorPanel.cpp
         mainwin/data_inspector/DataInspectionApplet.cpp
         mainwin/data_inspector/GlobalAttributesInspectionApplet.cpp
@@ -164,6 +165,21 @@ ENDIF()
 IF(APPLE)
     TARGET_LINK_LIBRARIES(Gui PRIVATE "-framework ApplicationServices")
 ENDIF()
+
+# Bundled IBM Plex typefaces (SIL Open Font License, see resources/fonts/OFL.txt). Embedded as binary data
+# instead of a generated C++ array, which would take the compiler gigabytes of memory.
+qt_add_resources(Gui "kink_fonts" PREFIX "/gui/fonts" BASE "resources/fonts/" BIG_RESOURCES
+    FILES
+        "resources/fonts/IBMPlexSans-Regular.ttf"
+        "resources/fonts/IBMPlexSans-Italic.ttf"
+        "resources/fonts/IBMPlexSans-Medium.ttf"
+        "resources/fonts/IBMPlexSans-SemiBold.ttf"
+        "resources/fonts/IBMPlexSans-Bold.ttf"
+        "resources/fonts/IBMPlexSans-BoldItalic.ttf"
+        "resources/fonts/IBMPlexMono-Regular.ttf"
+        "resources/fonts/IBMPlexMono-Medium.ttf"
+        "resources/fonts/IBMPlexMono-SemiBold.ttf"
+        "resources/fonts/OFL.txt")
 
 # Inject copyright notice text into the source code.
 SET_PROPERTY(SOURCE actions/FileActions.cpp

@@ -85,13 +85,14 @@ ViewportSettings::ViewportSettings()
 ******************************************************************************/
 void ViewportSettings::restoreDefaultViewportColors()
 {
-    _viewportColors[COLOR_VIEWPORT_BKG] = Color(0.0f, 0.0f, 0.0f);
-    _viewportColors[COLOR_GRID] = Color(0.5f, 0.5f, 0.5f);
-    _viewportColors[COLOR_GRID_INTENS] = Color(0.6f, 0.6f, 0.6f);
-    _viewportColors[COLOR_GRID_AXIS] = Color(0.7f, 0.7f, 0.7f);
-    _viewportColors[COLOR_VIEWPORT_CAPTION] = Color(1.0f, 1.0f, 1.0f);
-    _viewportColors[COLOR_SELECTION] = Color(1.0f, 1.0f, 1.0f);
-    _viewportColors[COLOR_UNSELECTED] = Color(0.6f, 0.6f, 1.0f);
+    // Kink: pure white viewer, with dark captions, grid and selection so they stay legible on it.
+    _viewportColors[COLOR_VIEWPORT_BKG] = Color(1.0f, 1.0f, 1.0f);
+    _viewportColors[COLOR_GRID] = Color(0.6f, 0.6f, 0.6f);
+    _viewportColors[COLOR_GRID_INTENS] = Color(0.5f, 0.5f, 0.5f);
+    _viewportColors[COLOR_GRID_AXIS] = Color(0.4f, 0.4f, 0.4f);
+    _viewportColors[COLOR_VIEWPORT_CAPTION] = Color(0.0f, 0.0f, 0.0f);
+    _viewportColors[COLOR_SELECTION] = Color(0.0f, 0.0f, 0.0f);
+    _viewportColors[COLOR_UNSELECTED] = Color(0.5f, 0.5f, 1.0f);
     _viewportColors[COLOR_ACTIVE_VIEWPORT_BORDER] = Color(1.0f, 1.0f, 0.0f);
     _viewportColors[COLOR_ANIMATION_MODE] = Color(1.0f, 0.0f, 0.0f);
     _viewportColors[COLOR_CAMERAS] = Color(0.5f, 0.5f, 1.0f);

@@ -61,6 +61,7 @@ TerminalWidget::TerminalWidget(QWidget* parent) : QAbstractScrollArea(parent)
     // A fixed-width font is a hard requirement: the emulator addresses the screen in cells.
     QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     font.setPointSizeF(font.pointSizeF() > 0 ? font.pointSizeF() : 10.0);
+    font.setFamilies({QStringLiteral("IBM Plex Mono"), font.family()});
     font.setStyleHint(QFont::Monospace, QFont::PreferMatch);
     font.setFixedPitch(true);
     setFont(font);

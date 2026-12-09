@@ -158,9 +158,13 @@ bool OverlayDrawer::eventFilter(QObject* watched, QEvent* event)
             break;
         }
         case QEvent::MouseButtonRelease: {
-            QSettings settings;
-            settings.setValue(QStringLiteral("app/drawers/") + _settingsKey, _extent);
-            return true;
+            // Remember the size at the end of a drag with the left button.
+            if(static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
+                QSettings settings;
+                settings.setValue(QStringLiteral("app/drawers/") + _settingsKey, _extent);
+                return true;
+            }
+            break;
         }
         default:
             break;

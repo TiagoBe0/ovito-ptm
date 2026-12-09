@@ -6,6 +6,15 @@
 	<file>mainwin/command_panel/about_panel_no_updates.html</file>
 
 	<file>mainwin/kink.qss</file>
+	<file>mainwin/modifiers/select_expression.svg</file>
+	<file>mainwin/modifiers/select_type.svg</file>
+	<file>mainwin/modifiers/select_manual.svg</file>
+	<file>mainwin/modifiers/select_invert.svg</file>
+	<file>mainwin/modifiers/select_clear.svg</file>
+	<file>mainwin/modifiers/delete_selected.svg</file>
+	<file>mainwin/modifiers/slice.svg</file>
+	<file>mainwin/modifiers/replicate.svg</file>
+	<file>mainwin/modifiers/affine_transformation.svg</file>
 	<file>mainwin/process-stop-16.png</file>
 	<file>mainwin/process-stop-16@2x.png</file>
 	<file>mainwin/process-stop-22.png</file>

@@ -39,6 +39,7 @@
 #include <ovito/gui/desktop/dialogs/CopyPipelineItemDialog.h>
 #include "CommandPanel.h"
 #include "ModifyCommandPage.h"
+#include "ModifierQuickBar.h"
 
 namespace Ovito {
 
@@ -67,6 +68,9 @@ ModifyCommandPage::ModifyCommandPage(MainWindowUI& ui, QWidget* parent) : QWidge
     _modifierSelector->setModel(new AvailableModifiersModel(this, ui, _pipelineListModel));
     _modifierSelector->setMaxVisibleItems(0xFFFF);
     connect(_modifierSelector, qOverload<int>(&QComboBox::activated), this, &ModifyCommandPage::onInsertNewModifier);
+
+    // Pinned analysis modifiers, selection and editing modifiers and the modifier search, above the full list.
+    layout->addWidget(new ModifierQuickBar(actionManager(), availableModifiersModel(), _pipelineListModel, this), 0, 0, 1, 2);
 
     class PipelineListView : public QListView {
     public:
@@ -205,8 +209,6 @@ ModifyCommandPage::ModifyCommandPage(MainWindowUI& ui, QWidget* parent) : QWidge
     _propertiesPanel->setFrameStyle(QFrame::NoFrame | QFrame::Plain);
     _splitter->addWidget(_propertiesPanel);
     _splitter->setStretchFactor(1,1);
-
-    // Create About panel.
 
     // Initialize state.
     onSelectedItemChanged();

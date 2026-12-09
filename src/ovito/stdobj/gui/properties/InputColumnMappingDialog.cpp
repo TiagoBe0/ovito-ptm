@@ -105,7 +105,9 @@ InputColumnMappingDialog::InputColumnMappingDialog(MainWindowUI& ui, const Input
     _fileExcerptField->setAcceptRichText(false);
     _fileExcerptField->setReadOnly(true);
     _fileExcerptField->setVisible(false);
-    _fileExcerptField->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    QFont excerptFont = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    excerptFont.setFamilies({QStringLiteral("IBM Plex Mono"), excerptFont.family()});
+    _fileExcerptField->setFont(excerptFont);
     layout->addWidget(_fileExcerptField, 1);
     layout->addSpacing(10);
 

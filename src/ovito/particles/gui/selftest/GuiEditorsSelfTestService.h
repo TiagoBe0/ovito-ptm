@@ -94,6 +94,9 @@ private:
     /// Prints the summary and leaves the event loop.
     void finish();
 
+    /// Checks the quick bar of pinned and editing modifiers and the modifier search field of the pipeline page.
+    void checkModifierQuickBar();
+
     MainWindowUI* _ui = nullptr;
     QTemporaryDir _dir;
     QTimer _timer;

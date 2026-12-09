@@ -209,9 +209,16 @@ void MainWindow::initializeWindow()
     animationControlBar->addAction(actionManager()->getAction(ACTION_GOTO_END_OF_ANIMATION));
     bottomBarLayout->addWidget(animationControlBar);
 
+    // The time slider with the track bar of animation keys below it.
+    QWidget* timeSliderContainer = new QWidget();
+    QVBoxLayout* timeSliderLayout = new QVBoxLayout(timeSliderContainer);
+    timeSliderLayout->setContentsMargins(0, 0, 0, 0);
+    timeSliderLayout->setSpacing(0);
     AnimationTimeSlider* timeSlider = new AnimationTimeSlider(ui());
     timeSlider->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    bottomBarLayout->addWidget(timeSlider, 3);
+    timeSliderLayout->addWidget(timeSlider);
+    timeSliderLayout->addWidget(new AnimationTrackBar(ui(), timeSlider));
+    bottomBarLayout->addWidget(timeSliderContainer, 3);
 
     class TimeEditBox : public QLineEdit {
     public:

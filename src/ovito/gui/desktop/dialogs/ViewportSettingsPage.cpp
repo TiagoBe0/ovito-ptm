@@ -84,8 +84,8 @@ void ViewportSettingsPage::insertSettingsDialogPage(QTabWidget* tabWidget)
     layout2 = new QGridLayout(colorsGroupBox);
 
     _colorScheme = new QButtonGroup(page);
-    QRadioButton* darkColorScheme = new QRadioButton(tr("Dark (default)"), colorsGroupBox);
-    QRadioButton* lightColorScheme = new QRadioButton(tr("Light"), colorsGroupBox);
+    QRadioButton* darkColorScheme = new QRadioButton(tr("Dark"), colorsGroupBox);
+    QRadioButton* lightColorScheme = new QRadioButton(tr("Light (default)"), colorsGroupBox);
     layout2->addWidget(darkColorScheme, 0, 0, 1, 1);
     layout2->addWidget(lightColorScheme, 0, 1, 1, 1);
     _colorScheme->addButton(darkColorScheme, 0);
@@ -137,21 +137,21 @@ void ViewportSettingsPage::saveValues(QTabWidget* tabWidget)
     _viewportSettings.setUpDirection((ViewportSettings::UpDirection)_upDirectionGroup->checkedId());
     _viewportSettings.setConstrainCameraRotation(_constrainCameraRotationBox->isChecked());
     if(_colorScheme->checkedId() == 1) {
-        // Light color scheme.
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_VIEWPORT_BKG, Color(1.0f, 1.0f, 1.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID, Color(0.6f, 0.6f, 0.6f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID_INTENS, Color(0.5f, 0.5f, 0.5f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID_AXIS, Color(0.4f, 0.4f, 0.4f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_VIEWPORT_CAPTION, Color(0.0f, 0.0f, 0.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_SELECTION, Color(0.0f, 0.0f, 0.0f));
-        _viewportSettings.setViewportColor(ViewportSettings::COLOR_UNSELECTED, Color(0.5f, 0.5f, 1.0f));
+        // Light color scheme (Kink default).
+        _viewportSettings.restoreDefaultViewportColors();
+    }
+    else {
+        // Dark color scheme (the original OVITO colors).
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_VIEWPORT_BKG, Color(0.0f, 0.0f, 0.0f));
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID, Color(0.5f, 0.5f, 0.5f));
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID_INTENS, Color(0.6f, 0.6f, 0.6f));
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_GRID_AXIS, Color(0.7f, 0.7f, 0.7f));
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_VIEWPORT_CAPTION, Color(1.0f, 1.0f, 1.0f));
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_SELECTION, Color(1.0f, 1.0f, 1.0f));
+        _viewportSettings.setViewportColor(ViewportSettings::COLOR_UNSELECTED, Color(0.6f, 0.6f, 1.0f));
         _viewportSettings.setViewportColor(ViewportSettings::COLOR_ACTIVE_VIEWPORT_BORDER, Color(1.0f, 1.0f, 0.0f));
         _viewportSettings.setViewportColor(ViewportSettings::COLOR_ANIMATION_MODE, Color(1.0f, 0.0f, 0.0f));
         _viewportSettings.setViewportColor(ViewportSettings::COLOR_CAMERAS, Color(0.5f, 0.5f, 1.0f));
-    }
-    else {
-        // Dark color scheme.
-        _viewportSettings.restoreDefaultViewportColors();
     }
 
     // Store current settings.

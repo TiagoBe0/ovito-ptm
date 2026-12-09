@@ -38,6 +38,7 @@
 #include <ovito/gui/base/mainwin/PipelineListItem.h>
 #include <ovito/stdobj/gui/widgets/DataTablePlotWidget.h>
 #include <ovito/core/app/StandaloneApplication.h>
+#include <ovito/core/viewport/ViewportSettings.h>
 #include <ovito/core/dataset/pipeline/ModificationNode.h>
 #include <ovito/core/dataset/pipeline/PipelineEvaluationRequest.h>
 #include <ovito/core/dataset/scene/Pipeline.h>
@@ -46,6 +47,7 @@
 
 #include <QCommandLineParser>
 #include <QTextStream>
+#include <QCompleter>
 
 namespace Ovito {
 
@@ -344,6 +346,35 @@ void GuiEditorsSelfTestService::tick()
         else {
             qInfo().noquote() << "  PASS metrics strip shows" << _expectedParticleCount << "particles and the histogram:" << stats->text();
         }
+        // The bundled typefaces resolve: IBM Plex Sans for the interface, IBM Plex Mono for numeric read-outs.
+        if(stats) {
+            const QString uiFamily = QFontInfo(summary->font()).family();
+            const QString dataFamily = QFontInfo(stats->font()).family();
+            if(uiFamily != QStringLiteral("IBM Plex Sans") || dataFamily != QStringLiteral("IBM Plex Mono")) {
+                _failures++;
+                _report << QStringLiteral("  FAIL  fonts: interface '%1' (expected IBM Plex Sans), data '%2' (expected IBM Plex Mono)").arg(uiFamily, dataFamily);
+                qCritical().noquote() << _report.back();
+            }
+            else {
+                qInfo().noquote() << "  PASS fonts: interface" << uiFamily << "and data" << dataFamily;
+            }
+        }
+        // Kink's default viewer is pure white, with dark captions and grid so they stay legible on it.
+        {
+            const ViewportSettings defaults;
+            const Color bkg = defaults.viewportColor(ViewportSettings::COLOR_VIEWPORT_BKG);
+            const Color caption = defaults.viewportColor(ViewportSettings::COLOR_VIEWPORT_CAPTION);
+            if(bkg != Color(1, 1, 1) || caption != Color(0, 0, 0)) {
+                _failures++;
+                _report << QStringLiteral("  FAIL  viewer colors: background (%1, %2, %3) (expected white), caption (%4, %5, %6) (expected black)")
+                    .arg(bkg.r()).arg(bkg.g()).arg(bkg.b()).arg(caption.r()).arg(caption.g()).arg(caption.b());
+                qCritical().noquote() << _report.back();
+            }
+            else {
+                qInfo().noquote() << "  PASS viewer colors: white background, black captions";
+            }
+        }
+        checkModifierQuickBar();
         _phase = Phase::Setup;
         _ticksInPhase = 0;
         [[fallthrough]];
@@ -471,6 +502,105 @@ void GuiEditorsSelfTestService::tick()
 }
 
 /******************************************************************************
+* Checks the quick bar of pinned and editing modifiers and the modifier search
+* field of the pipeline page. Runs once a pipeline with particles is selected.
+******************************************************************************/
+void GuiEditorsSelfTestService::checkModifierQuickBar()
+{
+    const int failuresBefore = _failures;
+    auto fail = [&](const QString& message) {
+        _failures++;
+        _report << QStringLiteral("  FAIL  modifier quick bar: %1").arg(message);
+        qCritical().noquote() << _report.back();
+    };
+    ModifyCommandPage* page = _ui->mainWindow()->commandPanel()->modifyPage();
+    if(!page->findChild<QWidget*>(QStringLiteral("KinkModifierQuickBar")))
+        return fail(QStringLiteral("not found on the pipeline page"));
+
+    // Without a saved choice, the most used analysis modifiers are pinned as labeled buttons.
+    if(!QSettings().contains(QStringLiteral("kink/pinned_modifiers"))) {
+        const std::pair<const char*, const char*> pinned[] = {
+            {"DislocationAnalysisModifier", "DXA"}, {"PolyhedralTemplateMatchingModifier", "PTM"},
+            {"WignerSeitzAnalysisModifier", "WS"}, {"DelaunayVacancyModifier", "Delaunay"}, {"CoordinationAnalysisModifier", "CN"},
+            {"CommonNeighborAnalysisModifier", "CNA"}, {"ClusterAnalysisModifier", "Cluster"} };
+        for(const auto& [className, label] : pinned) {
+            const QToolButton* button = page->findChild<QToolButton*>(QStringLiteral("KinkPinned.") + QLatin1String(className));
+            if(!button || button->text() != QLatin1String(label))
+                fail(QStringLiteral("no pinned button %1 for %2").arg(QLatin1String(label), QLatin1String(className)));
+        }
+    }
+
+    // The selection and editing modifiers are icon buttons.
+    const char* editing[] = { "ExpressionSelectionModifier", "SelectTypeModifier", "ManualSelectionModifier", "InvertSelectionModifier",
+        "ClearSelectionModifier", "DeleteSelectedModifier", "SliceModifier", "ReplicateModifier", "AffineTransformationModifier" };
+    for(const char* className : editing) {
+        const QToolButton* button = page->findChild<QToolButton*>(QStringLiteral("KinkEdit.") + QLatin1String(className));
+        if(!button || button->icon().isNull() || button->toolTip().isEmpty())
+            fail(QStringLiteral("no icon button with tooltip for %1").arg(QLatin1String(className)));
+    }
+
+    // Clicking a button inserts its modifier into the selected pipeline.
+    if(QToolButton* button = page->findChild<QToolButton*>(QStringLiteral("KinkEdit.ClearSelectionModifier"))) {
+        button->click();
+        ModificationNode* node = findNode(QStringLiteral("ClearSelectionModifier"));
+        if(!node)
+            fail(QStringLiteral("the Clear selection button did not insert its modifier"));
+        PipelineListModel* pipelineModel = page->pipelineListModel();
+        for(int row = 0; node && row < pipelineModel->rowCount(); row++) {
+            PipelineListItem* item = pipelineModel->item(row);
+            if(item && item->object() == node) {
+                pipelineModel->deleteItems({item});
+                break;
+            }
+        }
+    }
+
+    // The search field finds modifiers by abbreviation, by a word of their name and by Spanish keywords.
+    QLineEdit* search = page->findChild<QLineEdit*>(QStringLiteral("KinkModifierSearch"));
+    if(!search || !search->completer())
+        return fail(QStringLiteral("no search field with completer"));
+    auto matches = [&](const QString& query) {
+        QCompleter* completer = search->completer();
+        completer->setCompletionPrefix(query);
+        QStringList names;
+        for(int row = 0; row < completer->completionModel()->rowCount(); row++)
+            names << completer->completionModel()->index(row, 0).data(Qt::DisplayRole).toString();
+        return names;
+    };
+    const std::pair<const char*, const char*> queries[] = {
+        {"ws", "Wigner-Seitz defect analysis"}, {"dxa", "Dislocation analysis (DXA)"}, {"vacan", "Wigner-Seitz defect analysis"},
+        {"borrar", "Delete selected"}, {"coordination", "Coordination analysis"},
+        {"vacan", "Vacancy analysis (Delaunay)"}, {"cascada", "Vacancy analysis (Delaunay)"} };
+    for(const auto& [query, expected] : queries) {
+        const QStringList names = matches(QLatin1String(query));
+        if(!names.contains(QLatin1String(expected)))
+            fail(QStringLiteral("search '%1' does not list %2 (got: %3)").arg(QLatin1String(query), QLatin1String(expected), names.join(QStringLiteral(", "))));
+    }
+    if(!matches(QStringLiteral("zzqx")).isEmpty())
+        fail(QStringLiteral("search 'zzqx' lists modifiers"));
+
+    // Enter in the search field inserts the first match.
+    search->setText(QStringLiteral("clear sel"));
+    search->completer()->setCompletionPrefix(search->text());
+    QMetaObject::invokeMethod(search, "returnPressed");
+    if(ModificationNode* node = findNode(QStringLiteral("ClearSelectionModifier"))) {
+        PipelineListModel* pipelineModel = page->pipelineListModel();
+        for(int row = 0; row < pipelineModel->rowCount(); row++) {
+            PipelineListItem* item = pipelineModel->item(row);
+            if(item && item->object() == node) {
+                pipelineModel->deleteItems({item});
+                break;
+            }
+        }
+    }
+    else {
+        fail(QStringLiteral("Enter in the search field did not insert Clear selection"));
+    }
+    if(_failures == failuresBefore)
+        qInfo().noquote() << "  PASS modifier quick bar: pinned analyses, editing icons, insertion by click and search with aliases";
+}
+
+/******************************************************************************
 * Inserts the modifier of the current step and checks its editor.
 ******************************************************************************/
 void GuiEditorsSelfTestService::insertCurrentModifier()
@@ -489,6 +619,9 @@ void GuiEditorsSelfTestService::insertCurrentModifier()
         qCritical().noquote() << _report.back();
         _current++;
     };
+
+    // Refresh which modifiers apply to the pipeline, as the drop-down list does when it opens.
+    modifiersModel->updateActionState();
 
     // Find the menu entry of the modifier.
     ModifierAction* action = nullptr;
