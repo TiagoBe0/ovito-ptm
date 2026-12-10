@@ -70,7 +70,7 @@ cd "$OUT_DIR"
     --deploy-deps-only "$APPDIR/usr/lib/ovito/plugins" \
     --deploy-deps-only "$APPDIR/usr/plugins/iconengines" \
     --desktop-file "$HERE/package/ovito.desktop" \
-    --icon-file "$REPO/doc/manual/images/team/ovito_logo_256.png" \
+    --icon-file "$REPO/doc/manual/images/team/kink_logo_256.png" \
     --icon-filename ovito \
     --plugin qt
 

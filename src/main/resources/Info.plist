@@ -9,7 +9,7 @@
 	<key>CFBundleGetInfoString</key>
 	<string></string>
 	<key>CFBundleIconFile</key>
-	<string>ovito.icns</string>
+	<string>kink.icns</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.ovito</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -46,7 +46,7 @@
 				<string>ovito</string>
 			</array>
 			<key>CFBundleTypeIconFile</key>
-			<string>ovito.icns</string>
+			<string>kink.icns</string>
 			<key>LSIsAppleDefaultForType</key>
 			<true/>
 		</dict>

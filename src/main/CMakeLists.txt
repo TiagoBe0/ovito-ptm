@@ -25,7 +25,7 @@ FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core Gui REQUIR
 
 # Include the resource in the Win32 executable.
 IF(WIN32)
-    SET(WINDOWS_RESOURCES resources/ovito.rc)
+    SET(WINDOWS_RESOURCES resources/kink.rc)
 ENDIF(WIN32)
 
 IF(CMAKE_BUILD_TYPE STREQUAL "Release")
@@ -89,7 +89,7 @@ IF(EMSCRIPTEN)
     CONFIGURE_FILE("${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/plugins/platforms/qtloader.js" "${OVITO_BINARY_DIRECTORY}/qtloader.js" COPYONLY)
     CONFIGURE_FILE("wasm/wasm_shell.html" "${OVITO_BINARY_DIRECTORY}/wasm_shell.html")
     CONFIGURE_FILE("wasm/index.html" "${OVITO_BINARY_DIRECTORY}/index.html" COPYONLY)
-    CONFIGURE_FILE("../ovito/gui/base/resources/mainwin/window_icon_256.png" "${OVITO_BINARY_DIRECTORY}/ovito_logo.png" COPYONLY)
+    CONFIGURE_FILE("../ovito/gui/base/resources/mainwin/window_icon_256.png" "${OVITO_BINARY_DIRECTORY}/kink_logo.png" COPYONLY)
 ENDIF()
 
 # Under Linux, Qt's Xcb platform plugin will dynamically load the DBus Qt module.
@@ -181,7 +181,7 @@ ELSEIF(APPLE AND NOT OVITO_BUILD_CONDA)
     SET_TARGET_PROPERTIES(Ovito PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${Ovito_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
 
     # Copy the application icon into the resource directory.
-    INSTALL(FILES "resources/ovito.icns" DESTINATION "${OVITO_RELATIVE_SHARE_DIRECTORY}")
+    INSTALL(FILES "resources/kink.icns" DESTINATION "${OVITO_RELATIVE_SHARE_DIRECTORY}")
 
     # Fix Mac app bundle.
     INCLUDE("${Ovito_SOURCE_DIR}/cmake/FixupMacBundle.cmake")
@@ -253,6 +253,12 @@ ENDIF()
 # diamond and perfect diamond crystals, with CNA and with PTM structure identification.
 IF(NOT EMSCRIPTEN)
     ADD_TEST(NAME DislocationAnalysisSelfTest COMMAND Ovito --nogui --dxa-selftest)
+ENDIF()
+
+# In-process regression test for the Voronoi analysis modifier (see VoronoiAnalysisSelfTestService
+# in the Particles plugin). 2D tessellation against known lattices and scipy; fcc as 3D regression.
+IF(NOT EMSCRIPTEN)
+    ADD_TEST(NAME VoronoiSelfTest COMMAND Ovito --nogui --voronoi-selftest)
 ENDIF()
 
 # In-process regression test for the Wigner-Seitz defect analysis modifier (see

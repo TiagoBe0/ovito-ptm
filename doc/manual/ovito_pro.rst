@@ -14,7 +14,7 @@ Exclusive features
 
 *OVITO Pro* provides additional features and capabilities beyond those available in the *Basic* edition:
 
-.. image:: /images/team/ovito_logo_128.*
+.. image:: /images/team/kink_logo_128.*
    :width: 15%
    :align: right
 
