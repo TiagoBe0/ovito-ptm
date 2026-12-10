@@ -11,7 +11,6 @@ Kink User Manual
   * :ref:`particles.modifiers`
   * :ref:`file_formats.input`
   * :ref:`file_formats.output`
-  * :ref:`Python API <scripting_manual>`
 
 .. toctree::
   :maxdepth: 1
@@ -39,7 +38,6 @@ Kink User Manual
     * :ref:`installation.requirements`
     * :ref:`installation.instructions`
     * :ref:`installation.remote`
-    * :ref:`installation.python`
     * :ref:`installation.troubleshooting`
 
   * :ref:`basic_usage`
@@ -66,7 +64,6 @@ Kink User Manual
     * :ref:`usage.import.remote`
     * :ref:`custom_initial_session_state`
     * :ref:`viewport_layouts`
-    * :ref:`python_code_generation`
 
   * :ref:`reference`
 

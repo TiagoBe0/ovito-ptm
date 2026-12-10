@@ -40,21 +40,10 @@ Download a binary program package for *Kink Basic* or *Kink Pro* from `www.ovito
     Double-click the downloaded :file:`.dmg` disk image file to open it, agree to the license terms, and drag the :program:`Kink` bundle into your :file:`Applications` folder.
     You can then launch Kink by double-clicking the application bundle.
 
-**Anaconda installation:** You can install the software also via the Anaconda package manager from
-the `conda-forge channel <https://anaconda.org/conda-forge/ovito>`__ (*Kink Basic*) or from :ref:`our own conda channel <pydoc:installation.anaconda>` (*Kink Pro*).
-
 **Unattended installation:** The Windows installers support `unattended installation via command-line parameters <https://nsis.sourceforge.io/Docs/Chapter3.html#installerusage>`__
 :command:`/S` and :command:`/D` from an administrator command prompt. Furthermore, Windows versions of Kink are available as .zip archives
 `here <https://www.ovito.org/download_history/>`__ and can simply be extracted to a directory of your choice
 (`Microsoft Visual C++ Redistributable <https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist>`__ may need to be installed separately).
-
-.. _installation.python:
-
-Installing the Kink Python module
-==================================
-
-To use Kink Pro's functionality in standalone Python scripts, install the *Kink Python module* in your Python environment.
-It can be used for free and doesn't require a license key. Refer to :ref:`this section <pydoc:installation>` for detailed instructions.
 
 .. _installation.remote:
 

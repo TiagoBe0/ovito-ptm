@@ -5,8 +5,7 @@ ASE trajectory writer |kink-pro|
 
 .. attention::
 
-  This file format writer requires Python and therefore is only available in :ref:`Kink Pro <credits.kink_pro>`
-  and the :ref:`Kink Python module <scripting_manual>`.
+  This file format writer requires Python and therefore is only available in :ref:`Kink Pro <credits.kink_pro>`.
 
 .. important::
 

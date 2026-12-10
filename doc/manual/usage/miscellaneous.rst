@@ -97,8 +97,6 @@ Python scripting |kink-pro|
 This is especially useful for batch-processing multiple input files or for developing custom modifiers, viewport layers,
 or file importers and exporters.
 
-For details, see the :ref:`Kink Python manual <scripting_manual>`, accessible from the help menu.
-
 The integrated Python interpreter in Kink Pro allows you to automate workflows, develop custom analysis functions,
 and tailor the software to your needs. You can use the Python language to write extensions for various key areas:
 

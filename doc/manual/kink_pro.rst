@@ -19,7 +19,7 @@ Exclusive features
    :align: right
 
 - :ref:`Multiple pipelines <usage.import.multiple_datasets>` in the same visualization scene (comparative analysis)
-- Instant :ref:`Python code generation <python_code_generation>` to greatly simplify script development for the Kink Python package
+- Instant :ref:`Python code generation <python_code_generation>`
 - :ref:`User-defined modifier functions <particles.modifiers.python_script>` including GUI controls for user-defined parameters
 - :ref:`User-defined viewport layers <writing_custom_viewport_overlays>`
 - :ref:`User-defined file readers <writing_custom_file_readers>`

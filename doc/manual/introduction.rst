@@ -4,7 +4,7 @@
 About Kink
 ===========
 
-Kink (Open Visualization Tool) is a *scientific data visualization and analysis software* designed for molecular and particle-based simulation models.
+Kink is a *scientific data visualization and analysis software* designed for molecular and particle-based simulation models.
 It is widely used in computational materials science, engineering, physics, and chemistry.
 The software has been cited in over `17,000 research publications <https://scholar.google.com/citations?view_op=view_citation&hl=en&user=f8Tw3eEAAAAJ&citation_for_view=f8Tw3eEAAAAJ:u5HHmVD_uO8C>`__.
 
@@ -15,11 +15,8 @@ The software has been cited in over `17,000 research publications <https://schol
   :align: right
 
 Kink is a 3D graphics desktop application available for Windows, Linux, and macOS.
-It is developed and distributed by `OVITO GmbH <https://www.ovito.org>`__, a German independent software vendor founded by
-Kink's original author, `Dr. Alexander Stukowski <http://scholar.google.com/citations?user=f8Tw3eEAAAAJ>`__.
-
-In addition to the main application, the Kink ecosystem includes the
-:ref:`Kink Python module <scripting_manual>`, a standalone scripting framework that enables advanced post-processing and data analysis of simulation outputs.
+It is based on OVITO Basic, developed and distributed by `OVITO GmbH <https://www.ovito.org>`__ (founded by OVITO's original author,
+`Dr. Alexander Stukowski <http://scholar.google.com/citations?user=f8Tw3eEAAAAJ>`__). Kink is an independent fork and is not affiliated with or endorsed by OVITO GmbH.
 
 **Origins and evolution**
 
