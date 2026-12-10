@@ -10,14 +10,14 @@ Visualizing motion with marker particles
 
 This step-by-step tutorial will guide you through creating an animation from an MD simulation of a simple shearing experiment, as shown on the right. You will learn how to highlight a specific group of atoms - initially located in a narrow region - using marker colors to visualize atomic motion within the crystal throughout the simulation.
 
-You will learn about the :ref:`particles.modifiers.freeze_property` modifier in OVITO, which helps preserve the initial particle selection set from the first frame of the trajectory.
+You will learn about the :ref:`particles.modifiers.freeze_property` modifier in Kink, which helps preserve the initial particle selection set from the first frame of the trajectory.
 
 Step 1: Load simulation trajectory
 """"""""""""""""""""""""""""""""""
 
 Start by downloading the simulation trajectory file
 `shear.dump <https://gitlab.com/ovito-org/ovito-sample-data/-/blob/master/tutorial/shear.dump>`__ to your computer. This file was generated the ``shear`` simulation script found in the `LAMMPS examples folder <https://docs.lammps.org/Examples.html>`__. Use the :menuselection:`File --> Load File` function
-to open the file :file:`shear.dump` in OVITO.
+to open the file :file:`shear.dump` in Kink.
 
 Step 2: Adjust animation speed
 """"""""""""""""""""""""""""""
@@ -34,7 +34,7 @@ Step 2: Adjust animation speed
    :width: 26%
    :align: right
 
-The simulation trajectory consists of 41 frames, as indicated in the timeline below the viewports of OVITO.
+The simulation trajectory consists of 41 frames, as indicated in the timeline below the viewports of Kink.
 
   * Drag the time slider with the mouse to manually navigate through frames.
   * Press the :guilabel:`Play` |play-button| button in the animation toolbar to loop the animation in the interactive viewports.
@@ -68,7 +68,7 @@ However, in this case, we want to select particles instead of deleting them. In 
 Step 4: Color the marker particles
 """"""""""""""""""""""""""""""""""
 
-OVITO highlights selected particles in bright red in the viewports, but this color is only a temporary indicator to show the selection state.
+Kink highlights selected particles in bright red in the viewports, but this color is only a temporary indicator to show the selection state.
 To permanently change the particle color for rendering:
 
   1. Select :ref:`particles.modifiers.assign_color` from the :guilabel:`Add modification...` drop-down list (`Coloring` section).
@@ -95,7 +95,7 @@ Step 5: Freeze the particle colors
 If you play the animation now, you will notice that the particle selection is not static. The green slab remains straight, but different particles turn green as they enter the selection region, while others revert to white when leaving.
 
 This happens because the `Slice` and `Assign Color` modifiers are applied dynamically in each frame.
-OVITO automatically recalculates the selection and colors whenever particles move.
+Kink automatically recalculates the selection and colors whenever particles move.
 
 **Freezing the selection**
 
@@ -144,7 +144,7 @@ Step 6: Render a movie
 To complete this tutorial you will now render a movie of the simulation and save it as a video file.
 
 Switch to the `Render` tab of the command panel and set the rendering range to :guilabel:`Complete animation`.
-Click :guilabel:`Choose...` and specify the name and format of the video file to be written by OVITO, e.g. :file:`shear_marker.mp4`.
+Click :guilabel:`Choose...` and specify the name and format of the video file to be written by Kink, e.g. :file:`shear_marker.mp4`.
 The option :guilabel:`Save to file` should now automatically be turned on.
 
 .. image:: /images/tutorials/marker_particles/render_settings.jpg
@@ -167,7 +167,7 @@ Finally, press the button :guilabel:`Render active viewport` to start the render
 Download the tutorial solution
 """"""""""""""""""""""""""""""
 
-If you'd like to skip ahead or verify your solution, download the preconfigured OVITO session state file: `shear.ovito <https://gitlab.com/ovito-org/ovito-sample-data/-/blob/master/tutorial/shear.ovito>`__
+If you'd like to skip ahead or verify your solution, download the preconfigured Kink session state file: `shear.kink <https://gitlab.com/ovito-org/ovito-sample-data/-/blob/master/tutorial/shear.ovito>`__
 
 Save it in the same folder as the trajectory file :file:`shear.dump`. Open it using :menuselection:`File --> Load Session State`.
 

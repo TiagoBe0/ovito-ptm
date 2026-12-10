@@ -1,6 +1,6 @@
 .. _development.build_linux:
 
-Building OVITO on Linux
+Building Kink on Linux
 =======================
 
 The following instructions have been written for Ubuntu Linux 22.04 and compatible distributions.
@@ -13,7 +13,7 @@ as follows:
 
 .. note::
 
-  OVITO requires the Qt cross-platform framework (version 6.2 or higher). We recommend using the newest release of the Qt
+  Kink requires the Qt cross-platform framework (version 6.2 or higher). We recommend using the newest release of the Qt
   framework, which is available as a download from https://www.qt.io/download. Alternatively,
   you can use the Qt6 development files provided by the package manager of your Linux distro.
 
@@ -53,22 +53,22 @@ RHEL / CentOS:
           sudo yum install git gcc gcc-c++ cmake qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel \
                                boost-devel netcdf-devel hdf5-devel libssh-devel
 
-  These RHEL/CentOS packages allow building only a basic version of OVITO without video encoding support and documentation.
+  These RHEL/CentOS packages allow building only a basic version of Kink without video encoding support and documentation.
   In order to build a complete version, other :ref:`dependencies <development.requirements>` must be installed manually.
 
 Getting the source code
 -----------------------
 
-Download the source repository of OVITO into a new subdirectory named :file:`ovito/`::
+Download the source repository of Kink into a new subdirectory named :file:`kink/`::
 
   git clone --recursive https://gitlab.com/stuko/ovito.git
 
-Compiling OVITO
+Compiling Kink
 ---------------
 
 Create a build directory and let `CMake <https://www.cmake.org/>`_ generate a Makefile::
 
-  cd ovito
+  cd kink
   mkdir build
   cd build
   cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
@@ -76,9 +76,9 @@ Create a build directory and let `CMake <https://www.cmake.org/>`_ generate a Ma
 If this step fails, you can now run :command:`ccmake .` to start up the
 `CMake <https://www.cmake.org/>`_ configuration program and adjust the build options as needed.
 
-To build OVITO run::
+To build Kink run::
 
   cmake --build . --parallel
 
-If this step is successful, the :program:`ovito` executable can be found in the directory :file:`ovito/build/bin/`.
+If this step is successful, the :program:`kink` executable can be found in the directory :file:`kink/build/bin/`.
 The command :command:`cmake --build . --target documentation` builds the HTML pages of the user manual (requires Sphinx Python package and Sphinx RTD theme).

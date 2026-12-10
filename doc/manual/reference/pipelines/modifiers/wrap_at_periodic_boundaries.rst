@@ -29,4 +29,4 @@ input simulation file if available and can be manually set in the :ref:`Simulati
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.WrapPeriodicImagesModifier` (Python API)
+  :py:class:`kink.modifiers.WrapPeriodicImagesModifier` (Python API)

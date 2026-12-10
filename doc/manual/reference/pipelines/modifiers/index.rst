@@ -3,11 +3,11 @@
 Modifiers
 =========
 
-Modifiers are the basic building blocks for creating a :ref:`data pipeline <usage.modification_pipeline>` in OVITO.
+Modifiers are the basic building blocks for creating a :ref:`data pipeline <usage.modification_pipeline>` in Kink.
 Like tools in a toolbox, each modifier implements a very specific, well-defined type of operation or computation, and typically you will need to
 combine several modifiers to accomplish more complex tasks.
 
-**List of modifiers available in OVITO:**
+**List of modifiers available in Kink:**
 
 .. table::
   :width: 100%
@@ -17,23 +17,23 @@ combine several modifiers to accomplish more complex tasks.
   Analysis
   ================================================================= ==========================================================
   :ref:`particles.modifiers.atomic_strain`                          Calculates local strain tensors based on the relative motion of neighboring particles.
-  :ref:`particles.modifiers.bond_analysis` |ovito-pro|              Computes bond angle and bond length distributions.
+  :ref:`particles.modifiers.bond_analysis` |kink-pro|              Computes bond angle and bond length distributions.
   :ref:`particles.modifiers.cluster_analysis`                       Decomposes a particle system into clusters of particles.
   :ref:`particles.modifiers.coordination_analysis`                  Determines the number of neighbors of each particle and computes the radial distribution function for the system.
-  :ref:`particles.modifiers.difference_between_frames` |ovito-pro|  Calculates differences (delta values) between two simulation trajectory frames.
+  :ref:`particles.modifiers.difference_between_frames` |kink-pro|  Calculates differences (delta values) between two simulation trajectory frames.
   :ref:`particles.modifiers.dislocation_analysis`                   Identifies dislocation defects in a crystal.
   :ref:`particles.modifiers.displacement_vectors`                   Calculates the displacements of particles based on an initial and a deformed configuration.
   :ref:`particles.modifiers.elastic_strain`                         Calculates the atomic-level elastic strain tensors in crystalline systems.
   :ref:`particles.modifiers.find_rings`                             Finds all rings in the bond topology of a particle system.
   :ref:`particles.modifiers.grain_segmentation`                     Determines the grain structure in a polycrystalline microstructure.
   :ref:`particles.modifiers.histogram`                              Computes the histogram of a property.
-  :ref:`particles.modifiers.reduce_property` |ovito-pro|            Applies common reduction operations to properties.
+  :ref:`particles.modifiers.reduce_property` |kink-pro|            Applies common reduction operations to properties.
   :ref:`particles.modifiers.scatter_plot`                           Generates a scatter plot of two properties.
-  :ref:`particles.modifiers.bin_and_reduce` |ovito-pro|             Aggregates a particle property over a one-, two- or three-dimensional bin grid.
+  :ref:`particles.modifiers.bin_and_reduce` |kink-pro|             Aggregates a particle property over a one-, two- or three-dimensional bin grid.
   :ref:`particles.modifiers.correlation_function`                   Calculates the spatial cross-correlation function between two particle properties.
-  :ref:`particles.modifiers.structure_factor` |ovito-pro|           Calculates the structure factor :math:`S(k)` for a system of particles.
-  :ref:`particles.modifiers.time_averaging` |ovito-pro|             Computes the average of some time-dependent input quantity over the entire trajectory.
-  :ref:`particles.modifiers.time_series` |ovito-pro|                Plots the value of a global attribute as function of simulation time.
+  :ref:`particles.modifiers.structure_factor` |kink-pro|           Calculates the structure factor :math:`S(k)` for a system of particles.
+  :ref:`particles.modifiers.time_averaging` |kink-pro|             Computes the average of some time-dependent input quantity over the entire trajectory.
+  :ref:`particles.modifiers.time_series` |kink-pro|                Plots the value of a global attribute as function of simulation time.
   :ref:`particles.modifiers.voronoi_analysis`                       Computes the coordination number, atomic volume, and Voronoi index of particles from their Voronoi polyhedra.
   :ref:`particles.modifiers.wigner_seitz_analysis`                  Identifies point defects (vacancies and interstitials) in a crystal lattice.
   ================================================================= ==========================================================
@@ -47,7 +47,7 @@ combine several modifiers to accomplish more complex tasks.
   =====================================================================================================================
   :ref:`particles.modifiers.ambient_occlusion`               Performs an ambient occlusion calculation to shade particles.
   :ref:`particles.modifiers.assign_color`                    Assigns a color to all selected elements.
-  :ref:`particles.modifiers.color_by_type` |ovito-pro|       Colors particles or bonds according to a typed (discrete) property.
+  :ref:`particles.modifiers.color_by_type` |kink-pro|       Colors particles or bonds according to a typed (discrete) property.
   :ref:`particles.modifiers.color_coding`                    Colors particles or bonds based on the value of a scalar (continuous) property.
   ========================================================== ==========================================================
 
@@ -64,7 +64,7 @@ combine several modifiers to accomplish more complex tasks.
   :ref:`particles.modifiers.delete_selected_particles`       Removes the selected elements from the visualization.
   :ref:`particles.modifiers.freeze_property`                 Freezes the values of a dynamic particle property at a given animation time to make them available at other times.
   :ref:`particles.modifiers.load_trajectory`                 Loads time-dependent atomic positions from a separate trajectory file.
-  :ref:`particles.modifiers.python_script` |ovito-pro|       Lets you write your own modifier function in Python.
+  :ref:`particles.modifiers.python_script` |kink-pro|       Lets you write your own modifier function in Python.
   :ref:`particles.modifiers.show_periodic_images`            Duplicates particles and other data elements to visualize periodic images of the system.
   :ref:`particles.modifiers.slice`                           Cuts the structure along an infinite plane.
   :ref:`particles.modifiers.smooth_trajectory`               Computes time-averaged particle positions using a sliding window or generates intermediate sub-frames using linear interpolation.
@@ -126,10 +126,10 @@ combine several modifiers to accomplish more complex tasks.
   ========================================================== ==========================================================
   Python-based modifiers
   =====================================================================================================================
-  :ref:`modifiers.calculate_local_entropy` |ovito-pro|       Computes local pair entropy fingerprints of particles.
-  :ref:`modifiers.identify_fcc_planar_faults` |ovito-pro|    Discerns between stacking fault and twin boundary crystal defects.
-  :ref:`modifiers.render_lammps_regions` |ovito-pro|         Visualize LAMMPS regions as surface meshes.
-  :ref:`modifiers.shrink_wrap_box` |ovito-pro|               Resets the simulation cell to tightly fit all particles.
+  :ref:`modifiers.calculate_local_entropy` |kink-pro|       Computes local pair entropy fingerprints of particles.
+  :ref:`modifiers.identify_fcc_planar_faults` |kink-pro|    Discerns between stacking fault and twin boundary crystal defects.
+  :ref:`modifiers.render_lammps_regions` |kink-pro|         Visualize LAMMPS regions as surface meshes.
+  :ref:`modifiers.shrink_wrap_box` |kink-pro|               Resets the simulation cell to tightly fit all particles.
   ========================================================== ==========================================================
 
 .. toctree::

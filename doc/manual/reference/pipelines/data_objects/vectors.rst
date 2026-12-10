@@ -9,7 +9,7 @@ Vectors
 
 A vectors :ref:`data object <scene_objects>` stores one or more vectors to be added
 to the data collection for visualization. Users can create arrow glyphs programmatically
-using the Python :py:attr:`DataCollection.DataCollection.vectors.create() <ovito.data.DataCollection.vectors>`
+using the Python :py:attr:`DataCollection.DataCollection.vectors.create() <kink.data.DataCollection.vectors>`
 method.
 
 Each vector is defined by a base point (property `Position`) and a direction (property `Direction`). More
@@ -24,4 +24,4 @@ The visual appearance of the vector glyphs in rendered images is controlled by t
 
 .. seealso::
 
-  :py:class:`ovito.data.Vectors` (Python API)
+  :py:class:`kink.data.Vectors` (Python API)

@@ -21,8 +21,8 @@ its visual appearance is controlled by the accompanying :ref:`surface mesh <visu
 You can change the iso-level value by clicking into the histogram plot, which shows the distribution of field values.
 To create multiple isosurfaces at different iso-levels, you can insert several instances of the modifier into the pipeline.
 
-Voxel grids can be imported into OVITO from several :ref:`input file formats <file_formats.input>`.
-OVITO Pro additionally offers the :ref:`particles.modifiers.bin_and_reduce` modifier, which lets you
+Voxel grids can be imported into Kink from several :ref:`input file formats <file_formats.input>`.
+Kink Pro additionally offers the :ref:`particles.modifiers.bin_and_reduce` modifier, which lets you
 map a particle model onto a voxel grid to obtain a coarse-grained field representation of the model.
 
 **Transfer field values**
@@ -43,7 +43,7 @@ original vertex positions prior to smoothing.
 
 .. _particles.modifiers.create_isosurface.regions:
 
-**Identify volumetric regions** |ovito-pro|
+**Identify volumetric regions** |kink-pro|
 
 This option lets the modifier identify the individual volumetric regions (below or above the iso-level), which are separated by the isosurface, and compute their respective volumes and surface areas.
 See :ref:`particles.modifiers.construct_surface_mesh.regions` for more details on how this option works. This feature can be useful to analyze the topology of the isosurface and
@@ -51,4 +51,4 @@ to quantify the volume(s) enclosed by the surface.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.CreateIsosurfaceModifier` (Python API)
+  :py:class:`kink.modifiers.CreateIsosurfaceModifier` (Python API)

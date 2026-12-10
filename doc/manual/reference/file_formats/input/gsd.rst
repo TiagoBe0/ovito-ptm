@@ -12,7 +12,7 @@ GSD/HOOMD file reader
 Binary file format written by the `HOOMD-blue <https://glotzerlab.engin.umich.edu/hoomd-blue/>`__ molecular dynamic simulation code.
 For a specification of the file format, see the `GSD (General Simulation Data) website <https://gsd.readthedocs.io>`__.
 
-OVITO loads `all data chunks <https://gsd.readthedocs.io/en/latest/schema-hoomd.html#data-chunks>`__ from the following categories of a GSD file:
+Kink loads `all data chunks <https://gsd.readthedocs.io/en/latest/schema-hoomd.html#data-chunks>`__ from the following categories of a GSD file:
 
   - **Configuration**: :ref:`Simulation cell definition <scene_objects.simulation_cell>`
   - **Particle data**: :ref:`Particle properties <scene_objects.particles>`
@@ -21,7 +21,7 @@ OVITO loads `all data chunks <https://gsd.readthedocs.io/en/latest/schema-hoomd.
   - **Dihedral data**: Dihedral interactions
   - **Improper data**: Improper interactions
 
-In addition, OVITO loads `logged data <https://gsd.readthedocs.io/en/latest/schema-hoomd.html#logged-data>`__ from the GSD file,
+In addition, Kink loads `logged data <https://gsd.readthedocs.io/en/latest/schema-hoomd.html#logged-data>`__ from the GSD file,
 either as :ref:`global attributes <usage.global_attributes>`, user-defined particle properties, or user-defined bond properties.
 See :ref:`file_formats.input.gsd.log_data` for more details.
 
@@ -41,7 +41,7 @@ Currently, the following GSD shape types are supported:
   - ``Mesh``
   - ``SphereUnion``
 
-For shape types with a positive rounding radius, OVITO generates a tessellated mesh representation of the shape.
+For shape types with a positive rounding radius, Kink generates a tessellated mesh representation of the shape.
 The :guilabel:`Shape rounding resolution` parameter controls the quality of the generated mesh (an integer value in the range 1 to 6).
 
 .. _file_formats.input.gsd.log_data:
@@ -49,7 +49,7 @@ The :guilabel:`Shape rounding resolution` parameter controls the quality of the 
 Log data
 """"""""
 
-OVITO loads `logged data <https://gsd.readthedocs.io/en/latest/schema-hoomd.html#logged-data>`__ from the GSD file found in
+Kink loads `logged data <https://gsd.readthedocs.io/en/latest/schema-hoomd.html#logged-data>`__ from the GSD file found in
 data chunks under the ``log/`` directory:
 
   - ``log/*``: Loaded as :ref:`global attributes <usage.global_attributes>`
@@ -69,7 +69,7 @@ given a :ref:`visual_elements.vectors` visual element to allow easy visualizatio
 Python parameters
 """""""""""""""""
 
-The file reader accepts the following optional keyword parameters in a call to the :py:func:`~ovito.io.import_file` or :py:meth:`~ovito.pipeline.FileSource.load` Python functions.
+The file reader accepts the following optional keyword parameters in a call to the :py:func:`~kink.io.import_file` or :py:meth:`~kink.pipeline.FileSource.load` Python functions.
 
 .. py:function:: import_file(location, resolution = 4)
   :noindex:

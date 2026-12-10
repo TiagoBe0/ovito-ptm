@@ -22,7 +22,7 @@ Input file formats
   input/xtc
   input/xyz
 
-OVITO can read the following file formats:
+Kink can read the following file formats:
 
 .. list-table::
   :widths: 24 46 20 10
@@ -40,13 +40,13 @@ OVITO can read the following file formats:
 
   * - LAMMPS dump atom |br|
       LAMMPS dump custom
-    - File format used by the `LAMMPS <https://www.lammps.org/>`__  molecular dynamics code. OVITO supports both text-based and binary dump files.
+    - File format used by the `LAMMPS <https://www.lammps.org/>`__  molecular dynamics code. Kink supports both text-based and binary dump files.
     - :ref:`particles <scene_objects.particles>`
     - :ref:`Details <file_formats.input.lammps_dump>`
 
   * - LAMMPS dump local
     - File format written by the `dump local <https://docs.lammps.org/dump.html>`__ command of LAMMPS.
-      OVITO's :ref:`particles.modifiers.load_trajectory` modifier can read varying bond topology and
+      Kink's :ref:`particles.modifiers.load_trajectory` modifier can read varying bond topology and
       per-bond quantities from such files generated in reactive molecular dynamics simulations.
     - :ref:`bonds <scene_objects.bonds>`, angles, dihedrals, impropers
     - :ref:`Details <file_formats.input.lammps_dump_local>`
@@ -58,21 +58,21 @@ OVITO can read the following file formats:
 
   * - ReaxFF bonds
     - File format written by the LAMMPS `fix reaxff/bonds <https://docs.lammps.org/fix_reaxff_bonds.html>`__ command and the original ReaxFF code of Adri van Duin.
-      OVITO's :ref:`particles.modifiers.load_trajectory` modifier can read the bond topology, bond order and
+      Kink's :ref:`particles.modifiers.load_trajectory` modifier can read the bond topology, bond order and
       atomic charges dumped during ReaxFF molecular dynamics simulations.
     - :ref:`bonds <scene_objects.bonds>`
     - :ref:`Details <file_formats.input.reaxff>`
 
   * - XYZ
     - Simple column-based text format for particle data, which is documented `here <http://en.wikipedia.org/wiki/XYZ_file_format>`__.
-      OVITO can read the :ref:`extended XYZ format <file_formats.input.xyz.extended_format>`,
+      Kink can read the :ref:`extended XYZ format <file_formats.input.xyz.extended_format>`,
       which supports arbitrary sets of particle data columns, and can store additional information such as the simulation cell geometry and boundary conditions.
     - :ref:`particles <scene_objects.particles>`
     - :ref:`Details <file_formats.input.xyz>`
 
   * - POSCAR / XDATCAR / CHGCAR
     - File formats used by the *ab initio* simulation package `VASP <https://www.vasp.at/>`__.
-      OVITO can import atomistic configurations and also charge density fields from CHGCAR files.
+      Kink can import atomistic configurations and also charge density fields from CHGCAR files.
     - :ref:`particles <scene_objects.particles>`, :ref:`voxel grids <scene_objects.voxel_grid>`
     - :ref:`Details <file_formats.input.poscar>`
 
@@ -142,7 +142,7 @@ OVITO can read the following file formats:
 
   * - CASTEP
     - File format used by the `CASTEP <http://www.castep.org>`__ *ab initio* code.
-      OVITO can read the `.cell, .md, .geom file formats <https://www.tcm.phy.cam.ac.uk/castep/documentation/WebHelp/content/modules/castep/expcastepfileformats.htm>`__.
+      Kink can read the `.cell, .md, .geom file formats <https://www.tcm.phy.cam.ac.uk/castep/documentation/WebHelp/content/modules/castep/expcastepfileformats.htm>`__.
     - :ref:`particles <scene_objects.particles>`
     -
 
@@ -166,12 +166,12 @@ OVITO can read the following file formats:
     - :ref:`particles <scene_objects.particles>`
     -
 
-  * - ASE database |ovito-pro|
+  * - ASE database |kink-pro|
     - `Structure database files written by the Atomic Simulation Environment (ASE) <https://wiki.fysik.dtu.dk/ase/ase/db/db.html>`__
     - :ref:`particles <scene_objects.particles>`
     - :ref:`Details <file_formats.input.ase_database>`
 
-  * - ASE trajectory |ovito-pro|
+  * - ASE trajectory |kink-pro|
     - `Simulation trajectory files written by the Atomic Simulation Environment (ASE) <https://wiki.fysik.dtu.dk/ase/ase/io/trajectory.html>`__
     - :ref:`particles <scene_objects.particles>`
     - :ref:`Details <file_formats.input.ase_trajectory>`
@@ -197,13 +197,13 @@ OVITO can read the following file formats:
   * - VTP (VTK PolyData)
     - XML-based file format used by the *Visualization Toolkit* (VTK) and the software *ParaView*. The format is described `here <http://www.vtk.org/VTK/img/file-formats.pdf>`__.
       The file reader currently supports only a subset of the full format specification and is geared towards mesh geometry and particle data files written by the `Aspherix <https://www.aspherix-dem.com/>`__ simulation code.
-      VTK PolyData blocks consisting of triangle strips or polygons are imported as surface meshes by OVITO. PolyData consisting of vertices only are imported as a set of particles.
+      VTK PolyData blocks consisting of triangle strips or polygons are imported as surface meshes by Kink. PolyData consisting of vertices only are imported as a set of particles.
     - :ref:`surface meshes <scene_objects.surface_mesh>`, :ref:`particles <scene_objects.particles>`
     -
 
   * - VTM (VTK MultiBlock)
     - XML-based file format used by the *Visualization Toolkit* (VTK) and the software *ParaView*. VTK multiblock data files are meta-files that point to a list of VTK XML files,
-      which will all be loaded by OVITO as a single data collection.
+      which will all be loaded by Kink as a single data collection.
     - :ref:`any <scene_objects>`
     -
 
@@ -238,7 +238,7 @@ OVITO can read the following file formats:
     - :ref:`particles <scene_objects.particles>`
     -
 
-:ref:`OVITO Pro <credits.ovito_pro>` provides the option for you to write a :ref:`custom file reader in Python <writing_custom_file_readers>`
+:ref:`Kink Pro <credits.kink_pro>` provides the option for you to write a :ref:`custom file reader in Python <writing_custom_file_readers>`
 to import a format not listed above.
 
-.. seealso:: :py:func:`ovito.io.import_file` (Python API)
+.. seealso:: :py:func:`kink.io.import_file` (Python API)

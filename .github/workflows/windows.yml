@@ -1,5 +1,5 @@
 # Windows build of the fork (MSVC 2022, Qt 6, Ninja) followed by the ctest suite, and a portable .zip package
-# (artifact OVITO-windows-x64) that is checked to run on its own before it is uploaded.
+# (artifact Kink-windows-x64) that is checked to run on its own before it is uploaded.
 #
 # Build and test failures are also reported as a single error annotation on the job, so they can be
 # read through the public check-runs API without downloading the logs.
@@ -7,7 +7,7 @@ name: Windows build
 
 on:
   push:
-    branches: [ feature/ptm-dxa, ovito-vacancy ]
+    branches: [ feature/ptm-dxa, kink-vacancy ]
   workflow_dispatch:
 
 jobs:
@@ -31,8 +31,8 @@ jobs:
           cache: true
 
       # vcpkg splits Boost into one port per library; these are the ones included anywhere under src/.
-      # Static libraries with the dynamic MSVC runtime (like Qt): zstd's zlib wrapper, compiled into OVITO, cannot
-      # redefine the functions that a shared zlib declares dllimport, and upstream OVITO links both statically.
+      # Static libraries with the dynamic MSVC runtime (like Qt): zstd's zlib wrapper, compiled into Kink, cannot
+      # redefine the functions that a shared zlib declares dllimport, and upstream Kink links both statically.
       - name: Install Boost headers, zlib and zstd
         shell: bash
         run: |
@@ -44,7 +44,7 @@ jobs:
           echo "$VCPKG_DIR/installed/x64-windows-static-md/bin" >> "$GITHUB_PATH"
 
       # ffmpeg writes the animated GIF and AVI output. Dynamic triplet on purpose: ffmpeg is LGPL, so it stays a set
-      # of DLLs next to ovito.exe instead of being linked into it. The default features carry no GPL component (no
+      # of DLLs next to kink.exe instead of being linked into it. The default features carry no GPL component (no
       # x264), which means MP4/MOV (H.264) are not offered; GIF and AVI (MPEG-4) are.
       - name: Install ffmpeg
         shell: bash
@@ -66,11 +66,11 @@ jobs:
             -DVCPKG_TARGET_TRIPLET=x64-windows-static-md \
             -DFFMPEG_INCLUDE_DIR="$VCPKG_DIR/installed/x64-windows/include" \
             -DFFMPEG_LIBRARY_DIR="$VCPKG_DIR/installed/x64-windows/lib" \
-            -DOVITO_BUILD_PLUGIN_NETCDFPLUGIN=OFF \
-            -DOVITO_BUILD_PLUGIN_AIAGENT=OFF \
-            -DOVITO_BUILD_PLUGIN_ML=OFF \
-            -DOVITO_BUILD_PLUGIN_MLTRAINING=OFF \
-            -DOVITO_BUILD_SSH_CLIENT=OFF \
+            -DKINK_BUILD_PLUGIN_NETCDFPLUGIN=OFF \
+            -DKINK_BUILD_PLUGIN_AIAGENT=OFF \
+            -DKINK_BUILD_PLUGIN_ML=OFF \
+            -DKINK_BUILD_PLUGIN_MLTRAINING=OFF \
+            -DKINK_BUILD_SSH_CLIENT=OFF \
             2>&1 | tee build.log
 
       - name: Build
@@ -90,7 +90,7 @@ jobs:
           # Pinned: the 26.2.6 release-msvc archive no longer contains the OpenGL driver (x64/opengl32.dll).
           gh release download 26.2.5 -R pal1000/mesa-dist-win --pattern '*-release-msvc.7z' -D mesa
           7z x -omesa/x mesa/*.7z > /dev/null
-          EXE_DIR=$(dirname "$(find build -name ovito.exe | head -n 1)")
+          EXE_DIR=$(dirname "$(find build -name kink.exe | head -n 1)")
           # Only the WGL driver: the archive also holds a d3d10warp.dll that would shadow the system's WARP device.
           cp mesa/x/x64/opengl32.dll "$EXE_DIR"/opengl32sw.dll
           for f in libgallium_wgl.dll libglapi.dll; do [ -f mesa/x/x64/$f ] && cp mesa/x/x64/$f "$EXE_DIR"/; done
@@ -99,7 +99,7 @@ jobs:
       - name: Test
         shell: bash
         env:
-          # Ovito.exe is a GUI-subsystem program; without this its messages would not reach the log.
+          # Kink.exe is a GUI-subsystem program; without this its messages would not reach the log.
           QT_FORCE_STDERR_LOGGING: '1'
           GALLIUM_DRIVER: llvmpipe
           QT_OPENGL: software
@@ -114,15 +114,15 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          PKG=pkg/OVITO-windows-x64
+          PKG=pkg/Kink-windows-x64
           cmake --install build --prefix "$PKG" 2>&1 | tee install.log
-          EXE_DIR=$(dirname "$(find "$PKG" -name ovito.exe | head -n 1)")
+          EXE_DIR=$(dirname "$(find "$PKG" -name kink.exe | head -n 1)")
           cp "$VCPKG_DIR"/installed/x64-windows-static-md/bin/*.dll "$EXE_DIR"/ 2>/dev/null || true
           # ffmpeg and its own dependencies (zlib, bzip2, lzma, iconv...), from the dynamic triplet.
           cp "$VCPKG_DIR"/installed/x64-windows/bin/*.dll "$EXE_DIR"/
           CRT=$(ls -d "$(cygpath -u "$VCToolsRedistDir")"/x64/Microsoft.VC*.CRT | head -n 1)
           cp "$CRT"/*.dll "$EXE_DIR"/
-          BUILD_EXE_DIR=$(dirname "$(find build -name ovito.exe | head -n 1)")
+          BUILD_EXE_DIR=$(dirname "$(find build -name kink.exe | head -n 1)")
           for f in opengl32sw.dll libgallium_wgl.dll libglapi.dll; do [ -f "$BUILD_EXE_DIR/$f" ] && cp "$BUILD_EXE_DIR/$f" "$EXE_DIR"/; done
           cp research/windows_build/package/* "$EXE_DIR"/
           echo "commit ${GITHUB_SHA}" > "$EXE_DIR"/VERSION.txt
@@ -131,11 +131,11 @@ jobs:
 
       # Git Bash names the first DLL it cannot find in PATH when a program fails to load, which is usually an
       # api-ms-win-* API set and not the DLL that is really missing. So list the imports of every binary in the package
-      # that are neither next to ovito.exe nor in System32.
+      # that are neither next to kink.exe nor in System32.
       - name: Check package DLL dependencies
         shell: bash
         run: |
-          EXE_DIR=$(dirname "$(find pkg -name ovito.exe | head -n 1)")
+          EXE_DIR=$(dirname "$(find pkg -name kink.exe | head -n 1)")
           missing=0
           while IFS= read -r -d '' bin; do
             for dll in $(dumpbin -nologo -dependents "$bin" | tr -d '\r' | grep -iE '^ +[^ ]+\.dll$'); do
@@ -156,7 +156,7 @@ jobs:
         env:
           QT_FORCE_STDERR_LOGGING: '1'
         run: |
-          EXE=$(find pkg -name ovito.exe | head -n 1)
+          EXE=$(find pkg -name kink.exe | head -n 1)
           CLEAN_PATH="/usr/bin:/c/Windows/System32:/c/Windows"
           for t in video-selftest bond-order-selftest structure-factor-selftest dxa-selftest; do
             PATH="$CLEAN_PATH" timeout 600 "$EXE" --nogui --$t > isolated.log 2>&1 || { echo "FAILED: --$t (exit $?)"; tail -n 30 isolated.log; exit 1; }
@@ -164,13 +164,13 @@ jobs:
           done
           PATH="$CLEAN_PATH" QT_OPENGL=software GALLIUM_DRIVER=llvmpipe timeout 600 "$EXE" --gui-editors-selftest particles 2>&1 | tail -n 3
           test ${PIPESTATUS[0]} -eq 0
-          cd pkg && 7z a -tzip -mx=7 OVITO-windows-x64.zip OVITO-windows-x64 > /dev/null && ls -la OVITO-windows-x64.zip
+          cd pkg && 7z a -tzip -mx=7 Kink-windows-x64.zip Kink-windows-x64 > /dev/null && ls -la Kink-windows-x64.zip
 
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
-          name: OVITO-windows-x64
-          path: pkg/OVITO-windows-x64.zip
+          name: Kink-windows-x64
+          path: pkg/Kink-windows-x64.zip
           compression-level: 0
 
       # On a crashing test, rerun the GUI smoke tests under the console debugger to get a stack trace.
@@ -183,8 +183,8 @@ jobs:
           QT_OPENGL: software
         run: |
           CDB="/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe"
-          EXE=$(find build -name ovito.exe | head -n 1)
-          [ -x "$CDB" ] && [ -n "$EXE" ] || { echo "cdb or ovito.exe not found"; exit 0; }
+          EXE=$(find build -name kink.exe | head -n 1)
+          [ -x "$CDB" ] && [ -n "$EXE" ] || { echo "cdb or kink.exe not found"; exit 0; }
           for mode in grid particles; do
             echo "===== --gui-editors-selftest $mode" | tee -a cdb.log
             timeout 600 "$CDB" -g -G -lines -c ".ecxr; kP 40; ~*k 15; q" "$EXE" --gui-editors-selftest $mode >> cdb.log 2>&1 || true

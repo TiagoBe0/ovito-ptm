@@ -14,4 +14,4 @@ about the role of the special ``Selection`` property.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.InvertSelectionModifier` (Python API)
+  :py:class:`kink.modifiers.InvertSelectionModifier` (Python API)

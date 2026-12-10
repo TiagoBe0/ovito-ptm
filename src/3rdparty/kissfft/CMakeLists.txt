@@ -33,10 +33,10 @@ ADD_LIBRARY(kissfft
 )
 
 # Give our library file a new name to not confuse it with any system versions of the library.
-SET_TARGET_PROPERTIES(kissfft PROPERTIES OUTPUT_NAME "ovito_kissfft")
+SET_TARGET_PROPERTIES(kissfft PROPERTIES OUTPUT_NAME "kink_kissfft")
 
 # Add standard compile and link options to the CMake target.
-OVITO_ADD_STANDARD_COMPILE_OPTIONS(kissfft)
+KINK_ADD_STANDARD_COMPILE_OPTIONS(kissfft)
 
 # Use double precision for FFT calculation.
 TARGET_COMPILE_DEFINITIONS(kissfft PUBLIC "kiss_fft_scalar=double")
@@ -44,7 +44,7 @@ TARGET_COMPILE_DEFINITIONS(kissfft PUBLIC "kiss_fft_scalar=double")
 # Make header files of this library available to dependent targets.
 TARGET_INCLUDE_DIRECTORIES(kissfft INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/..")
 
-IF(NOT BUILD_SHARED_LIBS AND OVITO_BUILD_PYPI)
+IF(NOT BUILD_SHARED_LIBS AND KINK_BUILD_PYPI)
     # Since we will link this library into the dynamically loaded Python extension module, we need to use the fPIC flag.
     SET_PROPERTY(TARGET kissfft PROPERTY POSITION_INDEPENDENT_CODE ON)
 ENDIF()
@@ -56,7 +56,7 @@ IF(EMSCRIPTEN)
 ENDIF()
 
 # Export this target.
-INSTALL(TARGETS kissfft EXPORT OVITO
-    RUNTIME DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-    LIBRARY DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-    ARCHIVE DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
+INSTALL(TARGETS kissfft EXPORT Kink
+    RUNTIME DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+    LIBRARY DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+    ARCHIVE DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")

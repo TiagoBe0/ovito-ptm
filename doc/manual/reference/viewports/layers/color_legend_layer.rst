@@ -65,11 +65,11 @@ The format string must follow the rules of the standard  `printf() C function <h
   You can also include physical units or other literal text in the number format string, e.g., ``%g eV``.
   The literal parts of the format string will then be copied to the numeric labels.
 
-**Tick marks** can be added to the color legend by checking the :guilabel:`Tick marks` box. By default, OVITO places the ticks automatically,
+**Tick marks** can be added to the color legend by checking the :guilabel:`Tick marks` box. By default, Kink places the ticks automatically,
 but you can take manual control of the tick spacing by entering a value into the :guilabel:`Spacing` field.
 The first tick gets placed at the next integer multiple of the tick spacing which is greater than the lower limit of the current value range.
-The total number of ticks is currently limited to 100 by OVITO.
+The total number of ticks is currently limited to 100 by Kink.
 
 .. seealso::
 
-  :py:class:`ovito.vis.ColorLegendOverlay` (Python API)
+  :py:class:`kink.vis.ColorLegendOverlay` (Python API)

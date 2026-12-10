@@ -26,7 +26,7 @@ storing the computed atom trajectories and other time-varying information.
   :width: 30%
   :align: right
 
-To load such a pair of topology and trajectory files in OVITO, first open the topology file using the regular
+To load such a pair of topology and trajectory files in Kink, first open the topology file using the regular
 :menuselection:`File --> Load File` menu function.
 Then insert the *Load trajectory* modifier into the data pipeline and use the button highlighted in this screenshot
 to also load the corresponding trajectory file. Make sure you perform the last step in the user interface panel of the selected *Load trajectory*
@@ -35,7 +35,7 @@ looks very similar and manages the initial topology file.
 
 After loading the trajectory file in the *Load trajectory* panel, the modifier will subsequently replace the initial particle positions
 with the time-dependent positions read from the trajectory file. The same is done for the simulation cell geometry as well as any
-other auxiliary particle properties found in the trajectory file. Furthermore, you see the timeline of OVITO now display the
+other auxiliary particle properties found in the trajectory file. Furthermore, you see the timeline of Kink now display the
 animation frames found in the trajectory file.
 
 Particle ordering
@@ -59,7 +59,7 @@ command of LAMMPS in combination with the `compute property/local <https://docs.
 see the example below. In simulations using the ReaxFF potential, the `fix reaxff/bonds <https://docs.lammps.org/fix_reaxff_bonds.html>`__ command
 may be used to write the bonds list (including bond orders) to a text-based output file in regular time intervals.
 
-OVITO's *Load trajectory* modifier can read the varying bond topology from `dump local` or `reaxff/bonds` files and merge it with the molecular dataset.
+Kink's *Load trajectory* modifier can read the varying bond topology from `dump local` or `reaxff/bonds` files and merge it with the molecular dataset.
 The loaded bonds list will replace any static connectivity that may have already been present in the initial LAMMPS data file. Typically, you will use two instances of the
 *Load trajectory* modifier in the same pipeline to load the atomic trajectories as well as the time-varying bond information
 from a reactive MD simulation:
@@ -71,7 +71,7 @@ from a reactive MD simulation:
 .. caution::
 
   Make sure that you dump the atomic trajectories and the bonds information at the exact same MD timesteps when running an MD simulation.
-  OVITO does *not* use LAMMPS timesteps as a common time basis. It simply assumes that the atomic trajectory file and the bond topology file
+  Kink does *not* use LAMMPS timesteps as a common time basis. It simply assumes that the atomic trajectory file and the bond topology file
   both contain snapshots taken at exact same times, and each *Load Trajectory* modifier maps them sequentially to the program's animation timeline
   without checking the consistency of the timestep information.
 
@@ -91,7 +91,7 @@ The ``dump local`` command generates a file named :file:`bonds.dump` with six da
   3  7 21 22 1.53167 0.000836934
   ...
 
-When importing the file into OVITO using the *Load trajectory* modifier, you need to map these data columns
+When importing the file into Kink using the *Load trajectory* modifier, you need to map these data columns
 to the correct :ref:`bond properties <scene_objects.bonds>` so that the program can interpret the values
 in the LAMMPS dump file correctly. The following table shows how that mapping should look like:
 
@@ -99,7 +99,7 @@ in the LAMMPS dump file correctly. The following table shows how that mapping sh
   :widths: auto
 
   ========== ======================== ============================ ==========================
-  Column     LAMMPS name              File column identifier       OVITO bond property
+  Column     LAMMPS name              File column identifier       Kink bond property
   ========== ======================== ============================ ==========================
   1          `index`                  `index`                      (*ignore*)
   2          `btype`                  `c_1[1]`                     ``Bond Type``
@@ -112,23 +112,23 @@ in the LAMMPS dump file correctly. The following table shows how that mapping sh
 .. tip::
 
   It is highly recommended to use the `dump_modify colname <https://docs.lammps.org/dump_modify.html>`__ command in LAMMPS
-  to give the columns in your dump file meaningful names that can be automatically recognized by OVITO's :ref:`file_formats.input.lammps_dump_local`.
+  to give the columns in your dump file meaningful names that can be automatically recognized by Kink's :ref:`file_formats.input.lammps_dump_local`.
   The steps for this are described in the section :ref:`file_formats.input.lammps_dump_local.property_mapping`.
 
 In the previous example, the third and the fourth file column were mapped to the ``Particle Identifiers`` bond property,
-which signals OVITO that the dump local file contains a new set of bonds, replacing the initial (static)
+which signals Kink that the dump local file contains a new set of bonds, replacing the initial (static)
 bond topology previously loaded from the LAMMPS *data* file.
 
-If the dump local file doesn't contain the *batom1* and *batom2* columns, then OVITO assumes that it doesn't define a new bond topology.
-The *Load trajectory* will then simply add the stored values to the existing bonds in OVITO as new properties.
+If the dump local file doesn't contain the *batom1* and *batom2* columns, then Kink assumes that it doesn't define a new bond topology.
+The *Load trajectory* will then simply add the stored values to the existing bonds in Kink as new properties.
 The number of records in the dump local file must exactly match the number of existing bonds in this case.
 
 Files written by the `fix reaxff/bonds <https://docs.lammps.org/fix_reaxff_bonds.html>`__ command
-have a different, fully specified format. OVITO can automatically map the information from such ReaxFF files to the right
+have a different, fully specified format. Kink can automatically map the information from such ReaxFF files to the right
 bond and particle properties, see :ref:`file_formats.input.reaxff` documentation.
 
 .. seealso::
 
-  - :py:class:`ovito.modifiers.LoadTrajectoryModifier` (Python API)
+  - :py:class:`kink.modifiers.LoadTrajectoryModifier` (Python API)
   - :ref:`file_formats.input.lammps_dump_local`
   - :ref:`file_formats.input.reaxff`

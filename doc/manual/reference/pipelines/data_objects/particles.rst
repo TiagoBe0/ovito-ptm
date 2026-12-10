@@ -3,7 +3,7 @@
 Particles
 ---------
 
-In OVITO, a system of *N* particles is represented as a collection of :ref:`particle properties <usage.particle_properties>`,
+In Kink, a system of *N* particles is represented as a collection of :ref:`particle properties <usage.particle_properties>`,
 each stored as a uniform data array of length *N*:
 
 .. image:: /images/scene_objects/particles_data_model.png
@@ -11,9 +11,9 @@ each stored as a uniform data array of length *N*:
 
 The ``Position`` property array is always present and contains the Cartesian coordinates of the particles.
 All other properties are optional and depend on the loaded simulation file and any :ref:`modifiers <usage.modification_pipeline>`
-applied within OVITO. Modifiers can dynamically add new properties, for example, to store computed results.
+applied within Kink. Modifiers can dynamically add new properties, for example, to store computed results.
 
-You can view all currently available particle properties in the dataset using OVITO's :ref:`data inspector <data_inspector>` panel,
+You can view all currently available particle properties in the dataset using Kink's :ref:`data inspector <data_inspector>` panel,
 which is located below the viewport(s).
 
 .. _usage.particle_properties.special:
@@ -21,7 +21,7 @@ which is located below the viewport(s).
 Special particle properties
 """""""""""""""""""""""""""
 
-Some particle properties have a unique role in OVITO, influencing the visual appearance of particles or other aspects of the dataset.
+Some particle properties have a unique role in Kink, influencing the visual appearance of particles or other aspects of the dataset.
 The table below describes these special properties:
 
 =============================== ========================== =======================================================================================
@@ -61,7 +61,7 @@ The typed properties imported from a simulation file can be accessed and edited 
 as shown in the screenshot on the right. You can edit the types defined by the ``Particle Type`` property, which
 :ref:`affects particle rendering <visual_elements.particles>` (e.g. radius and color of each type).
 
-If a particle type's name corresponds to a standard chemical element, OVITO automatically assigns default values for
+If a particle type's name corresponds to a standard chemical element, Kink automatically assigns default values for
 display color, display radius, van der Waals radius, and mass -- based on an internal database of presets. You can change these defaults
 using the presets menu (see screenshot) or the :ref:`application settings dialog <application_settings.particles>`.
 
@@ -70,6 +70,6 @@ which is useful when loading files that contain only numeric type identifiers, s
 
 .. seealso::
 
-  * :py:class:`ovito.data.Particles` (Python API)
-  * :py:class:`ovito.data.Property` (Python API)
-  * :py:attr:`ovito.data.Property.types` (Python API)
+  * :py:class:`kink.data.Particles` (Python API)
+  * :py:class:`kink.data.Property` (Python API)
+  * :py:attr:`kink.data.Property.types` (Python API)

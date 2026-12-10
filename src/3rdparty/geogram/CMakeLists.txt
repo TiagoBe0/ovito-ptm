@@ -35,12 +35,12 @@ ENDIF()
 TARGET_COMPILE_DEFINITIONS(geogram PUBLIC "GARGANTUA=1")
 
 IF(NOT WIN32 AND NOT APPLE AND NOT EMSCRIPTEN)
-    # Disable atomics, because OVITO doesn't make use of Geogram's multi-threading support.
+    # Disable atomics, because Kink doesn't make use of Geogram's multi-threading support.
     TARGET_COMPILE_DEFINITIONS(geogram PUBLIC "GEO_USE_DUMMY_ATOMICS=1")
 ENDIF()
 
 # Add standard compile and link options to the CMake target.
-OVITO_ADD_STANDARD_COMPILE_OPTIONS(geogram)
+KINK_ADD_STANDARD_COMPILE_OPTIONS(geogram)
 
 # Locate the Boost library.
 FIND_PACKAGE(Boost REQUIRED)
@@ -85,13 +85,13 @@ IF(EMSCRIPTEN)
 ENDIF()
 
 # Give our library file a new name to not confuse it with any system versions of the library.
-SET_TARGET_PROPERTIES(geogram PROPERTIES OUTPUT_NAME "ovito_geogram")
+SET_TARGET_PROPERTIES(geogram PROPERTIES OUTPUT_NAME "kink_geogram")
 
 # Make header files of this library available to dependent targets.
 TARGET_INCLUDE_DIRECTORIES(geogram INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/..")
 
 # Export this target.
-INSTALL(TARGETS geogram EXPORT OVITO
-    RUNTIME DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-    LIBRARY DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-    ARCHIVE DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
+INSTALL(TARGETS geogram EXPORT Kink
+    RUNTIME DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+    LIBRARY DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+    ARCHIVE DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")

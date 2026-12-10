@@ -9,7 +9,7 @@ Text label layer
 
 Add this :ref:`viewport layer <viewport_layers>` to a viewport to display text or other information
 on top of the three-dimensional scene. The label's text may contain placeholders, which get replaced with the current values
-of :ref:`global attributes <usage.global_attributes>` dynamically computed in OVITO's data pipeline.
+of :ref:`global attributes <usage.global_attributes>` dynamically computed in Kink's data pipeline.
 This makes it possible to include dynamic data such as the current simulation time, the number of atoms,
 or numeric results in rendered images or movies.
 
@@ -19,7 +19,7 @@ HTML text formatting
 """"""""""""""""""""
 
 You can include HTML markup elements and Cascading Style Sheet (CSS) attributes in the text to format individual words or characters.
-OVITO supports a subset of the HTML standard, which is `documented here <https://doc.qt.io/qt-6/richtext-html-subset.html>`__.
+Kink supports a subset of the HTML standard, which is `documented here <https://doc.qt.io/qt-6/richtext-html-subset.html>`__.
 The following table gives a few examples of HTML markup elements and the rendered output they produce:
 
 .. |underlined| raw:: html
@@ -90,4 +90,4 @@ as a new attribute named ``bcc_fraction``, making it available for inclusion in 
 
 .. seealso::
 
-  :py:class:`ovito.vis.TextLabelOverlay` (Python API)
+  :py:class:`kink.vis.TextLabelOverlay` (Python API)

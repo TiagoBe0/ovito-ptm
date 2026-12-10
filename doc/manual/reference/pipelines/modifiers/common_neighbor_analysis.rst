@@ -24,7 +24,7 @@ Conventional CNA (with fixed cutoff)
   and hexagonal close-packed (HCP) structures the cutoff radius must lie midway between
   the first and the second shell of neighbors.
   For body-centered cubic (BCC) structures the cutoff radius should be positioned
-  between the second and the third neighbor shell. OVITO provides a list of
+  between the second and the third neighbor shell. Kink provides a list of
   optimal cutoff distances for FCC and BCC crystal structures formed by common pure
   elements. These optimal radii can be found in the :guilabel:`Presets`
   drop-down list.
@@ -72,7 +72,7 @@ can be customized by double-clicking the corresponding entry in the table or, pe
 
 Furthermore, the modifier emits :ref:`global attributes <usage.global_attributes>` to the data pipeline reporting the total number of particles matching
 each of the supported structural types. These attributes are named ``CommonNeighborAnalysis.counts.XXX``, where "XXX"
-stands for the name of each structure supported by the modifier. These analysis statistics may be exported using OVITO's :ref:`data export function <usage.export>`
+stands for the name of each structure supported by the modifier. These analysis statistics may be exported using Kink's :ref:`data export function <usage.export>`
 or displayed as live information in the viewports using a :ref:`text label <viewport_layers.text_label>` layer.
 
 Usage notes
@@ -90,7 +90,7 @@ not directly supported by the common neighbor analysis algorithm but having a su
 Alternatives
 """"""""""""
 
-OVITO provides implementations of other structure identification methods, for instance the
+Kink provides implementations of other structure identification methods, for instance the
 :ref:`particles.modifiers.bond_angle_analysis` modifier,
 the :ref:`particles.modifiers.identify_diamond_structure` modifier or
 the :ref:`particles.modifiers.polyhedral_template_matching` modifier.
@@ -99,4 +99,4 @@ detect defects in crystal lattices.
 
 .. seealso::
   
-  :py:class:`ovito.modifiers.CommonNeighborAnalysisModifier` (Python API)
+  :py:class:`kink.modifiers.CommonNeighborAnalysisModifier` (Python API)

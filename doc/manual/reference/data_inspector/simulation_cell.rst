@@ -45,12 +45,12 @@ The page is divided into four sections:
 .. hint::
 
   The information shown in the data inspector is read-only and reflects the state of the simulation cell at the end of the current :ref:`data pipeline <usage.modification_pipeline>`.
-  To modify the simulation cell geometry in OVITO, use the :ref:`particles.modifiers.affine_transformation` modifier in the data pipeline.
+  To modify the simulation cell geometry in Kink, use the :ref:`particles.modifiers.affine_transformation` modifier in the data pipeline.
 
 .. note::
 
   If the imported simulation file does not contain any cell information, this tab is not shown in the data inspector.
-  You can turn on the option :guilabel:`Generate bounding box if needed` in the settings of the :ref:`file reader <file_formats.input.xyz.simulation_cell>` to let OVITO
+  You can turn on the option :guilabel:`Generate bounding box if needed` in the settings of the :ref:`file reader <file_formats.input.xyz.simulation_cell>` to let Kink
   generate an ad-hoc simulation cell that tightly encloses all imported particles in an axis-aligned bounding box.
 
 .. seealso:: :ref:`scene_objects.simulation_cell`

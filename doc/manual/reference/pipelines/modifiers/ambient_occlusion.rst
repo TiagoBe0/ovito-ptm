@@ -12,7 +12,7 @@ degree of occlusion by other particles. Ambient occlusion shading can provide
 an improved visual perception of complex three-dimensional structures. The example pictures below
 show the useful effect of the particle shading. The algorithm approximately calculates the amount of light
 that is received by each particle from an omni-directional light source enclosing the entire structure (similar to an overcast sky).
-OVITO uses the graphics card to quickly perform this illumination calculation.
+Kink uses the graphics card to quickly perform this illumination calculation.
 
 .. figure:: /images/modifiers/ambient_occlusion_input.png
   :figwidth: 35%
@@ -58,7 +58,7 @@ Render buffer resolution
 Implementation details
 """"""""""""""""""""""
 
-OVITO implements the following simple `ambient occlusion <http://en.wikipedia.org/wiki/Ambient_occlusion>`__ algorithm to
+Kink implements the following simple `ambient occlusion <http://en.wikipedia.org/wiki/Ambient_occlusion>`__ algorithm to
 determine an illumination factor for each particle, which is used to modulate the particle color. The illumination of a sky sphere
 enclosing the input structure is approximated by a large number of parallel light sources directed
 at the structure. The amount of light received by a particle from one such light surface is determined
@@ -69,4 +69,4 @@ light contributions from all light sources are added up to compute the per-parti
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.AmbientOcclusionModifier` (Python API)
+  :py:class:`kink.modifiers.AmbientOcclusionModifier` (Python API)

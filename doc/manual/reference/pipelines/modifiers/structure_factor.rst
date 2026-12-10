@@ -1,6 +1,6 @@
 .. _particles.modifiers.structure_factor:
 
-Structure factor |ovito-pro|
+Structure factor |kink-pro|
 ----------------------------
 
 .. image:: /images/modifiers/structure_factor_command_panel.png
@@ -36,7 +36,7 @@ The following figure shows a comparison between the two supported calculation me
   :width: 70%
   :align: center
 
-The following figure shows total :math:`S(k)` and partial :math:`S_{\alpha\beta}(k)` structure factors calculated using this OVITO function (direct method),
+The following figure shows total :math:`S(k)` and partial :math:`S_{\alpha\beta}(k)` structure factors calculated using this Kink function (direct method),
 the `freud  <https://freud.readthedocs.io/en/latest/>`__ Python package (direct method), and an implementation from :ref:`[LE2024] <particles.modifiers.structure_factor.references>` (Debye method).
 The analyzed input structure was taken from the same paper:
 
@@ -66,7 +66,7 @@ Compute partial structure factors
 
 Use atomic form factors
   Use the atomic form factors :math:`f(k)` tabulated `here <https://lampz.tugraz.at/~hadley/ss1/crystaldiffraction/atomicformfactors/formfactors.php>`__ to calculate the X-ray structure factors :math:`S^X(k)`.
-  For this to work, the particle types in OVITO must have names matching the atomic species in the table.
+  For this to work, the particle types in Kink must have names matching the atomic species in the table.
 
 Use only selected particles
   Constrain the calculation to atoms included in the current selection set. Unselected atoms will be treated as if they were not present in the system.
@@ -109,7 +109,7 @@ where
 
 is applied to reduce finite-cutoff ringing artifacts. Here, :math:`\rho` is the particle density,
 :math:`L` the maximum simulation cell vector length, and :math:`g(r)` the radial distribution function (RDF) internally calculated
-using the :ref:`particles.modifiers.coordination_analysis` function of OVITO.
+using the :ref:`particles.modifiers.coordination_analysis` function of Kink.
 
 Partial structure factors are calculated from partial radial distribution functions.
 
@@ -171,10 +171,10 @@ Detailed description of the calculation and normalization of :math:`S(k)` and :m
 
 - Liu, H., & Paddison, S. J. (2016). Direct calculation of the X-ray structure factor of ionic liquids. In Physical Chemistry Chemical Physics (Vol. 18, Issue 16, pp. 11000-11007). Royal Society of Chemistry (RSC). https://doi.org/10.1039/c5cp06199g
 
-We acknowledge the helpful contributions of `Linus C. Erhard <https://scholar.google.com/citations?user=1P2FElEAAAAJ&hl>`__ to the development and verification of this OVITO function. See also:
+We acknowledge the helpful contributions of `Linus C. Erhard <https://scholar.google.com/citations?user=1P2FElEAAAAJ&hl>`__ to the development and verification of this Kink function. See also:
 
 - [LE2024] Erhard, L. C., Rohrer, J., Albe, K. & Deringer, V. L. Modelling atomic and nanoscale structure in the silicon-oxygen system through active machine learning. Nat Commun 15, (2024) https://doi.org/10.1038/s41467-024-45840-9
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.StructureFactorModifier` (Python API)
+  :py:class:`kink.modifiers.StructureFactorModifier` (Python API)

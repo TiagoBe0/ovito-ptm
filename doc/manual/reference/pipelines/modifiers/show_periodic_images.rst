@@ -42,4 +42,4 @@ Assign unique IDs
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ReplicateModifier` (Python API)
+  :py:class:`kink.modifiers.ReplicateModifier` (Python API)

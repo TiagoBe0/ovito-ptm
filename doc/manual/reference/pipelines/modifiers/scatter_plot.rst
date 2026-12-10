@@ -29,4 +29,4 @@ Y-axis property
 
 **Acknowledgment**
 
-The code for this modifier was contributed to OVITO by `Lars Pastewka <https://scholar.google.de/citations?user=9oWKrs4AAAAJ>`__.
+The code for this modifier was contributed to Kink by `Lars Pastewka <https://scholar.google.de/citations?user=9oWKrs4AAAAJ>`__.

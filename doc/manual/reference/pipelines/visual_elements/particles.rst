@@ -100,10 +100,10 @@ Rendering quality
     Particles are rendered as true spheres using an OpenGL fragment shader, which computes the ray-sphere intersection for every rendered pixel.
 
   Automatic
-    OVITO automatically switches between the three quality levels above depending on the number of particles to render in the interactive viewports. For
+    Kink automatically switches between the three quality levels above depending on the number of particles to render in the interactive viewports. For
     less than 4,000 particles, the high-quality method is used. For more than 400,000 particles, the lowest quality mode is used. Irrespective of the
     particle number, high-quality mode is always used to produce a final output image.
 
 .. seealso::
   
-  :py:class:`ovito.vis.ParticlesVis` (Python API)
+  :py:class:`kink.vis.ParticlesVis` (Python API)

@@ -52,7 +52,7 @@ ADD_LIBRARY(PolyhedralTemplateMatching
 SET_TARGET_PROPERTIES(PolyhedralTemplateMatching PROPERTIES CXX_VISIBILITY_PRESET "default")
 
 # Give our library file a new name to not confuse it with any system versions of the library.
-SET_TARGET_PROPERTIES(PolyhedralTemplateMatching PROPERTIES OUTPUT_NAME "ovito_ptm")
+SET_TARGET_PROPERTIES(PolyhedralTemplateMatching PROPERTIES OUTPUT_NAME "kink_ptm")
 
 # PTM library does not support unity build. Need to turn it off.
 SET_TARGET_PROPERTIES(PolyhedralTemplateMatching PROPERTIES UNITY_BUILD OFF)
@@ -70,15 +70,15 @@ IF(EMSCRIPTEN)
 ENDIF()
 
 # Add standard compile and link options to the CMake target.
-OVITO_ADD_STANDARD_COMPILE_OPTIONS(PolyhedralTemplateMatching)
+KINK_ADD_STANDARD_COMPILE_OPTIONS(PolyhedralTemplateMatching)
 
-IF(NOT BUILD_SHARED_LIBS AND OVITO_BUILD_PYPI)
+IF(NOT BUILD_SHARED_LIBS AND KINK_BUILD_PYPI)
     # Since we will link this library into the dynamically loaded Python extension module, we need to use the fPIC flag.
     SET_PROPERTY(TARGET PolyhedralTemplateMatching PROPERTY POSITION_INDEPENDENT_CODE ON)
 ENDIF()
 
 # Export this target.
-INSTALL(TARGETS PolyhedralTemplateMatching EXPORT OVITO
-    RUNTIME DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-    LIBRARY DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-    ARCHIVE DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
+INSTALL(TARGETS PolyhedralTemplateMatching EXPORT Kink
+    RUNTIME DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+    LIBRARY DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+    ARCHIVE DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")

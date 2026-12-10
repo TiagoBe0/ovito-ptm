@@ -1,6 +1,6 @@
 .. _modifiers.identify_fcc_planar_faults:
 
-Identify fcc planar faults |ovito-pro|
+Identify fcc planar faults |kink-pro|
 --------------------------------------
 
 .. image:: /images/modifiers/identify_fcc_planar_defects_panel.jpg
@@ -68,4 +68,4 @@ The estimated areas in this table are given in units of length squared of the or
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.IdentifyFCCPlanarFaultsModifier` (Python API)
+  :py:class:`kink.modifiers.IdentifyFCCPlanarFaultsModifier` (Python API)

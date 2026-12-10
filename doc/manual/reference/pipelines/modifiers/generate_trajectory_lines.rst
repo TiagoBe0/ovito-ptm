@@ -79,4 +79,4 @@ dynamically changing simulation box.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.GenerateTrajectoryLinesModifier` (Python API)
+  :py:class:`kink.modifiers.GenerateTrajectoryLinesModifier` (Python API)

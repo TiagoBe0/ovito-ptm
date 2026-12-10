@@ -3,13 +3,13 @@
 Build instructions for libssh
 -----------------------------
 
-The OVITO package includes a binary version of the libssh library licensed under the GNU Lesser General Public License (LGPLv2.1).
+The Kink package includes a binary version of the libssh library licensed under the GNU Lesser General Public License (LGPLv2.1).
 In accordance with the requirements of this license, this page provides instructions on how to rebuild a compatible version of the library from source code.
 
 Windows
 """""""
 
-OVITO for Windows includes binaries that have been built from the unmodified sources of libssh 0.11.3.
+Kink for Windows includes binaries that have been built from the unmodified sources of libssh 0.11.3.
 The following commands have been used to generate them::
 
   # Compiler: Microsoft Visual C++ 2022 (command line tools)
@@ -35,7 +35,7 @@ The following commands have been used to generate them::
 Linux
 """""
 
-OVITO for Linux includes a shared library that has been built from the unmodified sources of libssh 0.11.3.
+Kink for Linux includes a shared library that has been built from the unmodified sources of libssh 0.11.3.
 The following commands were used to build it::
 
   cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DWITH_SERVER=OFF -DWITH_PKCS11_URI=ON -DWITH_PKCS11_PROVIDER=ON .
@@ -45,7 +45,7 @@ The following commands were used to build it::
 macOS
 """""
 
-OVITO for macOS includes a shared library that has been built from the unmodified sources of libssh 0.11.3.
+Kink for macOS includes a shared library that has been built from the unmodified sources of libssh 0.11.3.
 The following commands were used to build it::
 
   cmake -G Ninja \

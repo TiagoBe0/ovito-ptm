@@ -60,7 +60,7 @@
 }
 
 /* Define the look of the "pro" tag, which is used to mark exclusive program features in the manual. */
-.ovito-pro-tag {
+.kink-pro-tag {
 	background-color: rgb(230,200,170);
 	color: rgb(64, 64, 64) !important;
     line-height: 1;
@@ -77,17 +77,17 @@
 	/*margin-left: 0.2rem;*/
 }
 /* Do no show the "pro" tag in the TOC menu.  */
-.wy-menu-vertical .ovito-pro-tag {
+.wy-menu-vertical .kink-pro-tag {
     display: none !important;
 }
 /* Remove extra line spacing when pro tag appears in content lists. */
-.rst-content .section ol li > a.ovito-pro-tag, .rst-content .section ul li > a.ovito-pro-tag, div.toctree-wrapper ul > li > a.ovito-pro-tag {
+.rst-content .section ol li > a.kink-pro-tag, .rst-content .section ul li > a.kink-pro-tag, div.toctree-wrapper ul > li > a.kink-pro-tag {
     margin-top: 0px;
     margin-bottom: 0px;
 }
 
 /* Define the look of the "py" tag, which is used to mark program features in the manual that are part of the Python module. */
-.ovito-py-tag {
+.kink-py-tag {
 	background-color: rgb(233, 155, 155);
 	color: rgb(64, 64, 64) !important;
     line-height: 1;

@@ -18,7 +18,7 @@ is computed as :math:`\mathbf{x}' =  \mathbf{M} \cdot \mathbf{x} + \mathbf{t}`.
 This notation uses column vectors.
 
 The button :guilabel:`Enter rotation` opens a dialog box which lets you specify a 3D rotation
-axis, a rotation angle and a center of rotation. Based on these inputs, OVITO computes the corresponding
+axis, a rotation angle and a center of rotation. Based on these inputs, Kink computes the corresponding
 affine transformation for you.
 
 Translation in reduced coordinates
@@ -68,4 +68,4 @@ The option :guilabel:`Transform only selected particles/vertices` restricts the 
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.AffineTransformationModifier` (Python API)
+  :py:class:`kink.modifiers.AffineTransformationModifier` (Python API)

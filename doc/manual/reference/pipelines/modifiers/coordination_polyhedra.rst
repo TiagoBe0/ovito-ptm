@@ -19,7 +19,7 @@ upstream data pipeline.
   :align: right
 
 The modifier takes into account the :ref:`bonds <scene_objects.bonds>` a selected particle has to its neighbors to build 
-its coordination polyhedron. Thus, in case your system doesn't contain bonds yet, it is necessary to have OVITO generate 
+its coordination polyhedron. Thus, in case your system doesn't contain bonds yet, it is necessary to have Kink generate 
 the bonds first by inserting the :ref:`particles.modifiers.create_bonds` modifier.
 
 The coordination polyhedra created by the modifier form a :ref:`surface meshes <scene_objects.surface_mesh>` and
@@ -35,4 +35,4 @@ of the :ref:`surface mesh <visual_elements.surface_mesh>` visual element.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.CoordinationPolyhedraModifier` (Python API)
+  :py:class:`kink.modifiers.CoordinationPolyhedraModifier` (Python API)

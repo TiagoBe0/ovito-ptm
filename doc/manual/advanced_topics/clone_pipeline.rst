@@ -1,16 +1,16 @@
 .. _clone_pipeline:
 
-Branched and cloned pipelines |ovito-pro|
+Branched and cloned pipelines |kink-pro|
 -----------------------------------------
 
 .. image:: /images/clone_pipeline/clone_pipeline_menu_item.png
   :width: 35%
   :align: right
 
-The :guilabel:`Clone current pipeline` function in OVITO Pro duplicates the selected :ref:`data pipeline <usage.modification_pipeline>`,
+The :guilabel:`Clone current pipeline` function in Kink Pro duplicates the selected :ref:`data pipeline <usage.modification_pipeline>`,
 enabling side-by-side visualization of multiple datasets or different views of the same dataset.
 
-You can access this function from the :ref:`pipeline selector <usage.import.multiple_datasets>` in OVITO's main toolbar.
+You can access this function from the :ref:`pipeline selector <usage.import.multiple_datasets>` in Kink's main toolbar.
 The `Clone Pipeline` dialog allows you to configure the cloning operation before executing it.
 
 Once cloned, both pipelines appear in the visualization scene, and the viewports display two objects.
@@ -27,9 +27,9 @@ How pipeline cloning works
   :width: 50%
   :align: right
 
-A :ref:`data pipeline <usage.modification_pipeline>` in OVITO consists of a :ref:`data source <data_sources>` (typically a simulation output file)
+A :ref:`data pipeline <usage.modification_pipeline>` in Kink consists of a :ref:`data source <data_sources>` (typically a simulation output file)
 and a sequence of :ref:`modifiers <particles.modifiers>`. The data source provides some *input data* (e.g., a particle-based model or other :ref:`data objects <scene_objects>`),
-which the modifiers process sequentially. The final output is displayed in OVITO's 3D viewports.
+which the modifiers process sequentially. The final output is displayed in Kink's 3D viewports.
 
 When cloning a pipeline, you can choose whether to copy or share the data source and the modifiers.
 
@@ -64,10 +64,10 @@ Additional options
 Each pipeline's output can be positioned independently in 3D space. The `Clone Pipeline` dialog provides displacement
 options along the x, y, or z-axis to prevent overlap of the original pipeline's output with the cloned pipeline's output.
 
-Pipelines can be repositioned anytime using the :guilabel:`Move` and :guilabel:`Rotate` tools in the main toolbar of OVITO
+Pipelines can be repositioned anytime using the :guilabel:`Move` and :guilabel:`Rotate` tools in the main toolbar of Kink
 (see :ref:`usage.import.positioning_objects` for details).
 
-By default, OVITO names each pipeline after its input file. The `Clone Pipeline` dialog allows to assign custom names
+By default, Kink names each pipeline after its input file. The `Clone Pipeline` dialog allows to assign custom names
 for better differentiation between original and cloned pipelines. Scene pipelines are listed in the :ref:`pipeline selector <usage.import.multiple_datasets>`,
 which also allows to rename pipelines later on.
 
@@ -75,7 +75,7 @@ After cloning a pipeline
 """"""""""""""""""""""""
 
 Modifiers and data sources may be shared between pipelines, which can be difficult to keep track of.
-Let's look at how OVITO's user interface helps you recognize and manage shared and independent
+Let's look at how Kink's user interface helps you recognize and manage shared and independent
 pipeline elements.
 
 Consider this example with four modifiers cloned as follows:

@@ -3,7 +3,7 @@
 Miscellaneous
 =============
 
-This section introduces various useful features and functions of OVITO in no particular order.
+This section introduces various useful features and functions of Kink in no particular order.
 
 .. _usage.saving_loading_scene:
 
@@ -11,7 +11,7 @@ Saving the session state
 ------------------------
 
 You can save your current session, including the data pipeline, viewport settings, render settings, and other configurations,
-to a :file:`.ovito` *state file* using :menuselection:`File --> Save Session State`.
+to a :file:`.kink` *state file* using :menuselection:`File --> Save Session State`.
 
 This allows you to:
 
@@ -34,11 +34,11 @@ You can modify values using the following methods:
 
   - Click the up or down arrow to increment or decrement the value stepwise.
   - Click and hold the mouse button, then drag up or down to continuously adjust the value.
-  - If the cursor reaches the screen edge while dragging, OVITO wraps it around to enable infinite scrolling.
+  - If the cursor reaches the screen edge while dragging, Kink wraps it around to enable infinite scrolling.
 
 .. attention::
 
-  On macOS, OVITO requires *Accessibility* permissions to reposition the cursor programmatically during infinite scrolling. The system will prompt you
+  On macOS, Kink requires *Accessibility* permissions to reposition the cursor programmatically during infinite scrolling. The system will prompt you
   for permission when needed. You can manage this setting at any time in :menuselection:`Apple menu --> System Settings --> Privacy & Security --> Accessibility`.
 
 .. _usage.data_inspector:
@@ -57,7 +57,7 @@ This panel provides:
 
   - Multiple tabs displaying the different data elements in the current dataset (e.g., the list of particles and their properties).
   - A :ref:`measurement tool for determining distances and angles <data_inspector.particles>` between particles.
-  - :ref:`2D data plots <data_inspector.data_tables>` computed by OVITO.
+  - :ref:`2D data plots <data_inspector.data_tables>` computed by Kink.
 
 The data inspector displays the final *output* of the current data pipeline, i.e., the data as it appears after
 all modifiers have been applied.
@@ -74,7 +74,7 @@ Viewport layers allow you to overlay additional information and 2D graphical ele
   - Coordinate tripods
   - Data plots
 
-on top of the three-dimensional scene. OVITO offers several different layer types, which can be added to a viewport from the
+on top of the three-dimensional scene. Kink offers several different layer types, which can be added to a viewport from the
 :ref:`Viewport Layers <viewport_layers>` tab of the command panel.
 
 .. _usage.modifier_templates:
@@ -90,16 +90,16 @@ This feature helps streamline workflows and reduces repetitive setup steps. See 
 
 .. _usage.scripting:
 
-Python scripting |ovito-pro|
+Python scripting |kink-pro|
 ----------------------------
 
-:ref:`OVITO Pro <credits.ovito_pro>` includes a Python scripting interface for automating analysis and visualization tasks.
+:ref:`Kink Pro <credits.kink_pro>` includes a Python scripting interface for automating analysis and visualization tasks.
 This is especially useful for batch-processing multiple input files or for developing custom modifiers, viewport layers,
 or file importers and exporters.
 
-For details, see the :ref:`OVITO Python manual <scripting_manual>`, accessible from the help menu.
+For details, see the :ref:`Kink Python manual <scripting_manual>`, accessible from the help menu.
 
-The integrated Python interpreter in OVITO Pro allows you to automate workflows, develop custom analysis functions,
+The integrated Python interpreter in Kink Pro allows you to automate workflows, develop custom analysis functions,
 and tailor the software to your needs. You can use the Python language to write extensions for various key areas:
 
 * :ref:`Custom modifiers <particles.modifiers.python_script>` - Perform user-defined calculations and data transformations within the modification pipeline.
@@ -107,9 +107,9 @@ and tailor the software to your needs. You can use the Python language to write 
 * :ref:`Custom file readers <writing_custom_file_readers>` - Import simulation data from unsupported file formats.
 * :ref:`Custom file writers <writing_custom_file_writers>` - Export computed results to new file formats.
 * :ref:`Custom viewport layers <viewport_layers.python_script>` - Overlay additional graphics or annotations in renderings.
-* :ref:`Custom utility applets <writing_custom_utilities>` - Add new tools and automation features to the OVITO GUI.
+* :ref:`Custom utility applets <writing_custom_utilities>` - Add new tools and automation features to the Kink GUI.
 
-Python scripting in OVITO Pro provides powerful customization options, making it easy to extend the software's functionality
+Python scripting in Kink Pro provides powerful customization options, making it easy to extend the software's functionality
 to fit your specific analysis and visualization needs.
 
 .. seealso::

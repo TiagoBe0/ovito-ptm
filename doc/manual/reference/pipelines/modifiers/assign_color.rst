@@ -27,7 +27,7 @@ The field :guilabel:`Operate on` selects the type of elements that get assigned 
   Mesh vertices    Selected vertices of a :ref:`surface mesh <scene_objects.surface_mesh>` will be colored by setting their ``Color`` property.
   ================ =================================================================================
 
-Note that OVITO uses a red color to highlight selected particles in the interactive viewports.
+Note that Kink uses a red color to highlight selected particles in the interactive viewports.
 Since this accentuation color would mask the actual particle color assigned by this modifier, the modifier clears the current selection
 by default (by completely removing the ``Selection`` property). If you would like to preserve the particle selection
 so that it remains available to subsequent modifiers in the data pipeline, you can request the modifier to not
@@ -35,4 +35,4 @@ delete the ``Selection`` property by activating the option :guilabel:`Keep selec
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.AssignColorModifier` (Python API)
+  :py:class:`kink.modifiers.AssignColorModifier` (Python API)

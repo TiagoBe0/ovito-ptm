@@ -15,4 +15,4 @@ The modifier will delete those data elements from the selected classes whose ``S
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.DeleteSelectedModifier` (Python API)
+  :py:class:`kink.modifiers.DeleteSelectedModifier` (Python API)

@@ -10,4 +10,4 @@ of the ``Selection`` property.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ClearSelectionModifier` (Python API)
+  :py:class:`kink.modifiers.ClearSelectionModifier` (Python API)

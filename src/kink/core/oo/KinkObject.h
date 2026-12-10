@@ -1,0 +1,409 @@
+////////////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright 2025 OVITO GmbH, Germany
+//
+//  This file is part of OVITO (Open Visualization Tool).
+//
+//  OVITO is free software; you can redistribute it and/or modify it either under the
+//  terms of the GNU General Public License version 3 as published by the Free Software
+//  Foundation (the "GPL") or, at your option, under the terms of the MIT License.
+//  If you do not alter this notice, a recipient may use your version of this
+//  file under either the GPL or the MIT License.
+//
+//  You should have received a copy of the GPL along with this program in a
+//  file LICENSE.GPL.txt.  You should have received a copy of the MIT License along
+//  with this program in a file LICENSE.MIT.txt
+//
+//  This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND,
+//  either express or implied. See the GPL or the MIT License for the specific language
+//  governing rights and limitations.
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+#pragma once
+
+
+#include <kink/core/Core.h>
+#include <kink/core/oo/OORef.h>
+#include <kink/core/oo/KinkClass.h>
+
+namespace Kink {
+
+#ifdef KINK_DEBUG
+    /// Checks whether a pointer to an KinkObject is valid.
+    #define KINK_CHECK_OBJECT_POINTER(object) { KINK_CHECK_POINTER(static_cast<const KinkObject*>(object)); KINK_ASSERT_MSG(static_cast<const KinkObject*>(object)->__isObjectAlive(), "KINK_CHECK_OBJECT_POINTER", "KinkObject pointer is invalid. Object has been deleted."); }
+#else
+    /// Do nothing for release builds.
+    #define KINK_CHECK_OBJECT_POINTER(object)
+#endif
+
+/**
+ * \brief Universal base class for most objects in Kink.
+ */
+class KINK_CORE_EXPORT KinkObject : public std::enable_shared_from_this<KinkObject>
+{
+    Q_GADGET
+    Q_DISABLE_COPY_MOVE(KinkObject)
+
+private:
+
+    /// The meta-class descriptor for the KinkObject C++ class.
+    static const KinkClass __OOClass_instance;
+    inline static KinkClass::MetadataItem* __OOClass_metadata_head = nullptr;
+
+public:
+
+    /// Flags which may be associated with an KinkObject.
+    enum ObjectFlag
+    {
+        NoFlags = 0,                  //< No flags set.
+        BeingConstructed = (1 << 0),  //< Indicates that this object's constructor is executing.
+        BeingInitialized = (1 << 1),  //< Indicates that this object is being initialized (initializeObject() hasn't finished yet).
+        BeingDeleted = (1 << 2),      //< Indicates that this object is in the process of being deleted.
+        BeingLoaded = (1 << 3),       //< Indicates that this object is in the process of being restored from an ObjectLoadStream.
+        BeingCopied = (1 << 4),       //< Indicates that this object is in the process of being constructed by copying another object.
+    };
+    Q_DECLARE_FLAGS(ObjectFlags, ObjectFlag);
+
+    using kink_class = KinkObject;
+    using OOMetaClass = KinkClass;
+
+    /// Returns the class' meta-class descriptor.
+    static const KinkClass& OOClass() { return __OOClass_instance; }
+
+    /// Mimic Qt's string localization function tr() for string literals.
+    static inline QString tr(const char* sourceText) { return QString::fromUtf8(sourceText); }
+
+    /// Default constructor.
+    KinkObject() = default;
+
+#ifdef KINK_DEBUG
+    /// Note: No need to make the base class destructor virtual, because we use std::shared_ptr to manage an object's lifetime.
+    /// std::shared_ptr will call the right destructor of a derived class automatically.
+    ~KinkObject();
+#endif
+
+    /// Indicates whether this object is currently being constructed, i.e., the constructor is still executing.
+    inline bool isBeingConstructed() const { return _flags.testFlag(BeingConstructed); }
+
+    /// Indicates whether this object is currently being constructed and initialized,
+    /// which means the object is not yet in a fully initialized state (initializeObject() has not finished yet).
+    inline bool isBeingInitialized() const { return _flags.testFlag(BeingInitialized); }
+
+    /// Indicates whether this object is currently being loaded from an ObjectLoadStream,
+    /// which means it is not yet in a fully initialized state.
+    inline bool isBeingLoaded() const { return _flags.testFlag(BeingLoaded); }
+
+    /// Returns true if this object is about to be deleted, i.e., if the reference count has reached zero
+    /// and aboutToBeDeleted() is being invoked.
+    inline bool isBeingDeleted() const { return _flags.testFlag(BeingDeleted); }
+
+    /// Indicates whether this object is currently being constructed by copying parameter values from another object.
+    inline bool isBeingCopied() const { return _flags.testFlag(BeingCopied); }
+
+    /// Indicates whether this object is currently being initialized or destroyed.
+    inline bool isBeingInitializedOrDeleted() const { return _flags.testAnyFlags(ObjectFlags(BeingInitialized | BeingDeleted)); }
+
+#ifdef KINK_DEBUG
+    /// \brief Returns whether this object has not been deleted yet.
+    ///
+    /// This hidden function is used by the KINK_CHECK_OBJECT_POINTER macro in debug builds.
+    bool __isObjectAlive() const { return _magicAliveCode == 0x87ABCDEF; }
+#endif
+
+    /// Returns the class descriptor for this object.
+    /// This default implementation is overridden by subclasses to return their type descriptor instead.
+    virtual const KinkClass& getOOClass() const { return OOClass(); }
+
+    /// Returns the class descriptor for this object.
+    const KinkClass& getOOMetaClass() const { return OOClass(); }
+
+protected:
+
+    /// This method gets called by OORef<T>::create() right after the object has been constructed by std::make_shared<>.
+    /// Subclasses can override this method to perform initialization work that may raise an exception or which needs to create
+    /// OORef references to the object itself (which isn't possible in the class constructor).
+    inline void initializeObject() {
+        KINK_ASSERT(isBeingConstructed());
+        _flags.setFlag(BeingConstructed, false);
+    }
+
+    /// Clears the BeingInitialized flag of the object. This method gets called by OORef<T>::create() after the object has been fully initialized.
+    inline void completeObjectInitialization() {
+        KINK_ASSERT(!isBeingConstructed());
+        KINK_ASSERT(isBeingInitialized());
+        _flags.setFlag(BeingInitialized, false);
+    }
+
+    /// Sets the BeingCopied flag of the object indicating that the object's parameters are in the
+    /// process of being copied from another object. Set by RefTarget::clone() when cloning begins and cleared
+    /// by CloneHelper when cloning is complete.
+    void setIsBeingCopied(bool isBeingCopied) {
+        _flags.setFlag(BeingCopied, isBeingCopied);
+    }
+
+    /// \brief Saves the internal data of this object to an output stream.
+    /// \param stream The destination data stream.
+    /// \param excludeRecomputableData Controls whether the object should not store data that can be recomputed at runtime.
+    ///
+    /// Subclasses can override this method to write their data fields
+    /// to a file. The derived class must call the base implementation saveToStream() first
+    /// before it writes its own data to the stream.
+    ///
+    /// The default implementation of this method does nothing.
+    /// \sa loadFromStream()
+    virtual void saveToStream(ObjectSaveStream& stream, bool excludeRecomputableData) const {}
+
+    /// \brief Loads the data of this class from an input stream.
+    /// \param stream The source data stream.
+    /// \throw Exception when a parsing error has occurred.
+    ///
+    /// Subclasses can override this method to read their saved data
+    /// from the input stream. The derived class must call the base implementation of loadFromStream() first
+    /// before reading its own data from the stream.
+    ///
+    /// The default implementation of this method does nothing.
+    ///
+    /// \note The KinkObject is not in a fully initialized state when the loadFromStream() method is called.
+    ///       In particular the developer cannot assume that all other objects stored in the data stream and
+    ///       referenced by this object have already been restored at the time loadFromStream() is invoked.
+    ///       The loadFromStreamComplete() method will be called after all objects stored in a file have been completely
+    ///       loaded and and their data has been restored. If you have to perform some post-deserialization
+    ///       tasks that require other referenced objects to be in place and fully loaded, then this should
+    ///       be done by overriding loadFromStreamComplete().
+    ///
+    /// \sa saveToStream()
+    virtual void loadFromStream(ObjectLoadStream& stream) {}
+
+    /// \brief This method is called once for this object after it has been
+    ///        completely deserialized from a data stream.
+    ///
+    /// It is safe to access sub-objects from this method.
+    /// The default implementation of this method does nothing.
+    virtual void loadFromStreamComplete(ObjectLoadStream& stream) {}
+
+    /// This method is called after the reference counter of this object has reached zero
+    /// and before the object is being finally deleted. You should not call this method from user
+    /// code and typically it is not necessary to override this method.
+    virtual void aboutToBeDeleted() { KINK_CHECK_OBJECT_POINTER(this); }
+
+private:
+
+    /// Internal method that calls this object's aboutToBeDeleted() routine and the deletes the object.
+    /// It is automatically called when the object's reference counter reaches zero.
+    void deleteObjectInternal() noexcept;
+
+    /// Returns the name of the plugin class this object is an instance of.
+    /// This method is an implementation detail required by the Q_PROPERTY macro above.
+    const QString& className() const { return getOOClass().name(); }
+
+    /// Returns the identifier of the plugin module this object belongs to.
+    /// This method is an implementation detail required by the Q_PROPERTY macro above.
+    QString pluginId() const { return QString::fromLatin1(getOOClass().pluginId()); }
+
+    /// Bit-wise flags.
+    ObjectFlags _flags = ObjectFlags(BeingConstructed | BeingInitialized);
+
+#ifdef KINK_DEBUG
+    /// This field is initialized with a special value by the class constructor to indicate that
+    /// the object is still alive and has not been deleted. When the object is deleted, the
+    /// destructor sets the field to a different value to indicate that the object is no longer alive.
+    quint32 _magicAliveCode = 0x87ABCDEF;
+
+    friend class KinkClass;
+#endif
+
+    // Give OORef smart-pointer class access to the internal reference counter.
+    template<class T> friend class OORef;
+    template<typename T> friend struct OOAllocator;
+
+    // These classes need to access the protected serialization functions.
+    friend class ObjectSaveStream;
+    friend class ObjectLoadStream;
+};
+
+/// Prints an object to Qt debug stream.
+KINK_CORE_EXPORT QDebug operator<<(QDebug dbg, const KinkObject* o);
+
+/// \brief Dynamic cast operator for subclasses of KinkObject.
+///
+/// Returns a pointer to the input object, cast to type \c T if the object is of type \c T
+/// (or a subclass); otherwise returns \c nullptr.
+///
+/// \relates KinkObject
+template<class T, class U>
+inline T* dynamic_object_cast(U* obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    return dynamic_cast<T*>(obj);
+}
+
+/// \brief Dynamic cast operator for subclasses of KinkObject derived.
+///
+/// Returns a constant pointer to the input object, cast to type \c T if the object is of type \c T
+/// (or subclass); otherwise returns \c nullptr.
+///
+/// \relates KinkObject
+template<class T, class U>
+inline const T* dynamic_object_cast(const U* obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    return dynamic_cast<const T*>(obj);
+}
+
+/// \brief Static cast operator for KinkObject derived classes.
+///
+/// Returns a pointer to the object, cast to target type \c T.
+/// Performs a runtime check in debug builds to make sure the input object
+/// is really an instance of the target class.
+///
+/// \relates KinkObject
+template<class T, class U>
+inline T* static_object_cast(U* obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "static_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "static_object_cast can only be used with KinkObject-derived classes.");
+    KINK_ASSERT_MSG(!obj || obj->getOOClass().isDerivedFrom(T::OOClass()), "static_object_cast",
+        qPrintable(QStringLiteral("Runtime type check failed. The source object %1 is not an instance of the target class %2.").arg(obj->getOOClass().name()).arg(T::OOClass().name())));
+    return static_cast<T*>(obj);
+}
+
+/// \brief Static cast operator for KinkObject derived object.
+///
+/// Returns a const pointer to the object, cast to target type \c T.
+/// Performs a runtime check in debug builds to make sure the input object
+/// is really an instance of the target class.
+///
+/// \relates KinkObject
+template<class T, class U>
+inline const T* static_object_cast(const U* obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "static_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "static_object_cast can only be used with KinkObject-derived classes.");
+    KINK_ASSERT_MSG(!obj || obj->getOOClass().isDerivedFrom(T::OOClass()), "static_object_cast",
+        qPrintable(QStringLiteral("Runtime type check failed. The source object %1 is not an instance of the target class %2.").arg(obj->getOOClass().name()).arg(T::OOClass().name())));
+    return static_cast<const T*>(obj);
+}
+
+/// \brief Turns a pointer to a const object into a pointer to a non-const object.
+template<class T>
+T* const_pointer_cast(const T* p) noexcept {
+    return const_cast<T*>(p);
+}
+
+/// \brief Dynamic cast operator for fancy pointers to Kink objects.
+///
+/// Returns a fancy pointer to the input object, cast to type \c T if the object is of type \c T
+/// (or a subclass); otherwise returns \c nullptr.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<T> dynamic_object_cast(const Pointer<U>& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    return dynamic_pointer_cast<T, U>(obj);
+}
+
+/// \brief Dynamic cast operator for fancy pointers to Kink objects.
+///
+/// Returns a fancy pointer to the input object, cast to type \c T if the object is of type \c T
+/// (or a subclass); otherwise returns \c nullptr.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<const T> dynamic_object_cast(const Pointer<const U>& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    return dynamic_pointer_cast<const T, const U>(obj);
+}
+
+/// \brief Dynamic cast operator for fancy pointers to Kink objects.
+///
+/// Returns a fancy pointer to the input object, cast to type \c T if the object is of type \c T
+/// (or a subclass); otherwise returns \c nullptr.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<T> dynamic_object_cast(Pointer<U>&& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "dynamic_object_cast can only be used with KinkObject-derived classes.");
+    return dynamic_pointer_cast<T, U>(std::move(obj));
+}
+
+/// \brief Dynamic cast operator for fancy pointers to Kink objects.
+///
+/// Returns a fancy pointer to the input object, cast to type \c T if the object is of type \c T
+/// (or a subclass); otherwise returns \c nullptr.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<const T> dynamic_object_cast(Pointer<const U>&& obj) noexcept {
+    return dynamic_pointer_cast<const T, const U>(std::move(obj));
+}
+
+/// \brief Static cast operator for fancy pointers to Kink objects.
+///
+/// Returns the given object cast to type \c T.
+/// Performs a runtime check of the object type in debug build.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<T> static_object_cast(const Pointer<U>& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "static_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "static_object_cast can only be used with KinkObject-derived classes.");
+    KINK_ASSERT_MSG(!obj || obj->getOOClass().isDerivedFrom(T::OOClass()), "static_object_cast",
+        qPrintable(QStringLiteral("Runtime type check failed. The source object %1 is not an instance of the target class %2.").arg(obj->getOOClass().name()).arg(T::OOClass().name())));
+    return static_pointer_cast<T, U>(obj);
+}
+
+/// \brief Static cast operator for fancy pointers to Kink objects.
+///
+/// Returns the given object cast to type \c T.
+/// Performs a runtime check of the object type in debug build.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<const T> static_object_cast(const Pointer<const U>& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "static_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "static_object_cast can only be used with KinkObject-derived classes.");
+    KINK_ASSERT_MSG(!obj || obj->getOOClass().isDerivedFrom(T::OOClass()), "static_object_cast",
+        qPrintable(QStringLiteral("Runtime type check failed. The source object %1 is not an instance of the target class %2.").arg(obj->getOOClass().name()).arg(T::OOClass().name())));
+    return static_pointer_cast<const T, const U>(obj);
+}
+
+/// \brief Static cast operator for fancy pointers to Kink objects.
+///
+/// Returns the given object cast to type \c T.
+/// Performs a runtime check of the object type in debug build.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<T> static_object_cast(Pointer<U>&& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "static_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "static_object_cast can only be used with KinkObject-derived classes.");
+    KINK_ASSERT_MSG(!obj || obj->getOOClass().isDerivedFrom(T::OOClass()), "static_object_cast",
+        qPrintable(QStringLiteral("Runtime type check failed. The source object %1 is not an instance of the target class %2.").arg(obj->getOOClass().name()).arg(T::OOClass().name())));
+    return static_pointer_cast<T, U>(std::move(obj));
+}
+
+/// \brief Static cast operator for fancy pointers to Kink objects.
+///
+/// Returns the given object cast to type \c T.
+/// Performs a runtime check of the object type in debug build.
+///
+/// \relates OORef, DataOORef
+template<class T, class U, template<typename> class Pointer>
+inline Pointer<const T> static_object_cast(Pointer<const U>&& obj) noexcept {
+    static_assert(std::is_base_of_v<KinkObject, T>, "static_object_cast can only be used with KinkObject-derived classes.");
+    static_assert(std::is_base_of_v<KinkObject, U>, "static_object_cast can only be used with KinkObject-derived classes.");
+    KINK_ASSERT_MSG(!obj || obj->getOOClass().isDerivedFrom(T::OOClass()), "static_object_cast",
+        qPrintable(QStringLiteral("Runtime type check failed. The source object %1 is not an instance of the target class %2.").arg(obj->getOOClass().name()).arg(T::OOClass().name())));
+    return static_pointer_cast<const T, const U>(std::move(obj));
+}
+
+}   // End of namespace
+
+Q_DECLARE_SMART_POINTER_METATYPE(Kink::OORef);
+
+#include <kink/core/utilities/io/ObjectSaveStream.h>
+#include <kink/core/utilities/io/ObjectLoadStream.h>
+#include <kink/core/utilities/concurrent/ObjectExecutor.h>
+#include <kink/core/utilities/concurrent/DeferredObjectExecutor.h>

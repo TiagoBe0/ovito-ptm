@@ -37,7 +37,7 @@ add_link_options("SHELL:-s USE_ZLIB=1")
 
 # Activate Pthreads support
 # https://emscripten.org/docs/porting/pthreads.html#compiling-with-pthreads-enabled
-IF(NOT OVITO_DISABLE_THREADING)
+IF(NOT KINK_DISABLE_THREADING)
     add_compile_options("SHELL:-s USE_PTHREADS=1")
     add_link_options("SHELL:-s USE_PTHREADS=1")
     add_link_options("SHELL:-s LLD_REPORT_UNDEFINED=1")

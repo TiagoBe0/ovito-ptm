@@ -22,18 +22,18 @@ Real-time rendering method
 --------------------------
 
 This option selects the graphics backend for rendering the interactive 3d viewports.
-OVITO currently provides two options: the default :ref:`OpenGL renderer <rendering.opengl_renderer>`
+Kink currently provides two options: the default :ref:`OpenGL renderer <rendering.opengl_renderer>`
 and the :ref:`VisRTX renderer <rendering.visrtx_renderer>`, which requires NVIDIA hardware with ray-tracing capability.
 
 .. note::
 
-  The :ref:`VisRTX renderer <rendering.visrtx_renderer>` is included in :ref:`OVITO Pro <credits.ovito_pro>` for Windows and Linux.
-  OVITO Basic only provides a demo version.
+  The :ref:`VisRTX renderer <rendering.visrtx_renderer>` is included in :ref:`Kink Pro <credits.kink_pro>` for Windows and Linux.
+  Kink Basic only provides a demo version.
 
 Settings management
 -------------------
 
-OVITO manages two sets of render settings: one for the interactive viewports
+Kink manages two sets of render settings: one for the interactive viewports
 and one for :ref:`final-frame rendering <usage.rendering>` of high-quality output images and movies.
 The settings in this dialog apply to the interactive viewports only (real-time rendering). You can
 use the :guilabel:`Copy settings...` function to copy the current settings to the final-frame render settings

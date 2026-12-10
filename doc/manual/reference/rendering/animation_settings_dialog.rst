@@ -13,7 +13,7 @@ The *Animation Settings* dialog can be opened from the animation toolbar:
   :width: 25%
 
 This dialog controls animation parameters such as playback frame rate and animation length.
-For a complete overview of OVITO's animation system, see :ref:`usage.animation`.
+For a complete overview of Kink's animation system, see :ref:`usage.animation`.
 
 Settings
 """"""""
@@ -38,6 +38,6 @@ Timeline display
 
 Custom animation interval
   Overrides the natural animation length in the timeline.
-  Normally, OVITO matches this length to the loaded simulation trajectory sequence.
+  Normally, Kink matches this length to the loaded simulation trajectory sequence.
   Use this option for static datasets to create camera animations or other time-based effects,
   see :ref:`usage.animation` and :ref:`tutorials.turntable_animation`.

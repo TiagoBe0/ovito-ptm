@@ -4,7 +4,7 @@
 Introduction
 ============
 
-If you are new to OVITO, you can start by reading the following sections of this manual:
+If you are new to Kink, you can start by reading the following sections of this manual:
 
 .. toctree::
   :maxdepth: 1

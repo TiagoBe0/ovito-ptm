@@ -12,7 +12,7 @@ This modifier computes two things for a particle system:
 Coordination numbers
   For each particle, it counts the number of surrounding particles within a given cutoff distance. This neighbor count, the so-called *coordination number* of the particle,
   is stored in the ``Coordination`` output property by the modifier. The computed coordination numbers are available
-  to subsequent modifiers in the OVITO data pipeline. For example, you could select all particles having a certain minimum number of neighbors using
+  to subsequent modifiers in the Kink data pipeline. For example, you could select all particles having a certain minimum number of neighbors using
   the :ref:`particles.modifiers.expression_select` modifier or visualize the computed coordination numbers using the
   :ref:`particles.modifiers.color_coding` modifier.
 
@@ -74,16 +74,16 @@ Time-averaged RDF
 
 Note that the modifier calculates the instantaneous RDF for the current
 simulation frame only and outputs it as a :ref:`data table <scene_objects.data_table>`, which varies with simulation time.
-Subsequently, you can use the :ref:`particles.modifiers.time_averaging` modifier of OVITO to aggregate all per-frame
+Subsequently, you can use the :ref:`particles.modifiers.time_averaging` modifier of Kink to aggregate all per-frame
 RDFs into one mean RDF, averaging the distribution over all frames of the loaded trajectory.
 
 Bond length distribution
 """"""""""""""""""""""""
 
-Furthermore, OVITO provides another analysis tool for computing the bond length distribution specifically
+Furthermore, Kink provides another analysis tool for computing the bond length distribution specifically
 for *bonded* pairs of particles: the :ref:`particles.modifiers.bond_analysis` modifier.
 This modifier can additionally compute the distribution of bond angles formed by triplets of particles.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.CoordinationAnalysisModifier` (Python API)
+  :py:class:`kink.modifiers.CoordinationAnalysisModifier` (Python API)

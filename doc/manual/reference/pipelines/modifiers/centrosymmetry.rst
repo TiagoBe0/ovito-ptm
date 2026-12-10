@@ -68,4 +68,4 @@ This option is useful if you want to analyze a sub-lattice made only of atoms of
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.CentroSymmetryModifier` (Python API)
+  :py:class:`kink.modifiers.CentroSymmetryModifier` (Python API)

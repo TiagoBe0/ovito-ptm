@@ -3,7 +3,7 @@
 Animating the camera and other parameters
 =========================================
 
-OVITO offers powerful animation capabilities that allow you to animate the virtual camera, modifiers, and visual parameters.
+Kink offers powerful animation capabilities that allow you to animate the virtual camera, modifiers, and visual parameters.
 This section explains the animation system in detail.
 
 .. image:: /images/usage/animation/file_source_animation_panel.*
@@ -15,11 +15,11 @@ This section explains the animation system in detail.
 Animation frames vs. trajectory frames
 --------------------------------------
 
-When you load a simulation trajectory into OVITO, the timeline below the viewport indicates the animation length.
-Animation frames in OVITO start at 0, meaning an animation ending at frame 100 consists of 101 frames.
+When you load a simulation trajectory into Kink, the timeline below the viewport indicates the animation length.
+Animation frames in Kink start at 0, meaning an animation ending at frame 100 consists of 101 frames.
 
-There is a key distinction between *trajectory frames* (snapshots from a simulation) and *animation frames* (units of time in OVITO's timeline).
-By default, OVITO maps trajectory frames one-to-one to animation frames and the length of the animation timeline matches the number of imported trajectory frames.
+There is a key distinction between *trajectory frames* (snapshots from a simulation) and *animation frames* (units of time in Kink's timeline).
+By default, Kink maps trajectory frames one-to-one to animation frames and the length of the animation timeline matches the number of imported trajectory frames.
 However, you can override this in the :ref:`Animation settings <animation.animation_settings_dialog>` dialog and set the animation length manually.
 Extending the animation interval beyond the available trajectory frames results in additional static frames at the end of the rendered video.
 
@@ -31,10 +31,10 @@ which is shown in the screenshot on the right. This dialog is accessible from th
   - A rate of **1/2** stretches the trajectory over twice as many animation frames, making each simulation snapshot persist for two consecutive frames.
   - A rate of **2/1** compresses the trajectory, skipping every other simulation frame in the animation.
 
-- The :guilabel:`Starting at animation frame` setting determines when the simulation trajectory playback begins in OVITO's timeline.
+- The :guilabel:`Starting at animation frame` setting determines when the simulation trajectory playback begins in Kink's timeline.
   By default, it starts at frame 0, but you can change this to insert static frames at the beginning.
 
-OVITO Pro also supports inserting :ref:`multiple simulation trajectories into a single scene <usage.import.multiple_datasets>` to display them side by side or layered.
+Kink Pro also supports inserting :ref:`multiple simulation trajectories into a single scene <usage.import.multiple_datasets>` to display them side by side or layered.
 By default, the timeline automatically adjusts to accommodate all loaded trajectories (respecting their individual playback rates and starting times).
 
 .. seealso:: :ref:`scene_objects.file_source.configure_playback`
@@ -48,7 +48,7 @@ Playback speed
 
 In the :ref:`Animation settings dialog <animation.animation_settings_dialog>`, you can set the playback speed (frames per second)
 for the animation. This value determines the frame rate of exported video files (e.g., AVI, MPEG). It also affects viewport playback,
-though real-time performance may be limited by how quickly OVITO can load simulation snapshots from disk and process them.
+though real-time performance may be limited by how quickly Kink can load simulation snapshots from disk and process them.
 
 Using time-dependent formulas
 -----------------------------
@@ -58,14 +58,14 @@ These allow you to use mathematical formulas or Boolean expressions to manipulat
 and create dynamic selection sets.
 
 You can incorporate the special variable ``Frame`` in expressions, which represents the current animation frame number.
-Using this variable makes expressions time-dependent, meaning OVITO will recompute them for each animation frame.
+Using this variable makes expressions time-dependent, meaning Kink will recompute them for each animation frame.
 
 .. _usage.animation.keyframes:
 
 Keyframe-based animations
 -------------------------
 
-OVITO supports keyframe-based animations, where you define values for animatable parameters at specific frames
+Kink supports keyframe-based animations, where you define values for animatable parameters at specific frames
 (e.g., at the start and end of an animation). The software interpolates between these keyframes,
 typically using linear interpolation.
 
@@ -109,7 +109,7 @@ Example workflow:
   1. Activate *Auto-key mode*.
   2. Move the time slider to frame **0** and set the *Distance* parameter of the :ref:`particles.modifiers.slice` modifier to **20**.
   3. Move the time slider to the final frame of the animation and set the parameter to **80**.
-  4. OVITO automatically creates keyframes at these points of the timeline.
+  4. Kink automatically creates keyframes at these points of the timeline.
 
 Remember to turn off *Auto-key mode* again once you've finished creating the animation keys to prevent unintended changes.
 The *Auto-key mode* is a convenient alternative for creating new animation keys,
@@ -172,7 +172,7 @@ Like other scene objects, the camera's position and orientation can be animated 
 
   1. Enable *Auto-key mode*.
   2. Move the time slider to a different animation time and adjust the camera's position.
-  3. OVITO automatically creates keyframes, animating the camera along an interpolated path.
+  3. Kink automatically creates keyframes, animating the camera along an interpolated path.
 
 The :ref:`track bar <usage.animation.track_bar>` displays camera animation keys when the camera is selected.
 

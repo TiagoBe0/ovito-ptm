@@ -1,6 +1,6 @@
 .. _particles.modifiers.time_series:
 
-Time series |ovito-pro|
+Time series |kink-pro|
 -----------------------
 
 .. image:: /images/modifiers/time_series_panel.png
@@ -8,7 +8,7 @@ Time series |ovito-pro|
   :align: right
 
 This modifier plots the time evolution of one or more :ref:`global attributes <usage.global_attributes>` as a function of time.
-It can be used to study a quantity, which may be dynamically computed by OVITO's data pipeline on each animation frame, over the entire simulation trajectory.
+It can be used to study a quantity, which may be dynamically computed by Kink's data pipeline on each animation frame, over the entire simulation trajectory.
 The modifier outputs the generated time series as a :ref:`data table <scene_objects.data_table>`, with one row per frame of the loaded trajectory.
 
 The modifier lets you select one or more existing input attributes from the current pipeline output. For each of the selected input attributes,
@@ -23,8 +23,8 @@ Note that the modifier steps through all frames of the simulation trajectory to 
 This can be a lengthy process depending on the extent of the trajectory and the dataset size. However, the sampling will happen 
 in the background, and you can continue working with the program while the modifiers is performing the computation.
 Once the time series is complete, you can press the button :guilabel:`Show in data inspector` 
-to reveal the generated function plot in the :ref:`data inspector <data_inspector>` of OVITO.
+to reveal the generated function plot in the :ref:`data inspector <data_inspector>` of Kink.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.TimeSeriesModifier` (Python API)
+  :py:class:`kink.modifiers.TimeSeriesModifier` (Python API)

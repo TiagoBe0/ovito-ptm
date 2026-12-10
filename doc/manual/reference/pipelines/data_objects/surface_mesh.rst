@@ -4,7 +4,7 @@ Surface meshes
 --------------
 
 A **surface mesh** is a :ref:`data object <scene_objects>` representing a closed, orientable two-dimensional manifold.
-Surface meshes in OVITO are typically generated using modifiers such as:
+Surface meshes in Kink are typically generated using modifiers such as:
 
 - :ref:`particles.modifiers.construct_surface_mesh` -- Constructs a closed surface around a set of particles.
 - :ref:`particles.modifiers.create_isosurface` -- Generates an isosurface from scalar field data.
@@ -23,7 +23,7 @@ Periodic surfaces
 
 Surface meshes can exist within a **periodic simulation domain**, meaning their triangle faces may wrap around and
 connect vertices on opposite sides of a :ref:`periodic simulation cell <scene_objects.simulation_cell>`.
-OVITO automatically handles these periodic intersections, ensuring a correct non-periodic representation of the triangle mesh for rendering.
+Kink automatically handles these periodic intersections, ensuring a correct non-periodic representation of the triangle mesh for rendering.
 
 See also :ref:`particles.modifiers.construct_surface_mesh.cap_polygons` for more information on this topic.
 
@@ -44,15 +44,15 @@ Since surface meshes are **closed orientable manifolds**, they define several sp
 Exporting to a file
 """""""""""""""""""
 
-OVITO can export surface meshes as :ref:`triangle meshes <scene_objects.triangle_mesh>` in a non-periodic form. During export:
+Kink can export surface meshes as :ref:`triangle meshes <scene_objects.triangle_mesh>` in a non-periodic form. During export:
 
 - Triangles intersecting periodic domain boundaries are truncated.
 - `Cap polygons` are generated to fill any gaps at the periodic boundary intersections.
 
-To export a surface mesh, use OVITO's :ref:`file export function <usage.export>` and select the **VTK** format.
+To export a surface mesh, use Kink's :ref:`file export function <usage.export>` and select the **VTK** format.
 
 .. seealso::
 
   * :ref:`file_formats.output`
   * `Surface mesh file writer (code example) <https://github.com/ovito-org/SurfaceMeshIO>`__
-  * :py:class:`ovito.data.SurfaceMesh` (Python API)
+  * :py:class:`kink.data.SurfaceMesh` (Python API)

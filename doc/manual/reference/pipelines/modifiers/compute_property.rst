@@ -22,7 +22,7 @@ The output property
 """""""""""""""""""
 
 As explained in the :ref:`introduction on particle properties <usage.particle_properties>`, certain properties, such as ``Color`` or ``Radius``,
-have special significance within OVITO because they control the visual appearance of individual particles and bonds. Modifying these properties using
+have special significance within Kink because they control the visual appearance of individual particles and bonds. Modifying these properties using
 the *Compute Property* modifier directly impacts visualization.
 
 For example, you can:
@@ -32,7 +32,7 @@ For example, you can:
   - Modify the ``Selection`` property, creating a selection set like the :ref:`particles.modifiers.expression_select` modifier, but with greater flexibility.
 
 Additionally, you can create entirely new properties and use them in subsequent operations within the data pipeline or export them to an output file.
-To do so, simply enter a custom property name in the :guilabel:`Output property` field. Note that property names in OVITO are case-sensitive.
+To do so, simply enter a custom property name in the :guilabel:`Output property` field. Note that property names in Kink are case-sensitive.
 Standard property names predefined by the software are available in the drop-down list.
 
   - :ref:`List of standard particle properties <particle-properties-list>`
@@ -49,7 +49,7 @@ Vectorial properties
 Some particle properties, such as ``Position`` and ``Color``, consist of multiple components (XYZ and RGB).
 When computing such vector properties, you need to specify a separate scalar expression for each component.
 
-Since OVITO 3.12.1, the modifier also supports the creation of user-defined vector properties.
+Since Kink 3.12.1, the modifier also supports the creation of user-defined vector properties.
 To define a custom vector property, simply enter the names of the vector components into the :guilabel:`Components` field
 as a comma-separated list, e.g. "X, Y, Z" and press :kbd:`Enter`. The GUI panel will then dynamically display a corresponding number of
 input fields for you to specify an expression for each component.
@@ -245,9 +245,9 @@ Type names in expressions
 
 .. versionadded:: 3.12.0
 
-Particle types and bond types are represented by unique numeric identifiers in OVITO, i.e., the ``ParticleType`` variable evaluates to an integer value
+Particle types and bond types are represented by unique numeric identifiers in Kink, i.e., the ``ParticleType`` variable evaluates to an integer value
 uniquely identifying the type of the current particle. The same applies to other :ref:`typed properties <scene_objects.particle_types>`
-in OVITO such as the *Structure Type* property.
+in Kink such as the *Structure Type* property.
 
 Each type may have a human-readable name associated with it, e.g., the numeric type 1 may be named *"Cu"*.
 You can use these type names in expressions, e.g., ``ParticleType == "Cu"``, where the type name is enclosed in double quotes.
@@ -268,4 +268,4 @@ vector, you can use the following expression:
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ComputePropertyModifier` (Python API)
+  :py:class:`kink.modifiers.ComputePropertyModifier` (Python API)

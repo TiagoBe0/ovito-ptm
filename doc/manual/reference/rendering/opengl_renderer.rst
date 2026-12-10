@@ -8,7 +8,7 @@ OpenGL renderer
   :align: right
 
 This is the default built-in :ref:`rendering engine <usage.rendering>`,
-which is also used by OVITO for rendering the interactive viewports.
+which is also used by Kink for rendering the interactive viewports.
 
 The "More Options" (vertical ellipsis) button next to each numerical parameter opens a context menu with
 the option to reset each parameter to its default value.
@@ -35,4 +35,4 @@ Transparency rendering method
 
 .. seealso::
 
-  :py:class:`~ovito.vis.OpenGLRenderer` (Python API)
+  :py:class:`~kink.vis.OpenGLRenderer` (Python API)

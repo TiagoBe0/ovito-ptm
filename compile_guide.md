@@ -1,4 +1,4 @@
-# Guía de compilación de OVITO (fork ovito-ptm) en Linux
+# Guía de compilación de Kink (fork kink-ptm) en Linux
 
 Probado en Ubuntu 24.04, GCC 13.3, CMake 3.28, Qt 6.4.2. Es la misma receta que usa el CI
 (`.github/workflows/linux.yml`).
@@ -20,7 +20,7 @@ sudo apt-get install -y --no-install-recommends \
 ## 2. Código fuente y submódulos
 
 ```bash
-cd ~/ovito-ptm
+cd ~/kink-ptm
 git submodule update --init --recursive   # descarga src/3rdparty/zstd
 ```
 
@@ -29,7 +29,7 @@ git submodule update --init --recursive   # descarga src/3rdparty/zstd
 ```bash
 cmake -S . -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
-  -DOVITO_BUILD_SSH_CLIENT=OFF
+  -DKINK_BUILD_SSH_CLIENT=OFF
 ```
 
 Con ccache instalado se puede acelerar la recompilación añadiendo:
@@ -53,7 +53,7 @@ Para recompilar después de cambiar código basta con repetir el paso 4.
 ## 5. Ejecutar
 
 ```bash
-./build/bin/ovito
+./build/bin/kink
 ```
 
 ## 6. Tests (opcional)
@@ -66,7 +66,7 @@ LIBGL_ALWAYS_SOFTWARE=1 ctest --test-dir build --output-on-failure --timeout 600
 
 ```bash
 bash research/linux_build/build_appimage.sh build appimage
-# resultado: appimage/OVITO-x86_64.AppImage
+# resultado: appimage/Kink-x86_64.AppImage
 ```
 
 ## Limpiar

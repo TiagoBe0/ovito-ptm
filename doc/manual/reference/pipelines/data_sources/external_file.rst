@@ -9,7 +9,7 @@ External file
 
 The **External File** panel allows you to configure the data source for the current pipeline,
 specifying which external file(s) should be used as input. This panel appears automatically after you
-:ref:`import a data file <usage.import>` using OVITO's :menuselection:`Load File` or :menuselection:`Load Remote File` functions.
+:ref:`import a data file <usage.import>` using Kink's :menuselection:`Load File` or :menuselection:`Load Remote File` functions.
 
 To return to this panel at any time, select the topmost entry under the **Data Source** section in the
 :ref:`pipeline editor <usage.modification_pipeline.pipeline_listbox>`.
@@ -37,7 +37,7 @@ Toolbar functions
 Pick new file
   Selects a different file as input for the pipeline while preserving existing modifiers.
 
-  When you pick a new file using this function, OVITO will *not* automatically detect whether it belongs to a numbered file sequence.
+  When you pick a new file using this function, Kink will *not* automatically detect whether it belongs to a numbered file sequence.
   If necessary, manually re-enable the :guilabel:`auto-generate` option to load a trajectory made of a series of files.
 
 Pick new remote file
@@ -54,7 +54,7 @@ Update trajectory frames
 Load entire trajectory into memory
   Loads all trajectory frames into memory to enable smoother animation playback.
   Ensure your system has sufficient free memory before enabling this option.
-  By default, OVITO loads only a single frame at a time to minimize memory usage.
+  By default, Kink loads only a single frame at a time to minimize memory usage.
 
 File sequence -- Search pattern
 """""""""""""""""""""""""""""""
@@ -63,7 +63,7 @@ This section of the UI allows you to specify a filename pattern to load multiple
 The pattern must contain a single ``*`` wildcard, which matches any sequence of digits in filenames.
 All matching files are combined into a single trajectory, displaying simulation frames sequentially.
 
-When importing a file with a numeric name, OVITO automatically generates a default search pattern.
+When importing a file with a numeric name, Kink automatically generates a default search pattern.
 To disable this behavior, uncheck :guilabel:`auto-generate`.
 
 See :ref:`this section <usage.import.sequence>` for details on importing simulation trajectories.
@@ -71,7 +71,7 @@ See :ref:`this section <usage.import.sequence>` for details on importing simulat
 Trajectory -- Playback ratio
 """"""""""""""""""""""""""""
 
-When importing a trajectory with *N* frames, OVITO synchronizes the animation timeline with the number of
+When importing a trajectory with *N* frames, Kink synchronizes the animation timeline with the number of
 imported frames, creating a :ref:`1:1 mapping between trajectory and animation frames <usage.animation.frames>`.
 
 To adjust this playback frame ratio, click :guilabel:`Change` to open the **Configure Trajectory Playback** dialog.
@@ -86,7 +86,7 @@ Configure trajectory playback
   :width: 40%
   :align: right
 
-This dialog lets you modify how simulation trajectory snapshots map to OVITO's animation timeline. You can change the default 1:1 mapping to:
+This dialog lets you modify how simulation trajectory snapshots map to Kink's animation timeline. You can change the default 1:1 mapping to:
 
 - **1:N mapping** -- Each trajectory frame is duplicated *N* times to stretch the animation.
 - **N:1 mapping** -- Only every *N*-th trajectory frame is rendered, reducing the total number of frames.
@@ -104,5 +104,5 @@ For more details, see :ref:`usage.animation`.
 
 .. seealso::
 
-  * :py:class:`ovito.pipeline.FileSource` (Python API)
-  * :py:func:`ovito.io.import_file` (Python API)
+  * :py:class:`kink.pipeline.FileSource` (Python API)
+  * :py:func:`kink.io.import_file` (Python API)

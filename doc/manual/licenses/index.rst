@@ -9,14 +9,14 @@ Program packages are built from source code available under the terms of the :re
 `MIT License <https://gitlab.com/stuko/ovito/-/blob/master/LICENSE.MIT.txt>`__. The source code is hosted in a public `GitLab repository <https://gitlab.com/stuko/ovito/>`__.
 
 *OVITO Pro* is proprietary software of OVITO GmbH and licensed under the terms of the *OVITO Pro End-User Licence Agreement*.
-See :ref:`this page <credits.ovito_pro>` for more information on the differences between the two versions of OVITO.
+See :ref:`this page <credits.kink_pro>` for more information on the differences between the two versions of Kink.
 
-The ``ovito`` Python module, distributed as :ref:`PyPI <use_ovito_with_system_interpreter>` and :ref:`Anaconda <installation.anaconda>` packages, is made available by OVITO GmbH under the `MIT License <https://gitlab.com/stuko/ovito/-/blob/master/LICENSE.MIT.txt>`__.
+The ``kink`` Python module, distributed as :ref:`PyPI <use_kink_with_system_interpreter>` and :ref:`Anaconda <installation.anaconda>` packages, is made available by OVITO GmbH under the `MIT License <https://gitlab.com/stuko/ovito/-/blob/master/LICENSE.MIT.txt>`__.
 
 Third-party software
 ====================
 
-*OVITO Pro* and *OVITO Basic* are based on the following open-source software components.
+*Kink Pro* and *Kink Basic* are based on the following open-source software components.
 The table lists the licenses of the included components and, if they are used under LGPL, build steps for their source codes.
 
 .. list-table::
@@ -64,8 +64,8 @@ The table lists the licenses of the included components and, if they are used un
     -  Apache 2.0
     -
 
-  * - OVITO legacy code
-    - :ref:`license <appendix.license.ovito_legacy>`
+  * - Kink legacy code
+    - :ref:`license <appendix.license.kink_legacy>`
     -
 
   * - `ffmpeg <https://ffmpeg.org>`__
@@ -195,7 +195,7 @@ The table lists the licenses of the included components and, if they are used un
 .. toctree::
   :hidden:
 
-  ovito_legacy
+  kink_legacy
   GPL
   FDL
   Qt6.instructions

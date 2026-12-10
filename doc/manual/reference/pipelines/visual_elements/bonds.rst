@@ -8,7 +8,7 @@ Bonds
   :align: right
 
 This :ref:`visual element <visual_elements>` renders bonds between pairs of particles.
-:ref:`Bonds <scene_objects.bonds>` are either loaded from the simulation file as part of the model or they can be created within OVITO by adding the
+:ref:`Bonds <scene_objects.bonds>` are either loaded from the simulation file as part of the model or they can be created within Kink by adding the
 :ref:`particles.modifiers.create_bonds` modifier to the data pipeline. Alternatively, the :ref:`particles.modifiers.voronoi_analysis` modifier
 is able to generate bonds between nearest neighbor particles without a distance criterion.
 
@@ -34,4 +34,4 @@ Coloring mode
 
 .. seealso::
 
-  :py:class:`ovito.vis.BondsVis` (Python API)
+  :py:class:`kink.vis.BondsVis` (Python API)

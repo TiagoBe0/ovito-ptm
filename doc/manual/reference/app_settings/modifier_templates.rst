@@ -15,7 +15,7 @@ you to insert often-used sequences or combinations of modifiers into the data pi
 
 Modifier templates are managed in the :ref:`application settings dialog <application_settings>`.
 Note that the :ref:`pipeline editor <usage.modification_pipeline.pipeline_listbox>` contains a button to quickly open that dialog. All modifier templates
-you define are available application-wide, and OVITO will remember them across program sessions.
+you define are available application-wide, and Kink will remember them across program sessions.
 
 .. image:: /images/app_settings/modifier_templates_shortcut.png
   :width: 30%
@@ -28,17 +28,17 @@ From there they can be quickly inserted into another pipeline. This feature is u
 with the exact same settings over and over again.
 
 Another typical use case for modifier templates are user-defined Python script modifiers. The
-:ref:`Python script <particles.modifiers.python_script>` modifier type of OVITO Pro lets you write a script function performing some user-defined
+:ref:`Python script <particles.modifiers.python_script>` modifier type of Kink Pro lets you write a script function performing some user-defined
 data operations. After developing a new script function, you can save it as a modifier template to make it available
-in future program sessions, just like the standard modifiers of OVITO. Since the Python source code will be part of the
+in future program sessions, just like the standard modifiers of Kink. Since the Python source code will be part of the
 stored template, it relieves you from saving the code in some other place such as an external .py file.
 
 Transferring templates to a different computer
 """"""""""""""""""""""""""""""""""""""""""""""
 
-Note that OVITO stores the definition of all modifier templates in the application's settings file in a proprietary format.
+Note that Kink stores the definition of all modifier templates in the application's settings file in a proprietary format.
 If needed, they can be exported to a special modifier template file (:file:`*.ovmod`) to transfer them to another computer.
-On the target computer, your can import them into another OVITO installation.
+On the target computer, your can import them into another Kink installation.
 
 .. _viewport_layer_templates:
 

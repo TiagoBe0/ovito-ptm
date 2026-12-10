@@ -20,8 +20,8 @@
 #
 #######################################################################################
 
-# Determine the main Qt installation directory, which contains the Qt plugin libraries to be shipped with OVITO.
-FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
+# Determine the main Qt installation directory, which contains the Qt plugin libraries to be shipped with Kink.
+FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
 SET(_qt_source_dir "${_qt_import_prefix}")
 GET_FILENAME_COMPONENT(_qt_source_dir "${_qt_source_dir}" PATH)
 GET_FILENAME_COMPONENT(_qt_source_dir "${_qt_source_dir}" PATH)
@@ -45,9 +45,9 @@ INSTALL(CODE "
     ")
 
 # Purge any previous version of the nested bundle to avoid errors during bundle fixup.
-IF(OVITO_BUILD_PLUGIN_PYSCRIPT)
+IF(KINK_BUILD_PLUGIN_PYSCRIPT)
     INSTALL(CODE "
-        FILE(REMOVE_RECURSE \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/MacOS/Ovito.app\")
+        FILE(REMOVE_RECURSE \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/MacOS/Kink.app\")
         ")
 ENDIF()
 
@@ -72,7 +72,7 @@ INSTALL(CODE "
     # Directories to look for dependencies:
     SET(DIRS
         ${QT_LIBRARY_DIRS}
-        \"\${CMAKE_INSTALL_PREFIX}/${OVITO_RELATIVE_PLUGINS_DIRECTORY}\"
+        \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_PLUGINS_DIRECTORY}\"
         \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks\"
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/imageformats\"
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/platforms\"
@@ -86,13 +86,13 @@ INSTALL(CODE "
     # This ensures that all plugin libraries go into the PlugIns/ directory of the bundle.
     FUNCTION(gp_item_default_embedded_path_override item default_embedded_path_var)
         # Embed plugin libraries (.so) in the PlugIns/ subdirectory:
-        IF(item MATCHES \"\\\\${OVITO_PLUGIN_LIBRARY_SUFFIX}$\" AND (item MATCHES \"^@rpath\" OR item MATCHES \"PlugIns/\"))
+        IF(item MATCHES \"\\\\${KINK_PLUGIN_LIBRARY_SUFFIX}$\" AND (item MATCHES \"^@rpath\" OR item MATCHES \"PlugIns/\"))
             SET(path \"@executable_path/../PlugIns\")
             SET(\${default_embedded_path_var} \"\${path}\" PARENT_SCOPE)
             MESSAGE(\"     Embedding path override: \${item} -> \${path}\")
         ENDIF()
         # Leave helper libraries in the MacOS/ directory:
-        IF(item MATCHES \"libovito\"  AND item MATCHES \"^@rpath\")
+        IF(item MATCHES \"libkink\"  AND item MATCHES \"^@rpath\")
             SET(path \"@executable_path\")
             SET(\${default_embedded_path_var} \"\${path}\" PARENT_SCOPE)
             MESSAGE(\"     Embedding path override: \${item} -> \${path}\")
@@ -110,8 +110,8 @@ INSTALL(CODE "
 
     FILE(GLOB_RECURSE QTPLUGINS
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/*${CMAKE_SHARED_LIBRARY_SUFFIX}\")
-    FILE(GLOB_RECURSE OVITO_PLUGINS
-        \"\${CMAKE_INSTALL_PREFIX}/${OVITO_RELATIVE_PLUGINS_DIRECTORY}/*${OVITO_PLUGIN_LIBRARY_SUFFIX}\")
+    FILE(GLOB_RECURSE KINK_PLUGINS
+        \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_PLUGINS_DIRECTORY}/*${KINK_PLUGIN_LIBRARY_SUFFIX}\")
     FILE(GLOB_RECURSE PYTHON_DYNLIBS
         \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks/Python.framework/*.so\")
     FILE(GLOB OTHER_DYNLIBS
@@ -119,8 +119,8 @@ INSTALL(CODE "
     FILE(GLOB OTHER_FRAMEWORK_DYNLIBS
         \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks/*.dylib\")
     FILE(GLOB OSSL_MODULES_DYNLIBS
-        \"\${CMAKE_INSTALL_PREFIX}/${OVITO_RELATIVE_PLUGINS_DIRECTORY}/ossl-modules/*.dylib\")
-    FOREACH(lib \${QTPLUGINS} \${OVITO_PLUGINS} \${PYTHON_DYNLIBS} \${OTHER_DYNLIBS} \${OTHER_FRAMEWORK_DYNLIBS} \${OSSL_MODULES_DYNLIBS})
+        \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_PLUGINS_DIRECTORY}/ossl-modules/*.dylib\")
+    FOREACH(lib \${QTPLUGINS} \${KINK_PLUGINS} \${PYTHON_DYNLIBS} \${OTHER_DYNLIBS} \${OTHER_FRAMEWORK_DYNLIBS} \${OSSL_MODULES_DYNLIBS})
         IF(NOT IS_SYMLINK \${lib})
             LIST(APPEND BUNDLE_LIBS \${lib})
         ENDIF()
@@ -162,7 +162,7 @@ INSTALL(CODE "
 
 ")
 
-IF(OVITO_BUILD_PLUGIN_OSPRAY)
+IF(KINK_BUILD_PLUGIN_OSPRAY)
     # Extend the rpath information of the rkcommon library such that extension modules loaded via dlopen()
     # are found in the Frameworks/ directory at runtime.
     INSTALL(CODE "
@@ -172,26 +172,26 @@ IF(OVITO_BUILD_PLUGIN_OSPRAY)
     ")
 ENDIF()
 
-IF(OVITO_BUILD_PLUGIN_PYSCRIPT AND NOT OVITO_BUILD_BASIC)
+IF(KINK_BUILD_PLUGIN_PYSCRIPT AND NOT KINK_BUILD_BASIC)
 
-    # Create a nested bundle for 'ovitos'.
-    # This is to prevent the program icon from showing up in the dock when 'ovitos' is run.
+    # Create a nested bundle for 'kinks'.
+    # This is to prevent the program icon from showing up in the dock when 'kinks' is run.
     INSTALL(CODE "
         SET(BundlePath \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app\")
-        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E make_directory \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/MacOS\")
-        FILE(RENAME \"\${BundlePath}/Contents/MacOS/ovitos.exe\" \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/MacOS/ovitos\")
-        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../Resources\" \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/Resources\")
-        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../Frameworks\" \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/Frameworks\")
-        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../PlugIns\" \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/PlugIns\")
-        CONFIGURE_FILE(\"${Ovito_SOURCE_DIR}/src/main/resources/Info.plist\" \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/Info.plist\")
-        EXECUTE_PROCESS(COMMAND defaults write \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/Info\" LSUIElement 1)
+        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E make_directory \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/MacOS\")
+        FILE(RENAME \"\${BundlePath}/Contents/MacOS/kinks.exe\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/MacOS/kinks\")
+        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../Resources\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Resources\")
+        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../Frameworks\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Frameworks\")
+        EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../PlugIns\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/PlugIns\")
+        CONFIGURE_FILE(\"${Kink_SOURCE_DIR}/src/main/resources/Info.plist\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Info.plist\")
+        EXECUTE_PROCESS(COMMAND defaults write \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Info\" LSUIElement 1)
         FILE(GLOB DylibsToSymlink \"\${BundlePath}/Contents/MacOS/*.dylib\")
         FOREACH(FILE_ENTRY \${DylibsToSymlink})
             GET_FILENAME_COMPONENT(FILE_ENTRY_NAME \"\${FILE_ENTRY}\" NAME)
-            EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../\${FILE_ENTRY_NAME}\" \"\${BundlePath}/Contents/MacOS/Ovito.app/Contents/MacOS/\${FILE_ENTRY_NAME}\" COMMAND_ERROR_IS_FATAL ANY)
+            EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../\${FILE_ENTRY_NAME}\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/MacOS/\${FILE_ENTRY_NAME}\" COMMAND_ERROR_IS_FATAL ANY)
         ENDFOREACH()
     ")
 
     # Uninstall PyPI packages from the embedded interpreter that should not be part of the official distribution.
-    INSTALL(CODE "${OVITO_UNINSTALL_UNUSED_PYTHON_MODULES_CODE}")
+    INSTALL(CODE "${KINK_UNINSTALL_UNUSED_PYTHON_MODULES_CODE}")
 ENDIF()

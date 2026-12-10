@@ -35,9 +35,9 @@ In fact, the elastic deformation gradient tensor can be thought of as being comp
 and :math:`\mathbf{U}^e` is a positive definite stretch tensor that describes the elastic distortion of the crystal.
 Note, however, that in the current program version only :math:`\mathbf{F}^e` is computed,
 not its polar decomposition into :math:`\mathbf{R}` and :math:`\mathbf{U}^e`.
-That is something you currently have to do outside of OVITO if you need it.
+That is something you currently have to do outside of Kink if you need it.
 
-Note that OVITO also provides the :ref:`particles.modifiers.atomic_strain` modifier,
+Note that Kink also provides the :ref:`particles.modifiers.atomic_strain` modifier,
 which determines the *total* deformation at each atom from the relative displacements
 of its neighbors. Computing the total displacements (which don't have to be purely elastic) requires two simulation snapshots
 of the system: the reference configuration, which specifies the initial atomic coordinates, and the deformed configuration. The elastic strain calculation,
@@ -46,7 +46,7 @@ the ideal unit cell of the crystal, which serves as the basis for constructing a
 *ad hoc* reference configuration locally at each atomic site. The elastic lattice deformation is
 computed by comparing the current atomic positions to this virtual reference structure.
 
-OVITO computes the tensor :math:`\mathbf{F}^e` locally at each atom in the system
+Kink computes the tensor :math:`\mathbf{F}^e` locally at each atom in the system
 by taking into account the positions of atoms in the local neighborhood. How many neighbors are taken into account depends on the
 selected crystal type. For close-packed structures (FCC, HCP) only the 12 nearest neighbors of a central atom are used to
 compute the elastic deformation gradient tensor at that central atom. For other crystal structures, neighbors up to the
@@ -57,7 +57,7 @@ non-affine (inhomogeneous).
 The atomic-level elastic deformation gradient tensor can only be computed for atoms for which the local mapping
 of their neighbors to the ideal crystal lattice is determinable. In practice this is only the case for atoms
 that are located in a structural environment that resembles the perfect crystal sufficiently well.
-OVITO identifies such atoms in an internal preprocessing step
+Kink identifies such atoms in an internal preprocessing step
 using the common neighbor analysis method (see the :ref:`particles.modifiers.common_neighbor_analysis` and
 :ref:`particles.modifiers.identify_diamond_structure` modifiers for more information).
 :math:`\mathbf{F}^e` will only be calculated for atoms that
@@ -67,7 +67,7 @@ The algorithm will assign a null tensor to these atoms, for which the local elas
 
 Atoms that are part of stacking fault and coherent twin boundary defects are treated specially. Here, :math:`\mathbf{F}^e`
 is computed even though the local atomic structure deviates far from the perfect lattice structure.
-Basically, the calculation method implemented in OVITO performs a decomposition into plastic and elastic deformation
+Basically, the calculation method implemented in Kink performs a decomposition into plastic and elastic deformation
 in these defects and outputs the elastic component. More information on this topic can be found in the paper
 
   | `A. Stukowski and A. Arsenlis <http://dx.doi.org/10.1088/0965-0393/20/3/035012>`__.
@@ -108,4 +108,4 @@ Strain tensor in lattice frame
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ElasticStrainModifier` (Python API)
+  :py:class:`kink.modifiers.ElasticStrainModifier` (Python API)

@@ -28,7 +28,7 @@ Conceptually, the calculation of various micromechanical quantities happens in s
   6. Furthermore, a quantity knows as :math:`D_{\mathrm{min}}^2` may be calculated from the particle displacements and the deformation gradient :math:`\mathbf{F}`, which is a measure for the non-affine part of the local deformation.
 
 The modifier outputs these micromechanical quantities as new particle properties. You can use the :ref:`particles.modifiers.color_coding` modifier, for example,
-to visualize the values of these properties in OVITO or look at specific particles using the :ref:`Data Inspector <data_inspector>`.
+to visualize the values of these properties in Kink or look at specific particles using the :ref:`Data Inspector <data_inspector>`.
 Note that the displacements are only intermediate calculation results which are not output by the modifier.
 If you need them, please use the :ref:`particles.modifiers.displacement_vectors` modifier.
 
@@ -43,11 +43,11 @@ On the other hand, a large cutoff radius will yield slowly varying (smooth) defo
 
 A typical choice for the cutoff radius parameter is to use the first minimum of the pair distribution function, i.e. placing
 the cutoff halfway between the first and the second shell of neighbors in the system at hand. You can calculate the pair distribution
-function for the current system using OVITO's :ref:`particles.modifiers.coordination_analysis` modifier.
+function for the current system using Kink's :ref:`particles.modifiers.coordination_analysis` modifier.
 
 Since the deformation gradient at each site is calculated from the relative motion of neighboring particles, it is important to ensure that sufficient
 neighbors are within the given cutoff range (in the undeformed configuration). This puts a lower limit on the
-cutoff radius that you can safely use. For three-dimensional systems, OVITO requires at a minimum three neighbors within
+cutoff radius that you can safely use. For three-dimensional systems, Kink requires at a minimum three neighbors within
 the cutoff range of the central particle in order to calculate a deformation gradient tensor. Furthermore, these three neighbors must not be co-planar.
 If the cutoff radius has been chosen too small and there are less than three neighbors within range of the central particle,
 the deformation gradient calculation and all subsequent calculations will fail for the particle. The modifier will notify you about this situation
@@ -78,7 +78,7 @@ a least-squares fit. In 2D mode, only 4 independent components are calculated:
 More on the micromechanical quantities
 """"""""""""""""""""""""""""""""""""""
 
-The atomic strain calculation in OVITO is based on finite-strain theory. Accordingly, strain is measured using the
+The atomic strain calculation in Kink is based on finite-strain theory. Accordingly, strain is measured using the
 `Green-Lagrangian strain tensor <https://en.wikipedia.org/wiki/Finite_strain_theory#Finite_strain_tensors>`__
 :math:`\mathbf{E} = 1/2 (\mathbf{F}^{\mathrm{T}} \mathbf{F} - \mathbf{I})`.
 On the basis of this symmetric strain tensor, the modifier also calculates the *von Mises* local shear invariant and the
@@ -112,7 +112,7 @@ gradient represents. This measure, the *non-affine squared displacement* (:math:
 is basically the `residual of the least-squares fit <http://li.mit.edu/A/Graphics/A/annotate_atomic_strain/Doc/main.pdf>`__ through which the deformation gradient is calculated.
 It may be used as a diagnostic for identifying local irreversible shear transformations in amorphous solids, for example.
 
-When calculating :math:`D_{\mathrm{min}}^2`, OVITO follows the original formulation given by
+When calculating :math:`D_{\mathrm{min}}^2`, Kink follows the original formulation given by
 Falk and Langer, which consists of summing up the squared differences between the actual displacements of neighbors and
 the computed affine approximation. In the current implementation, this sum does *not* get divided by the
 number of neighbors within the cutoff range. Thus, the calculated :math:`D_{\mathrm{min}}^2`
@@ -121,10 +121,10 @@ if you increase the cutoff radius.
 
 The atomic deformation gradient :math:`\mathbf{F}` can be decomposed into the product :math:`\mathbf{F} = \mathbf{R} \cdot \mathbf{U}`
 with :math:`\mathbf{R}` being the rigid-body rotation tensor and :math:`\mathbf{U}` the right stretch tensor.
-:math:`\mathbf{U}` is symmetric positive definite. In OVITO the local rotation :math:`\mathbf{R}` is encoded
+:math:`\mathbf{U}` is symmetric positive definite. In Kink the local rotation :math:`\mathbf{R}` is encoded
 as a quaternion :math:`\mathbf{R} = (R_{\mathrm{x}}, R_{\mathrm{y}}, R_{\mathrm{z}}, R_{\mathrm{w}})` and is output by the modifier
 as the particle property named ``Rotation``. From this, the angle of rotation (in radians) for each particle can subsequently be
-obtained as ``theta = 2 * acos(Rotation.W)`` using OVITO's :ref:`particles.modifiers.compute_property` modifier.
+obtained as ``theta = 2 * acos(Rotation.W)`` using Kink's :ref:`particles.modifiers.compute_property` modifier.
  
 Reference configuration
 """""""""""""""""""""""
@@ -132,13 +132,13 @@ Reference configuration
 By default, the modifier obtains the reference particle positions from the currently loaded
 simulation sequence by evaluating the data pipeline at animation time 0. This default mode
 is denoted as :guilabel:`Constant reference configuration` in the user interface.
-If desired, OVITO allows you to pick an animation frame other than 0 as reference.
+If desired, Kink allows you to pick an animation frame other than 0 as reference.
 
-Alternatively, you can let OVITO calculate incremental deformation quantities using
+Alternatively, you can let Kink calculate incremental deformation quantities using
 the option :guilabel:`Relative to current frame`. In this mode, a sliding reference
 configuration is used, based on a relative time offset with respect to the current configuration.
 Negative offsets correspond to a reference configuration preceding the current configuration
-in time. An offset of -1, for example, lets OVITO use the animation frame immediately preceding
+in time. An offset of -1, for example, lets Kink use the animation frame immediately preceding
 the current frame as reference. Note that, in this case, deformation quantities cannot be calculated at
 frame 0, because there is no preceding frame.
 
@@ -150,14 +150,14 @@ pick the file containing the undeformed particle positions.
 Particle identities
 """""""""""""""""""
 
-In order to calculate the displacement vectors that enter in the deformation gradient calculation, OVITO needs to build a one-to-one mapping between the particles in the undeformed
+In order to calculate the displacement vectors that enter in the deformation gradient calculation, Kink needs to build a one-to-one mapping between the particles in the undeformed
 and the deformed configuration. If the particles possess a property named ``Particle Identifier``,
-then OVITO will use this identity information to generate the mapping. In such a case, it is okay if the storage order of particles
+then Kink will use this identity information to generate the mapping. In such a case, it is okay if the storage order of particles
 in the input file(s) changes with time. However, if particles do not possess unique identifiers, then the modifier requires that
 the reference configuration contains exactly the same number of particles as the current configuration
 and it assumes that they are stored in the same order. This assumption is not always true as some simulation
 codes reorder particles during a simulation run for performance reasons. If you forget to dump the particle IDs or atom IDs
-in addition to the positions during a simulation, you should be aware that OVITO may compute wrong displacement vectors because of
+in addition to the positions during a simulation, you should be aware that Kink may compute wrong displacement vectors because of
 an invalid default particle mapping. You can use the :ref:`Data Inspector <data_inspector>`
 to check for the presence of the ``Particle Identifier`` property after file import.
 
@@ -167,7 +167,7 @@ Affine mapping of the simulation cell
 Note: This option applies to systems with periodic boundary conditions. For non-periodic systems (and typically also for
 systems with mixed boundary conditions) it should remain turned off.
 
-The setting :guilabel:`Affine mapping` controls how OVITO treats situations in which the shape or volume of the periodic simulation cell
+The setting :guilabel:`Affine mapping` controls how Kink treats situations in which the shape or volume of the periodic simulation cell
 changes from the initial to the deformed configuration. Such a cell change typically occurs in simulations due to straining or
 pressure/stress relaxation. Because the calculation of displacement vectors is ambiguous in such situations,
 the affine mapping option lets you control the precise calculation method.
@@ -176,7 +176,7 @@ If affine mapping is turned off (the default), atomic displacements are calculat
 the current position. Any change of the simulation cell geometry is ignored.
 
 The mode :guilabel:`To reference` performs a remapping of the current particle positions into the reference simulation cell
-before calculating the displacement vectors. For that, OVITO first computes an affine transformation from the current and the reference
+before calculating the displacement vectors. For that, Kink first computes an affine transformation from the current and the reference
 simulation cell geometry and applies it to the particle coordinates. This mode may be used to effectively filter out contributions
 to the atomic strain that stem from the uniform deformation of the simulation cell, retaining only the internal, non-uniform
 deformation of the particles.
@@ -188,10 +188,10 @@ simulation cell undergoes.
 Minimum image convention
 """"""""""""""""""""""""
 
-This option tells OVITO whether or not to use the `minimum image convention <https://en.wikipedia.org/wiki/Periodic_boundary_conditions#Practical_implementation:_continuity_and_the_minimum_image_convention>`__
+This option tells Kink whether or not to use the `minimum image convention <https://en.wikipedia.org/wiki/Periodic_boundary_conditions#Practical_implementation:_continuity_and_the_minimum_image_convention>`__
 when calculating the displacement vectors for systems with periodic boundary conditions.
 You should deactivate this option if you work with *unwrapped* particle coordinates. In this case
-OVITO assumes that particle trajectories are all continuous. On the other hand, if you work with
+Kink assumes that particle trajectories are all continuous. On the other hand, if you work with
 *wrapped* particle coordinates, this option should be turned on. The minimum image convention
 ensures that displacements are calculated correctly even when particles cross a periodic boundary of the cell
 and were mapped back into the cell by the simulation code. On the other hand, if you intend to analyze a system where particles have moved by
@@ -214,11 +214,11 @@ More detailed information on the strain calculation method can be found in the f
   * `Li: von Mises shear strain invariant <http://li.mit.edu/A/Graphics/A/Doc/vonMisesInvariant.pdf>`__ 
   * `Falk, Langer: Phys. Rev. E 57 (1998), 7192 <http://dx.doi.org/10.1103/PhysRevE.57.7192>`__
 
-Note that OVITO uses an internal convention which treats particle positions as column vectors.
+Note that Kink uses an internal convention which treats particle positions as column vectors.
 Other programs such as :program:`AtomEye` may use a row-vector convention instead.
 As a consequence, the computed deformation gradient tensors will appear transposed.
 
 .. seealso::
   
   * :ref:`particles.modifiers.displacement_vectors` modifier
-  * :py:class:`ovito.modifiers.AtomicStrainModifier` (Python API)
+  * :py:class:`kink.modifiers.AtomicStrainModifier` (Python API)

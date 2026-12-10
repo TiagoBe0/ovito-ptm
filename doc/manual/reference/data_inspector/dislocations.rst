@@ -14,5 +14,5 @@ The crosshair button above the table activates a mouse input mode which lets you
 As you select lines in the viewports, the corresponding rows in the table get highlighted.
 Hold down the :kbd:`Ctrl` key (:kbd:`Command` key on macOS) to
 select multiple dislocation lines. This also works the other way around: With the highlighting mode active,
-you can select table rows and OVITO will highlight the corresponding dislocations in the viewports.
+you can select table rows and Kink will highlight the corresponding dislocations in the viewports.
 Click the crosshair button again or right-click in a viewport to deactivate the highlight mode.

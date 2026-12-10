@@ -20,7 +20,7 @@ test_linux:
       - cmake --build . --parallel --target install
       
       # Test if the application can be started -- at least in headless mode:
-      - ../install/bin/ovito --nogui
+      - ../install/bin/kink --nogui
 
       # Run any tests the CMake script may have defined:
       - ctest --output-on-failure

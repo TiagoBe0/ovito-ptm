@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds a single-file OVITO AppImage from an already compiled build directory.
+# Builds a single-file KINK AppImage from an already compiled build directory.
 #
 #   bash research/linux_build/build_appimage.sh <build dir> <output dir>
 #
-# Run from the repository root. Needs patchelf. cmake --install lays out usr/{bin,lib/ovito,share/ovito} with
-# RUNPATHs relative to $ORIGIN, so OVITO's own libraries keep finding each other; linuxdeploy then copies the system
+# Run from the repository root. Needs patchelf. cmake --install lays out usr/{bin,lib/kink,share/kink} with
+# RUNPATHs relative to $ORIGIN, so KINK's own libraries keep finding each other; linuxdeploy then copies the system
 # libraries to usr/lib and the Qt plugins to usr/plugins. The plugin .so files are loaded with dlopen, so they must
 # be passed with --deploy-deps-only or their dependencies would not be bundled.
 #
@@ -31,8 +31,8 @@ done
 export PATH="$TOOLS:$PATH"
 
 cmake --install "$BUILD_DIR" --prefix "$APPDIR/usr"
-cp "$HERE/package/LEEME.txt" "$APPDIR/usr/share/ovito/"
-echo "commit $(git -C "$REPO" rev-parse HEAD)" > "$APPDIR/usr/share/ovito/VERSION.txt"
+cp "$HERE/package/LEEME.txt" "$APPDIR/usr/share/kink/"
+echo "commit $(git -C "$REPO" rev-parse HEAD)" > "$APPDIR/usr/share/kink/VERSION.txt"
 
 # The runners have no FUSE; the system strip of Ubuntu 24.04 is newer than the one inside linuxdeploy, which
 # fails on the .relr.dyn sections of the system libraries.
@@ -40,22 +40,22 @@ export APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || echo /usr/lib/qt6/bin/qmake6)}"
 # The offscreen platform serves headless runs (tests, --nogui scripts that render).
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
-export LDAI_OUTPUT="$OUT_DIR/OVITO-x86_64.AppImage"
+export LDAI_OUTPUT="$OUT_DIR/KINK-x86_64.AppImage"
 
 # linuxdeploy replaces the RUNPATH of every ELF file it touches with one that points to usr/lib only, which would
-# cut OVITO's plugins off from each other. Record the $ORIGIN-relative entries and put them back in front afterwards.
+# cut KINK's plugins off from each other. Record the $ORIGIN-relative entries and put them back in front afterwards.
 # Absolute entries (e.g. the HDF5 directory of the build machine) are dropped so that the bundled copy wins.
 declare -A RUNPATHS
 while IFS= read -r -d '' elf; do
     rp=$(patchelf --print-rpath "$elf" 2>/dev/null | tr ':' '\n' | grep '^\$ORIGIN' | paste -sd: -) || true
     if [ -n "$rp" ]; then RUNPATHS["$elf"]=$rp; fi
-done < <(find "$APPDIR/usr/bin" "$APPDIR/usr/lib/ovito" -type f -print0)
+done < <(find "$APPDIR/usr/bin" "$APPDIR/usr/lib/kink" -type f -print0)
 
-# Some of OVITO's libraries (libovito_netcdf.so) link to Core.so without a RUNPATH to it; at run time it is already
+# Some of KINK's libraries (libkink_netcdf.so) link to Core.so without a RUNPATH to it; at run time it is already
 # loaded, but linuxdeploy resolves every file on its own.
-export LD_LIBRARY_PATH="$APPDIR/usr/lib/ovito:$APPDIR/usr/lib/ovito/plugins${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$APPDIR/usr/lib/kink:$APPDIR/usr/lib/kink/plugins${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-# All of OVITO's theme icons are SVG files, and Qt's theme icon loader only considers SVG files when the SVG icon
+# All of KINK's theme icons are SVG files, and Qt's theme icon loader only considers SVG files when the SVG icon
 # engine plugin is present. linuxdeploy-plugin-qt deploys the SVG image format plugin but not the icon engine, which
 # left every icon-only button (command panel tabs, viewport maximize) blank.
 QT_PLUGIN_DIR=$("$QMAKE" -query QT_INSTALL_PLUGINS)
@@ -65,13 +65,13 @@ cp "$QT_PLUGIN_DIR/iconengines/libqsvgicon.so" "$APPDIR/usr/plugins/iconengines/
 cd "$OUT_DIR"
 "$TOOLS/linuxdeploy-x86_64.AppImage" \
     --appdir "$APPDIR" \
-    --executable "$APPDIR/usr/bin/ovito" \
-    --deploy-deps-only "$APPDIR/usr/lib/ovito" \
-    --deploy-deps-only "$APPDIR/usr/lib/ovito/plugins" \
+    --executable "$APPDIR/usr/bin/kink" \
+    --deploy-deps-only "$APPDIR/usr/lib/kink" \
+    --deploy-deps-only "$APPDIR/usr/lib/kink/plugins" \
     --deploy-deps-only "$APPDIR/usr/plugins/iconengines" \
-    --desktop-file "$HERE/package/ovito.desktop" \
+    --desktop-file "$HERE/package/kink.desktop" \
     --icon-file "$REPO/doc/manual/images/team/kink_logo_256.png" \
-    --icon-filename ovito \
+    --icon-filename kink \
     --plugin qt
 
 for elf in "${!RUNPATHS[@]}"; do
@@ -79,8 +79,8 @@ for elf in "${!RUNPATHS[@]}"; do
     case ":$current:" in *":${RUNPATHS[$elf]}:"*) continue ;; esac
     patchelf --set-rpath "${RUNPATHS[$elf]}${current:+:$current}" "$elf"
 done
-echo "RUNPATH of usr/bin/ovito: $(patchelf --print-rpath "$APPDIR/usr/bin/ovito")"
-echo "RUNPATH of Core.so:       $(patchelf --print-rpath "$APPDIR/usr/lib/ovito/plugins/Core.so")"
+echo "RUNPATH of usr/bin/kink: $(patchelf --print-rpath "$APPDIR/usr/bin/kink")"
+echo "RUNPATH of Core.so:       $(patchelf --print-rpath "$APPDIR/usr/lib/kink/plugins/Core.so")"
 
 for plugin in iconengines/libqsvgicon.so imageformats/libqsvg.so platforms/libqxcb.so; do
     [ -f "$APPDIR/usr/plugins/$plugin" ] || { echo "ERROR: Qt plugin $plugin is missing from the AppDir"; exit 1; }

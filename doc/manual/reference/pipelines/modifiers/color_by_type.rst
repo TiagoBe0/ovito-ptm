@@ -1,6 +1,6 @@
 .. _particles.modifiers.color_by_type:
 
-Color by type |ovito-pro|
+Color by type |kink-pro|
 -------------------------
 
 .. image:: /images/modifiers/color_by_type_panel.png
@@ -32,7 +32,7 @@ particle properties of a molecule, respectively:
   :width: 65%
 
 The *Color by type* modifier lets you color particles and bonds based on some *discrete* property with predefined named types.
-OVITO furthermore offers the :ref:`particles.modifiers.color_coding` modifier, which is the right tool to visualize the values of *continuous* properties. 
+Kink furthermore offers the :ref:`particles.modifiers.color_coding` modifier, which is the right tool to visualize the values of *continuous* properties. 
 
 Parameters
 """"""""""
@@ -53,7 +53,7 @@ Color only selected elements
 
   The option :guilabel:`Clear selection` option tells the modifier to reset the element selection after 
   it has assigned the colors. This is useful in order to see the assigned colors in the interactive viewports of
-  OVITO, which may otherwise be masked by the red highlighting color used for rendering selected elements.
+  Kink, which may otherwise be masked by the red highlighting color used for rendering selected elements.
 
 Types
   The list of types defined by the selected input property and their associated colors. 
@@ -63,4 +63,4 @@ Types
   
 .. seealso::
 
-  :py:class:`ovito.modifiers.ColorByTypeModifier` (Python API)
+  :py:class:`kink.modifiers.ColorByTypeModifier` (Python API)

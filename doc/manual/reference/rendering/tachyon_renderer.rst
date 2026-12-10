@@ -1,6 +1,6 @@
 .. _rendering.tachyon_renderer:
 
-Tachyon renderer |ovito-pro|
+Tachyon renderer |kink-pro|
 ============================
 
 .. image:: /images/rendering/tachyon_renderer_panel.*
@@ -51,4 +51,4 @@ Depth of field
 
 .. seealso::
 
-  :py:class:`~ovito.vis.TachyonRenderer` (Python API)
+  :py:class:`~kink.vis.TachyonRenderer` (Python API)

@@ -3,7 +3,7 @@
 Bonds
 -----
 
-Bonds represent connections between pairs of :ref:`particles <scene_objects.particles>`. In OVITO, they are managed as a separate
+Bonds represent connections between pairs of :ref:`particles <scene_objects.particles>`. In Kink, they are managed as a separate
 topological data structure that stores connectivity information -- a list of index pairs referring to the particle list -- along with
 any additional bond properties.
 
@@ -13,7 +13,7 @@ The example below shows a simple molecule consisting of three atoms and two bond
   :width: 80%
 
 The bond list is an optional component of a :ref:`molecular dataset <usage.data_model>`. Its presence depends on the imported :ref:`simulation file format <file_formats.input>`;
-some formats include bond data, while others do not. If bonds are missing, you can generate them dynamically in OVITO using
+some formats include bond data, while others do not. If bonds are missing, you can generate them dynamically in Kink using
 the :ref:`particles.modifiers.create_bonds` modifier -- or the file importer may provide a built-in way to create ad-hoc bonds based on
 the chemical species and separation of the atoms.
 
@@ -24,20 +24,20 @@ Bond properties
 """""""""""""""
 
 Like particles, bonds can have additional attributes known as *bond properties*. One commonly used property is ``Bond Type``,
-an integer identifier similar to ``Particle Type``. This property allows OVITO to associate different colors with different types of bonds
+an integer identifier similar to ``Particle Type``. This property allows Kink to associate different colors with different types of bonds
 and is often used in molecular dynamics simulations to distinguish force field interaction types.
 
-You can also control the display color on a per-bond basis by setting the ``Color`` property in OVITO. The :ref:`particles.modifiers.color_coding`
+You can also control the display color on a per-bond basis by setting the ``Color`` property in Kink. The :ref:`particles.modifiers.color_coding`
 modifier is a common tool for setting bond colors based on other quantities associated with the bonds.
 
 The ``Topology`` property, always present in bond datasets, defines the actual connectivity between particles as index pairs.
-If particles are deleted from the system, OVITO automatically updates these indices to maintain consistency with the particles.
+If particles are deleted from the system, Kink automatically updates these indices to maintain consistency with the particles.
 
 You can inspect all bond properties using the **Bonds** tab in the :ref:`data inspector panel <data_inspector.bonds>` beneath the viewport(s).
 The :ref:`particles.modifiers.bond_analysis` modifier is a useful tool for computing statistical properties of the bond network,
 such as bond length or bond angle histograms.
 
-Additional bond generation tools in OVITO include the :ref:`particles.modifiers.voronoi_analysis` modifier, which creates bonds
+Additional bond generation tools in Kink include the :ref:`particles.modifiers.voronoi_analysis` modifier, which creates bonds
 between nearest-neighbor particles. Bonds and their properties can also be manipulated using general-purpose modifiers such as:
 
 - :ref:`particles.modifiers.compute_property` -- Compute and assign new bond properties.
@@ -51,7 +51,7 @@ between nearest-neighbor particles. Bonds and their properties can also be manip
 Special bond properties
 """""""""""""""""""""""
 
-Some bond properties play a key role in OVITO, affecting visualization of the bonds.
+Some bond properties play a key role in Kink, affecting visualization of the bonds.
 The table below describes these special properties:
 
 ========================= ========================== =======================================================================================
@@ -68,4 +68,4 @@ Bond property             Data type (components)     Description
 
 .. seealso::
 
-  :py:class:`ovito.data.Bonds` (Python API)
+  :py:class:`kink.data.Bonds` (Python API)

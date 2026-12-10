@@ -1,6 +1,6 @@
 .. _particles.modifiers.find_rings:
 
-Find rings |ovito-pro|
+Find rings |kink-pro|
 ----------------------
 
 .. image:: /images/modifiers/find_rings_panel.png
@@ -11,7 +11,7 @@ Find rings |ovito-pro|
 
 This modifier identifies and visualizes ring structures formed by :ref:`bonds <scene_objects.bonds>` between particles.
 
-You can load the bonds needed by this modifier either from a file or generate it within OVITO using the :ref:`particles.modifiers.create_bonds` modifier.
+You can load the bonds needed by this modifier either from a file or generate it within Kink using the :ref:`particles.modifiers.create_bonds` modifier.
 
 .. _particles.modifiers.find_rings.definition:
 
@@ -50,4 +50,4 @@ Ring polygons
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.FindRingsModifier` (Python API)
+  :py:class:`kink.modifiers.FindRingsModifier` (Python API)

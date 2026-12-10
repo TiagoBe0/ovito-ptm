@@ -33,7 +33,7 @@ Flat shading
 Coloring
   You can choose between uniform coloring of all arrows and pseudo-coloring of the individual arrow glyphs
   based on some scalar property associated with the particles. When you activate the :guilabel:`Color mapping` option,
-  OVITO shows a separate panel letting you pick the source property for the pseudo-coloring
+  Kink shows a separate panel letting you pick the source property for the pseudo-coloring
   and configure the color transfer function.
 
   .. hint::
@@ -61,4 +61,4 @@ Offset (XYZ)
 
 .. seealso::
 
-  :py:class:`ovito.vis.VectorVis` (Python API)
+  :py:class:`kink.vis.VectorVis` (Python API)

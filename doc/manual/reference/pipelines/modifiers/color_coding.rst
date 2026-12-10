@@ -25,7 +25,7 @@ The field :guilabel:`Operate on` selects the type of data elements the modifier 
   Mesh faces       Colors the facets of a :ref:`surface mesh <scene_objects.surface_mesh>` according to a local property.
   Mesh vertices    Colors the vertices of a :ref:`surface mesh <scene_objects.surface_mesh>` according to a local property.
   Mesh regions     Colors the volumetric components of a :ref:`surface mesh <scene_objects.surface_mesh>`.
-  Lines            Colors :ref:`Lines <scene_objects.lines>` created by the :ref:`particles.modifiers.generate_trajectory_lines` modifier or the or added using the :py:attr:`DataCollection.lines.create() <ovito.data.DataCollection.lines>` method.
+  Lines            Colors :ref:`Lines <scene_objects.lines>` created by the :ref:`particles.modifiers.generate_trajectory_lines` modifier or the or added using the :py:attr:`DataCollection.lines.create() <kink.data.DataCollection.lines>` method.
   ================ =================================================================================
 
 The color getting assigned to an element (e.g. a particle) is determined by the modifier as follows:
@@ -48,7 +48,7 @@ Custom color gradients
 The modifier offers a set of predefined color gradients that you can choose from. If you would like to define your
 own type of color map instead, select :guilabel:`Load custom color map...` from the gradients list.
 The program will ask you to pick an image file on your computer containing the custom color gradient.
-You can prepare such a file using any image editing program. OVITO will use the RGB colors
+You can prepare such a file using any image editing program. Kink will use the RGB colors
 of one row of pixels of the imported image to generate the user-defined color map. Here are two examples of color gradient images:
 
 +-----------------------------------------------------------+
@@ -96,10 +96,10 @@ Color only selected elements
   This option restricts the assignment of colors to currently selected particles or bonds. The colors of unselected particles or bonds will remain unchanged.
 
 Keep selection
-  OVITO highlights selected particles in red in the interactive viewports.
+  Kink highlights selected particles in red in the interactive viewports.
   Since this would mask the actual colors assigned by this modifier, the modifier clears the current selection by default.
   This option retains the current selection so that it remains available to subsequent modifiers in the data pipeline.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ColorCodingModifier` (Python API)
+  :py:class:`kink.modifiers.ColorCodingModifier` (Python API)

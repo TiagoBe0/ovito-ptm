@@ -1,6 +1,6 @@
 .. _particles.modifiers.reduce_property:
 
-Reduce property |ovito-pro|
+Reduce property |kink-pro|
 ---------------------------
 
 .. image:: /images/modifiers/reduce_property_panel.png
@@ -54,11 +54,11 @@ The option :guilabel:`Use only selected elements` restricts the computation to t
 Note that the *Argmin* and *Argmax* operations still return an index into the full list of elements in this case.
 
 The modifier stores the computed value as a :ref:`global attribute <usage.global_attributes>`, which can be accessed in the
-:ref:`data inspector <data_inspector.attributes>` panel of OVITO.
+:ref:`data inspector <data_inspector.attributes>` panel of Kink.
 
 The reduction is computed only for the current trajectory frame. To compute an average over multiple frames, you can additionally use the
 :ref:`particles.modifiers.time_averaging` modifier.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ReducePropertyModifier` (Python API)
+  :py:class:`kink.modifiers.ReducePropertyModifier` (Python API)

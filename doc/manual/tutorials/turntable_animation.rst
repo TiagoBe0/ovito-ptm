@@ -16,12 +16,12 @@ Step 1: Load simulation file
 Start by downloading the simulation file
 `C60_impact.nc <https://gitlab.com/ovito-org/ovito-sample-data/-/raw/master/NetCDF/C60_impact.nc?inline=false>`__
 for this tutorial to your computer. The file contains a short MD trajectory of a C\ :sub:`60` molecule striking a surface. Use the :menuselection:`File --> Load File` function
-to open the file :file:`C60_impact.nc` in OVITO.
+to open the file :file:`C60_impact.nc` in Kink.
 
 Step 2: Extract a static snapshot
 """""""""""""""""""""""""""""""""
 
-The loaded trajectory file contains 12 simulation frames, indicated in the timeline of OVITO. However, the aim of this tutorial is to
+The loaded trajectory file contains 12 simulation frames, indicated in the timeline of Kink. However, the aim of this tutorial is to
 create an animation in which only the camera is moving around a single, static snapshot of the simulation. Thus, we first need to isolate
 one particular frame from the loaded trajectory.
 
@@ -29,7 +29,7 @@ In the :ref:`External file <scene_objects.file_source>` panel, press the `Playba
 :ref:`Configure Trajectory Playback <scene_objects.file_source.configure_playback>` dialog.
 Activate the option :guilabel:`Extract a static frame` and choose the simulation timestep for which you would like to create a turntable animation.
 
-The timeline of OVITO no longer shows the original series of trajectory frames now - as if you had loaded a data file containing just a single simulation snapshot.
+The timeline of Kink no longer shows the original series of trajectory frames now - as if you had loaded a data file containing just a single simulation snapshot.
 
 Step 3: Adjust center of rotation
 """""""""""""""""""""""""""""""""
@@ -38,11 +38,11 @@ Step 3: Adjust center of rotation
   :width: 22px
   :alt: Rotate tool
 
-OVITO's animation capabilities only allow you to move the virtual camera on straight paths through the three-dimensional scene. Thus,
+Kink's animation capabilities only allow you to move the virtual camera on straight paths through the three-dimensional scene. Thus,
 revolving the camera in a circular orbit around an object requires a different approach. Instead of
 animating the camera itself, we are going to rotate the simulation model while keeping the camera fixed.
 
-You can adjust the rotation of the whole model, relative to the global scene coordinate system, using the `Rotate` tool |rotate-tool-button| found in the main toolbar of OVITO.
+You can adjust the rotation of the whole model, relative to the global scene coordinate system, using the `Rotate` tool |rotate-tool-button| found in the main toolbar of Kink.
 After activating this mode, three numeric input fields appear in the status bar at the bottom of the program window, which let you
 adjust the current `Euler angles <https://en.wikipedia.org/wiki/Euler_angles>`__ of the selected object, i.e., its rotation around the three axes of the global coordinate system.
 For a turntable animation, we will have to vary the third Euler angle (Z), which specifies the object's rotation around the z-axis.
@@ -84,9 +84,9 @@ Step 4: Set animation length
    :width: 30%
    :align: right
 
-Rendering an animation video in OVITO requires a finite timeline, i.e., an interval of :ref:`animation frames <usage.animation.frames>`.
+Rendering an animation video in Kink requires a finite timeline, i.e., an interval of :ref:`animation frames <usage.animation.frames>`.
 In step 2 above, we extracted a single snapshot from the loaded trajectory, which means the current timeline is degenerate and
-consists of one static frame only. OVITO automatically hides the time slider and disables the playback controls in such a case.
+consists of one static frame only. Kink automatically hides the time slider and disables the playback controls in such a case.
 
 Now you are going to override the length of the animation interval to explicitly define the duration of the turntable
 animation. Click |anim-settings-button| in the animation toolbar to open the :ref:`Animation settings dialog <animation.animation_settings_dialog>`.
@@ -104,7 +104,7 @@ Make sure the `Rotate` tool |rotate-tool-button| is still selected in the main t
 .. image:: /images/tutorials/turntable_animation/open_anim_key_dialog_button.jpg
    :width: 50%
 
-This opens the animation keys dialog window. OVITO's :ref:`parameter animation system <usage.animation>` is based on so-called *keyframes*, which
+This opens the animation keys dialog window. Kink's :ref:`parameter animation system <usage.animation>` is based on so-called *keyframes*, which
 means that the user specifies the value(s) of an animated parameter, for example the dataset's orientation, at specific
 points along the timeline. In between these keyframes, the program will automatically interpolate from one key value to the next
 to create a smooth transition.
@@ -112,7 +112,7 @@ to create a smooth transition.
 For animating one complete rotation of the dataset, i.e., revolving once by 360 degrees around the z-axis, two animation keys
 are required: A first one at the start of the animation interval (frame 0) and a second one at the end of the interval (frame 100).
 The first key brings the object into its standard orientation (zero degrees), while the second key specifies a full 360° turn.
-Note that, visually, the start and end orientations are indistinguishable, but OVITO keeps track of how many revolutions an object
+Note that, visually, the start and end orientations are indistinguishable, but Kink keeps track of how many revolutions an object
 has performed.
 
 Use the :guilabel:`+` button in the animation keys dialog to create the second key at the end of the animation interval
@@ -127,7 +127,7 @@ and a signed rotation angle around that axis.
 Further information
 """""""""""""""""""
 
-Like the object rotation in this tutorial, many other parameters can be animated as well in OVITO using the same keyframe-based mechanism;
+Like the object rotation in this tutorial, many other parameters can be animated as well in Kink using the same keyframe-based mechanism;
 for example, the position and orientation of a :ref:`particles.modifiers.slice` plane, the iso-level parameter
 of the :ref:`particles.modifiers.create_isosurface` modifier, or the transparency parameter of the :ref:`visual_elements.surface_mesh`
 visual element. Animatable parameters are recognizable by the small :guilabel:`A` button next to the parameter's input field.

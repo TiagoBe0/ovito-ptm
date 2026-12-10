@@ -55,11 +55,11 @@ do not exist.
 How to analyze the computation results
 """"""""""""""""""""""""""""""""""""""
 
-If you are interested in the indices computed by the modifier for a particular particle, you can open OVITO's
+If you are interested in the indices computed by the modifier for a particular particle, you can open Kink's
 :ref:`Data Inspector <data_inspector>` panel. It lists all properties of the particle, including the computed Voronoi indices.
 If you would like to perform a statistical analysis of the Voronoi polyhedra, e.g. to determine the Voronoi index vector that
-occurs most frequently in your system, then you can use OVITO's Python scripting interface to access the computed per-particle indices.
-You can find an example script in the :ref:`OVITO Python Reference <example_compute_voronoi_indices>`.
+occurs most frequently in your system, then you can use Kink's Python scripting interface to access the computed per-particle indices.
+You can find an example script in the :ref:`Kink Python Reference <example_compute_voronoi_indices>`.
 
 Input options
 """""""""""""
@@ -170,7 +170,7 @@ This can be done, for example, by using the :ref:`particles.modifiers.affine_tra
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.VoronoiAnalysisModifier` (Python API)
+  :py:class:`kink.modifiers.VoronoiAnalysisModifier` (Python API)
 
 .. versionadded:: 3.8.5
    Calculation of the ``Area`` and ``Voronoi Order`` per-face mesh properties

@@ -20,33 +20,33 @@
 //
 ////////////////////////////////////////////////////////////////////////////////////////
 
-#include <ovito/gui/desktop/GUI.h>
-#include <ovito/gui/desktop/app/GuiApplication.h>
+#include <kink/gui/desktop/GUI.h>
+#include <kink/gui/desktop/app/GuiApplication.h>
 
-#if defined(OVITO_BUILD_PLUGIN_PYSCRIPT) && !defined(OVITO_BUILD_BASIC)
-    // Explicitly build 'ovito' executable against Python library.
+#if defined(KINK_BUILD_PLUGIN_PYSCRIPT) && !defined(KINK_BUILD_BASIC)
+    // Explicitly build 'kink' executable against Python library.
     // The following include directive will pull in the Python headers.
-    #include <ovito/pyscript/PyScript.h>
+    #include <kink/pyscript/PyScript.h>
 #endif
 
 /**
  * This is the main entry point for the graphical desktop application.
  *
  * Note that most of the application logic is found in the Core and the Gui
- * library modules of OVITO, not in this executable module.
+ * library modules of Kink, not in this executable module.
  */
 int main(int argc, char** argv)
 {
-#if defined(OVITO_BUILD_PLUGIN_PYSCRIPT) && !defined(OVITO_BUILD_BASIC)
+#if defined(KINK_BUILD_PLUGIN_PYSCRIPT) && !defined(KINK_BUILD_BASIC)
     // This (useless) call to a Python C API function is needed to force-link the Python library into the executable.
-    // We have to make sure the Python lib gets loaded into process memory before any of OVITO's plugin Python modules
+    // We have to make sure the Python lib gets loaded into process memory before any of Kink's plugin Python modules
     // are loaded, because they depend on the Python lib but were not explicitly linking to it.
     if(Py_IsInitialized())
         return 1;
 #endif
 
     // Initialize the application.
-    Ovito::OORef<Ovito::GuiApplication> app = Ovito::OORef<Ovito::GuiApplication>::create();
+    Kink::OORef<Kink::GuiApplication> app = Kink::OORef<Kink::GuiApplication>::create();
 
     int exitCode = 1;
     if(app->initialize(argc, argv)) {

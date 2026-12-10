@@ -15,7 +15,7 @@ Non-spherical particle shapes
 
    User-defined particle shapes
 
-OVITO provides built-in support for various particle shapes beyond the default spherical shape:
+Kink provides built-in support for various particle shapes beyond the default spherical shape:
 
  - :ref:`Spheres <howto.aspherical_particles.spheres>`
  - :ref:`Ellipsoids <howto.aspherical_particles.ellipsoids>`
@@ -34,7 +34,7 @@ or specify it per particle type in the :ref:`Particle types <scene_objects.parti
 Controlling size and orientation of particles
 """""""""""""""""""""""""""""""""""""""""""""
 
-By assigning values to the following particle properties in OVITO, you can control the orientation and dimensions of
+By assigning values to the following particle properties in Kink, you can control the orientation and dimensions of
 individual particles:
 
    - ``Radius`` (scalar)
@@ -42,7 +42,7 @@ individual particles:
    - ``Orientation`` (X, Y, Z, W)
    - ``Superquadric Roundness`` (Phi, Theta)
 
-These properties can be assigned during data import by mapping corresponding file columns to the appropriate target properties in OVITO.
+These properties can be assigned during data import by mapping corresponding file columns to the appropriate target properties in Kink.
 You can also modify them later by inserting the :ref:`particles.modifiers.compute_property` modifier into the data pipeline.
 
 The orientation of non-spherical particles is controlled by the ``Orientation`` property, which consists of four components:
@@ -54,14 +54,14 @@ The orientation of non-spherical particles is controlled by the ``Orientation`` 
 This represents a `quaternion <https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation>`__, a mathematical construct
 used for three-dimensional rotations. Quaternions offer a more compact and numerically stable alternative to rotation matrices.
 
-OVITO follows the quaternion notation established by `Ken Shoemake <https://www.ljll.math.upmc.fr/~frey/papers/scientific%20visualisation/Shoemake%20K.,%20Quaternions.pdf>`__.
+Kink follows the quaternion notation established by `Ken Shoemake <https://www.ljll.math.upmc.fr/~frey/papers/scientific%20visualisation/Shoemake%20K.,%20Quaternions.pdf>`__.
 This notation may differ from other conventions found in literature, such as the `Wikipedia <https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation>`__ format, where quaternion components are often written as:
 
 .. math::
 
    (q_r, q_i, q_j, q_k) = (w', x', y', z')
 
-Thus, when importing quaternion data into OVITO, ensure the correct mapping of input components.
+Thus, when importing quaternion data into Kink, ensure the correct mapping of input components.
 
 The ``Orientation`` and ``Aspherical Shape`` properties are typically derived from simulation outputs.
 For example, in `LAMMPS`, the following script commands dump and export per-particle orientation and size information:
@@ -74,10 +74,10 @@ For example, in `LAMMPS`, the following script commands dump and export per-part
                                        c_orient[1] c_orient[2] c_orient[3] c_orient[4] &
                                        c_diameter[1] c_diameter[2] c_diameter[3]
 
-When :ref:`importing the dump file into OVITO <file_formats.input.lammps_dump.property_mapping>`, ensure that the ``quati``, ``quatj``, ``quatk``, and ``quatw`` attributes are correctly mapped to the
+When :ref:`importing the dump file into Kink <file_formats.input.lammps_dump.property_mapping>`, ensure that the ``quati``, ``quatj``, ``quatk``, and ``quatw`` attributes are correctly mapped to the
 ``Orientation.X``, ``Orientation.Y``, ``Orientation.Z``, and ``Orientation.W`` particle properties (in this exact order).
 
-OVITO can automatically establish this mapping if the `column names in the LAMMPS dump file are properly assigned <https://docs.lammps.org/dump_modify.html>`__:
+Kink can automatically establish this mapping if the `column names in the LAMMPS dump file are properly assigned <https://docs.lammps.org/dump_modify.html>`__:
 
 ::
 
@@ -89,7 +89,7 @@ which define the principal semi-axes of non-spherical particles as described bel
 
 .. note::
 
-   OVITO can automatically set up the correct mapping only if dump file column names are assigned as described :ref:`here <file_formats.input.lammps_dump.property_mapping>`.
+   Kink can automatically set up the correct mapping only if dump file column names are assigned as described :ref:`here <file_formats.input.lammps_dump.property_mapping>`.
    Otherwise, you may need to adjust the mapping manually in the :guilabel:`Edit column mapping` dialog, accessible from the :ref:`File import panel <file_formats.input.lammps_dump>`.
 
 .. _howto.aspherical_particles.spheres:
@@ -125,7 +125,7 @@ The `ellipsoid <https://en.wikipedia.org/wiki/Ellipsoid>`__ particle shape is de
 
 The lengths of the principal semi-axes :math:`a`, :math:`b`, :math:`c` of the ellipsoid are controlled by the per-particle property ``Aspherical Shape``,
 which has three components `X`, `Y`, and `Z` (all positive). If all three components of the property are zero for a particle,
-OVITO falls back to :math:`a=b=c=r`, with :math:`r` being the spherical radius of the particle as defined above.
+Kink falls back to :math:`a=b=c=r`, with :math:`r` being the spherical radius of the particle as defined above.
 
 .. _howto.aspherical_particles.superquadrics:
 
@@ -143,7 +143,7 @@ The shape of `superquadric <https://en.wikipedia.org/wiki/Superquadrics>`__ part
 Like ellipsoidal particles, the superquadric shape has three semi-axes :math:`a`, :math:`b`, :math:`c`, which are specified by
 the ``Aspherical Shape`` particle property. The two parameters :math:`\phi` and :math:`\theta` are called *east-west* and *north-south* exponents and determine
 the blockiness/roundness of the superquadric ellipsoid. Both must be strictly positive. The normal sphere (or ellipsoid) is reproduced by setting :math:`\phi = \theta = 1`.
-In OVITO, the values of :math:`\phi` and :math:`\theta` are specified by the ``Superquadric Roundness`` property, which is a vector particle property having two components.
+In Kink, the values of :math:`\phi` and :math:`\theta` are specified by the ``Superquadric Roundness`` property, which is a vector particle property having two components.
 
 .. _howto.aspherical_particles.boxes:
 
@@ -155,8 +155,8 @@ Boxes
    :align: right
 
 The size of box-shaped particles is given by the semi-axes :math:`a`, :math:`b`, :math:`c`, which are multiplied by a factor of two to yield the edge lengths of the box along the
-Cartesian coordinate axes. In OVITO, the semi-axes are determined by the particle property ``Aspherical Shape``, which has three components.
-If not present, or if the components of ``Aspherical Shape`` are zero for a particle, OVITO falls back to using the ``Radius`` particle property and renders a cube.
+Cartesian coordinate axes. In Kink, the semi-axes are determined by the particle property ``Aspherical Shape``, which has three components.
+If not present, or if the components of ``Aspherical Shape`` are zero for a particle, Kink falls back to using the ``Radius`` particle property and renders a cube.
 
 .. _howto.aspherical_particles.cylinders:
 
@@ -165,7 +165,7 @@ Cylinders
 
 The cylindrical shape is given by the radius :math:`r` and the height :math:`h` (in the local coordinate system of the cylinder). The natural orientation of the cylinder is along the positive z-axis,
 with an optional rotation specified by the ``Orientation`` particle property. :math:`r` and :math:`h` are determined by the particle property components ``Aspherical Shape.X`` and ``Aspherical Shape.Z``.
-The second vector component (`Y`) is ignored. If ``Aspherical Shape`` is not defined, OVITO will fall back to :math:`h = 2 r`, with :math:`r` taken from the ``Radius`` property instead.
+The second vector component (`Y`) is ignored. If ``Aspherical Shape`` is not defined, Kink will fall back to :math:`h = 2 r`, with :math:`r` taken from the ``Radius`` property instead.
 
 .. _howto.aspherical_particles.capsules:
 
@@ -176,7 +176,7 @@ Spherocylinders (capsules)
    :width: 25%
    :align: right
 
-The size of spherocylindrical particles is controlled in the same way as cylindrical particles. OVITO additionally renders two hemispheres at each end of the cylinder, extending its height.
+The size of spherocylindrical particles is controlled in the same way as cylindrical particles. Kink additionally renders two hemispheres at each end of the cylinder, extending its height.
 
 .. _howto.aspherical_particles.circles_and_squares:
 
@@ -190,7 +190,7 @@ and the ``Orientation`` particle property, if present, is ignored. In other word
 
 .. note::
 
-  Rendering of flat circles and squares is only possible with the :ref:`OpenGL renderer <rendering.opengl_renderer>` of OVITO. The :ref:`Tachyon <rendering.tachyon_renderer>` and :ref:`OSPRay <rendering.ospray_renderer>` rendering engines
+  Rendering of flat circles and squares is only possible with the :ref:`OpenGL renderer <rendering.opengl_renderer>` of Kink. The :ref:`Tachyon <rendering.tachyon_renderer>` and :ref:`OSPRay <rendering.ospray_renderer>` rendering engines
   do not support this kind of particle shape.
 
 .. _howto.aspherical_particles.user_shapes:
@@ -203,12 +203,12 @@ User-defined shapes
    :align: right
 
 On the level of individual particle types, you can assign custom particle shapes imported from external geometry files.
-OVITO supports loading general polyhedral meshes, which can serve as user-defined particle shapes, from various :ref:`file input formats <file_formats.input>`
+Kink supports loading general polyhedral meshes, which can serve as user-defined particle shapes, from various :ref:`file input formats <file_formats.input>`
 such as STL, OBJ, or VTK/VTP.
 
-Some simulation formats such as HOOMD/GSD can embed information on particle shapes directly in the simulation output file, which will be :ref:`picked up by OVITO automatically <file_formats.input.gsd>`.
+Some simulation formats such as HOOMD/GSD can embed information on particle shapes directly in the simulation output file, which will be :ref:`picked up by Kink automatically <file_formats.input.gsd>`.
 In most cases, however, you'll have to load the user-defined particle shape by hand for each particle type in the :ref:`Particle types <scene_objects.particle_types>` panel.
-Set the particle type's :guilabel:`Shape` to `Mesh/User-defined` and import the shape geometry from a file that you have prepared outside of OVITO.
+Set the particle type's :guilabel:`Shape` to `Mesh/User-defined` and import the shape geometry from a file that you have prepared outside of Kink.
 
 The vertex coordinates of the loaded polyhedral mesh get scaled by the value of the ``Radius`` property of each particle (if present)
 and rotated by the quaternion stored in the ``Orientation`` property (if present). Alternatively, you can set the

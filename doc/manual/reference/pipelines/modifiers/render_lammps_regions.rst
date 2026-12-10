@@ -1,6 +1,6 @@
 .. _modifiers.render_lammps_regions:
 
-Render LAMMPS regions |ovito-pro|
+Render LAMMPS regions |kink-pro|
 ---------------------------------
 
 .. versionadded:: 3.8.0
@@ -27,7 +27,7 @@ The modifier panel lets you enter one or more `LAMMPS region commands <https://d
 The modifier interprets these text commands and generates a renderable :ref:`surface mesh <scene_objects.surface_mesh>` object
 consisting of multiple mesh parts, one for each region command, as depicted on the right.
 Furthermore, the list of generated surface mesh regions is accessible on the :guilabel:`Surfaces` tab of
-OVITO's :ref:`data inspector <data_inspector>`:
+Kink's :ref:`data inspector <data_inspector>`:
 
 .. image:: /images/modifiers/render_lammps_regions_data_inspector.*
   :width: 60%
@@ -55,8 +55,8 @@ This modifier currently supports the following LAMMPS `region styles and keyword
 Following the LAMMPS `parsing rules <https://docs.lammps.org/Commands_parse.html>`__, if a line ends with "&",
 the command is expected to continue on the following line.
 
-In OVITO, all regions have to be defined in simulation **box units**. Lattice units are *not* supported, because
-OVITO has no notion of lattices defined in LAMMPS.
+In Kink, all regions have to be defined in simulation **box units**. Lattice units are *not* supported, because
+Kink has no notion of lattices defined in LAMMPS.
 
 LAMMPS equal-style variables of the form ``v_...`` are **not** supported either. This means you cannot create
 dynamic regions with time-dependent position or orientation. Please replace variables with their literal values
@@ -89,4 +89,4 @@ Futhermore, the :guilabel:`Cap polygons` option activates the display of caps wh
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.RenderLAMMPSRegionsModifier` (Python API)
+  :py:class:`kink.modifiers.RenderLAMMPSRegionsModifier` (Python API)

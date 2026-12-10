@@ -13,32 +13,32 @@ User interface options
 """"""""""""""""""""""
 
 Enable automatic dark mode
-  Lets OVITO use a UI color scheme that matches the current light/dark mode settings of the operating system.
+  Lets Kink use a UI color scheme that matches the current light/dark mode settings of the operating system.
   This option is permanently active on Linux and macOS platforms. Note that the :ref:`color of the viewport windows <application_settings.viewports>`
   is controlled by a separate option.
 
 Use separate working directories for data import/export and session states
-  If this is turned on, OVITO remembers across program sessions the most recently used folders
+  If this is turned on, Kink remembers across program sessions the most recently used folders
   for different file I/O operations, e.g., data file import & export,
   session state loading & saving, or image output.
 
   When off, the global working directory is used as initial choice in all file selection dialogs.
-  It typically depends on where OVITO was launched from (on the command line).
+  It typically depends on where Kink was launched from (on the command line).
 
 Sort list of available modifiers by category
-  If turned on, the :ref:`list of available modifiers <particles.modifiers>` displayed by OVITO
+  If turned on, the :ref:`list of available modifiers <particles.modifiers>` displayed by Kink
   is sub-divided into functional groups. If turned off, modifiers are offered in the form of a single, alphabetically
   ordered list.
 
 Data import options
 """""""""""""""""""
 
-Import multiple files of the same type |ovito-pro|
+Import multiple files of the same type |kink-pro|
   This option controls what should happen when you import multiple files of the same
-  file format. By default, OVITO loads the selected files as frames of a trajectory sequence, which can be played
+  file format. By default, Kink loads the selected files as frames of a trajectory sequence, which can be played
   back as an animation. Alternatively, you can choose to import each file as a separate
   data pipeline and show all datasets side by side.
-  The latter option requires OVITO Pro, because only this edition supports adding more than
+  The latter option requires Kink Pro, because only this edition supports adding more than
   one pipeline to the visualization scene.
 
 Program updates

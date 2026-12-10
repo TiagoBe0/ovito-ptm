@@ -1,6 +1,6 @@
 .. _modifiers.shrink_wrap_box:
 
-Shrink-wrap simulation box |ovito-pro|
+Shrink-wrap simulation box |kink-pro|
 --------------------------------------
 
 This modifier changes the simulation cell to tightly fit the particle model.

@@ -24,12 +24,12 @@ The reader handles files written by the following LAMMPS dump styles:
 
 .. note::
 
-  Dump styles ``cfg``, ``xyz``, ``local``, ``xtc`` and ``netcdf`` are handled by :ref:`different file format readers <file_formats.input>` of OVITO.
+  Dump styles ``cfg``, ``xyz``, ``local``, ``xtc`` and ``netcdf`` are handled by :ref:`different file format readers <file_formats.input>` of Kink.
 
 The reader can parse gzipped dump files (".gz" suffix) and zstd compressed dump files (".zst" suffix) directly.
 In addition to the text-based format, *binary* dump files (".bin" suffix) can be read.
 
-OVITO can process trajectories from a single large dump file or from a sequence of smaller dump files
+Kink can process trajectories from a single large dump file or from a sequence of smaller dump files
 (written by LAMMPS when the output filename contains a "*" wildcard character).
 It can even concatenate a long trajectory from several dump files, each containing multiple frames.
 
@@ -41,28 +41,28 @@ LAMMPS ``dump_modify`` options
 """"""""""""""""""""""""""""""
 
 LAMMPS lets you configure the dump output through its `dump_modify command <https://docs.lammps.org/dump_modify.html>`__.
-OVITO provides support for the following dump_modify keywords:
+Kink provides support for the following dump_modify keywords:
 
   - The `time` keyword makes LAMMPS write the current elapsed simulation time to the dump file.
-    In OVITO, the time value of each trajectory frame is made available as a :ref:`global attribute <usage.global_attributes>` named "Time".
+    In Kink, the time value of each trajectory frame is made available as a :ref:`global attribute <usage.global_attributes>` named "Time".
     The timestep number, which is always present, is made available as global attribute "Timestep".
 
   - The `units` keyword makes LAMMPS write two extra lines "ITEM: UNITS" to the dump file header.
-    OVITO currently ignores this information, since the program has no internal unit system (all quantities are treated as being without units).
+    Kink currently ignores this information, since the program has no internal unit system (all quantities are treated as being without units).
 
   - The `sort` keyword requests LAMMPS to output the list of atoms to the dump file in sorted order (by unique atom ID).
-    This option is normally not needed, because OVITO accepts an unsorted list of atoms and can handle trajectories in which the storage
-    order of atoms varies throughout a simulation (which is common in LAMMPS). OVITO maintains the original order in which atoms appear in the dump file.
+    This option is normally not needed, because Kink accepts an unsorted list of atoms and can handle trajectories in which the storage
+    order of atoms varies throughout a simulation (which is common in LAMMPS). Kink maintains the original order in which atoms appear in the dump file.
     Unique atom IDs (if present as a separate column in the dump file) are used to identify individual atoms in different trajectory frames.
-    Nevertheless, if desired, the dump file reader provides a user option requesting OVITO to sort the atoms by ID during data import
+    Nevertheless, if desired, the dump file reader provides a user option requesting Kink to sort the atoms by ID during data import
     (``sort_particles=True`` keyword parameter in Python, see below). This option makes the ordering of
-    atoms stable within OVITO even if the `sort` keyword was not used at the time LAMMPS wrote the dump file.
+    atoms stable within Kink even if the `sort` keyword was not used at the time LAMMPS wrote the dump file.
 
   - The `colname` keyword lets you override the column names in the dump file, which are otherwise automatically
     chosen by LAMMPS. This gives you full control over how the information in the dump file will be mapped to particle properties in
-    OVITO, see the next section.
+    Kink, see the next section.
 
-  - The `thermo` keyword tells LAMMPS to include the current thermo data in *yaml* style dump files. OVITO imports
+  - The `thermo` keyword tells LAMMPS to include the current thermo data in *yaml* style dump files. Kink imports
     the thermo values as :ref:`global attributes <usage.global_attributes>`.
 
   - The `triclinic/general` keyword tells LAMMPS to write the simulation cell in a new `general triclinic format <https://docs.lammps.org/Howto_triclinic.html#general-triclinic-simulation-boxes-in-lammps>`__.
@@ -72,12 +72,12 @@ OVITO provides support for the following dump_modify keywords:
 Column-to-property mapping
 """"""""""""""""""""""""""
 
-The data columns of a dump file get mapped to corresponding :ref:`particle properties <usage.particle_properties>` within OVITO during file import.
+The data columns of a dump file get mapped to corresponding :ref:`particle properties <usage.particle_properties>` within Kink during file import.
 This happens automatically according to the following rules, but you can manually override the mapping if necessary by clicking the :guilabel:`Edit column mapping` button.
 For certain dump file columns, the file parser may perform an automatic conversion as described in the third table column.
 
 ========================== ================================ =========================
-LAMMPS column name         OVITO particle property          Comments
+LAMMPS column name         Kink particle property          Comments
 ========================== ================================ =========================
 x, y, z                    :guilabel:`Position`
 xu, yu, zu                 :guilabel:`Position`
@@ -112,38 +112,38 @@ c_cna                      :guilabel:`Structure Type`
 pattern                    :guilabel:`Structure Type`
 ========================== ================================ =========================
 
-Generally, file columns are mapped to the corresponding standard property in OVITO if their name
+Generally, file columns are mapped to the corresponding standard property in Kink if their name
 matches one of the predefined :ref:`particle properties <particle-properties-list>` (case insensitive).
 Spaces that are part of the standard property name must be left out, because LAMMPS dump files do not support column names containing spaces. For example,
 a dump file column named ``ParticleType`` will be mapped to the standard property :guilabel:`Particle Type`.
 
 For vectorial standard properties, a component name must be appended with a dot. For example, a dump file column
 named ``AsphericalShape.Z`` will automatically be mapped to the z-component of the :guilabel:`Aspherical Shape` standard property
-in OVITO. Note that you can use the LAMMPS `dump_modify colname` command to give the columns in your dump file specific names.
+in Kink. Note that you can use the LAMMPS `dump_modify colname` command to give the columns in your dump file specific names.
 
 File columns having any other name not listed in the table above and not being a :ref:`standard property name <particle-properties-list>`
-will get imported as user-defined particle properties in OVITO.
+will get imported as user-defined particle properties in Kink.
 
 .. _file_formats.input.lammps_dump.further_notes:
 
 Further notes
 """""""""""""
 
-- LAMMPS can perform 2d and 3d simulations (see `dimension <https://docs.lammps.org/dimension.html>`__ command) and OVITO can also treat a system
+- LAMMPS can perform 2d and 3d simulations (see `dimension <https://docs.lammps.org/dimension.html>`__ command) and Kink can also treat a system
   as either two- or three-dimensional (see :ref:`scene_objects.simulation_cell`). However, the dimensionality of a simulation is not encoded in the
-  dump file. OVITO assumes that the simulation is two-dimensional if the dump file contains no z-coordinates. You can override this after import if necessary.
+  dump file. Kink assumes that the simulation is two-dimensional if the dump file contains no z-coordinates. You can override this after import if necessary.
 
 .. _file_formats.input.lammps_dump.python:
 
 Python parameters
 """""""""""""""""
 
-The file reader accepts the following optional keyword parameters in a call to the :py:func:`~ovito.io.import_file` or :py:meth:`~ovito.pipeline.FileSource.load` Python functions.
+The file reader accepts the following optional keyword parameters in a call to the :py:func:`~kink.io.import_file` or :py:meth:`~kink.pipeline.FileSource.load` Python functions.
 
 .. py:function:: import_file(location, columns = None, sort_particles = False)
   :noindex:
 
-  :param columns: A list of OVITO particle property names, one for each data column in the dump file. Overrides the mapping
+  :param columns: A list of Kink particle property names, one for each data column in the dump file. Overrides the mapping
                   that otherwise gets set up automatically as described above. List entries may be set to ``None``
                   to skip individual file columns during parsing.
   :type columns: list[str | None] | None

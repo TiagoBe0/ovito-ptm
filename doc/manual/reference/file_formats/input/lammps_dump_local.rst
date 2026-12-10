@@ -17,7 +17,7 @@ Supported format variants
 """""""""""""""""""""""""
 
 This reader specifically handles files written by the ``local`` `dump style <https://docs.lammps.org/dump.html>`__ of LAMMPS --
-in contrast to regular *atom* and *custom* dump files. The latter store only atomistic data and are handled by OVITO's regular
+in contrast to regular *atom* and *custom* dump files. The latter store only atomistic data and are handled by Kink's regular
 :ref:`file_formats.input.lammps_dump`.
 
 Since *dump local* files don't contain per-particle data but rather information related to interactions (bonds, angles, dihedrals, etc.),
@@ -32,7 +32,7 @@ the file's header. For example
 
   ITEM: NUMBER OF BONDS
 
-tells OVITO that the dump file contains a list of bonds and their properties. Instead of *"BONDS"* and *"ENTRIES"* (the default label), the reader also understands the labels:
+tells Kink that the dump file contains a list of bonds and their properties. Instead of *"BONDS"* and *"ENTRIES"* (the default label), the reader also understands the labels:
 
   - *"ANGLES"* for angular data
   - *"DIHEDRALS"* for dihedral data
@@ -48,7 +48,7 @@ to dump the current list of bonds in regular time intervals, you would use the f
   dump         bond_dump all local 100 bonds.dump c_bond[1] c_bond[2] c_bond[3]
   dump_modify  bond_dump label BONDS
 
-Furthermore, to make it easier for OVITO :ref:`to automatically recognize the meaning of the file's columns <file_formats.input.lammps_dump_local.property_mapping>`,
+Furthermore, to make it easier for Kink :ref:`to automatically recognize the meaning of the file's columns <file_formats.input.lammps_dump_local.property_mapping>`,
 you should give them names using the LAMMPS `dump_modify colname <https://docs.lammps.org/dump_modify.html>`__ command:
 
 .. code-block:: none
@@ -62,12 +62,12 @@ The reader can parse gzipped files (".gz" suffix) and zstd compressed files (".z
 Automatic column mapping
 """"""""""""""""""""""""
 
-OVITO uses the names of the columns in the dump local file to automatically map them to the right bond/angle/dihedral/improper properties in OVITO.
+Kink uses the names of the columns in the dump local file to automatically map them to the right bond/angle/dihedral/improper properties in Kink.
 It therefore is important to give the columns in your dump file meaningful names using the LAMMPS `dump_modify colname <https://docs.lammps.org/dump_modify.html>`__ command
 **already at simulation time**.
 
 **Bonds**
-  For *BONDS* dump files, the following column names are recognized by OVITO:
+  For *BONDS* dump files, the following column names are recognized by Kink:
 
     - *batom1* and *batom2* for the two atom IDs of the bond
     - *btype* for the bond type (optional)
@@ -88,7 +88,7 @@ It therefore is important to give the columns in your dump file meaningful names
                   colname 4 dist
 
 **Angles**
-  For *ANGLES* dump files, the following column names are recognized by OVITO:
+  For *ANGLES* dump files, the following column names are recognized by Kink:
 
     - *aatom1*, *aatom2*, and *aatom3* for the three atom IDs defining the angular interaction
     - *atype* for the angle type (optional)
@@ -110,7 +110,7 @@ It therefore is important to give the columns in your dump file meaningful names
                   colname 5 theta
 
 **Dihedrals**
-  For *DIHEDRALS* dump files, the following column names are recognized by OVITO:
+  For *DIHEDRALS* dump files, the following column names are recognized by Kink:
 
     - *datom1*, *datom2*, *datom3*, and *datom4* for the four atom IDs defining the dihedral interaction
     - *dtype* for the dihedral type (optional)
@@ -133,7 +133,7 @@ It therefore is important to give the columns in your dump file meaningful names
                   colname 6 phi
 
 **Impropers**
-  For *IMPROPERS* dump files, the following column names are recognized by OVITO:
+  For *IMPROPERS* dump files, the following column names are recognized by Kink:
 
     - *iatom1*, *iatom2*, *iatom3*, and *iatom4* for the four atom IDs defining the improper interaction
     - *itype* for the improper type (optional)
@@ -158,20 +158,20 @@ It therefore is important to give the columns in your dump file meaningful names
 Manual column mapping
 """""""""""""""""""""
 
-In case OVITO is unable to guess the correct mapping automatically, e.g., when the file's columns have user-defined names,
+In case Kink is unable to guess the correct mapping automatically, e.g., when the file's columns have user-defined names,
 you may need to specify the correct mapping by hand in the following dialog displayed by the file reader:
 
 .. image:: /images/io/lammps_dump_local_reader_mapping_dialog.*
   :width: 50%
 
-File columns get automatically mapped to corresponding standard properties in OVITO if their names
+File columns get automatically mapped to corresponding standard properties in Kink if their names
 match one of the predefined :ref:`standard bond properties <bond-properties-list>` (case insensitive).
 Spaces that are part of a standard property name must be left out, because LAMMPS dump files do not support column names containing spaces. For example,
 a dump file column named ``BondType`` will be mapped to the standard property :guilabel:`Bond Type`.
 
 For standard properties with multiple components, a component name must be appended with a dot. For example, a dump file column
 named ``ParticleIdentifiers.A`` will automatically be mapped to the second component of the :guilabel:`Particle Identifiers` :ref:`standard bond property <bond-properties-list>`
-in OVITO. Note that you can use the LAMMPS `dump_modify colname` command to give the columns in your dump file specific names.
+in Kink. Note that you can use the LAMMPS `dump_modify colname` command to give the columns in your dump file specific names.
 
 For further information on how to set up the bond property mapping correctly, see the :ref:`particles.modifiers.load_trajectory` modifier.
 
@@ -180,11 +180,11 @@ For further information on how to set up the bond property mapping correctly, se
 Python parameters
 """""""""""""""""
 
-The file reader accepts the following keyword parameters in a call to the :py:meth:`~ovito.pipeline.FileSource.load` Python function:
+The file reader accepts the following keyword parameters in a call to the :py:meth:`~kink.pipeline.FileSource.load` Python function:
 
 .. py:function:: load(location, columns = None)
   :noindex:
 
-  :param columns: A list of OVITO :ref:`bond/angle/dihedral/improper property <bond-properties-list>` names, one for each data column in the dump local file.
+  :param columns: A list of Kink :ref:`bond/angle/dihedral/improper property <bond-properties-list>` names, one for each data column in the dump local file.
                   List entries may be set to ``None`` to skip individual file columns during parsing.
   :type columns: list[str|None]

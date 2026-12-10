@@ -1,8 +1,8 @@
 ****************************************************************************************
-OVITO - Open Visualization Tool
+Kink - Open Visualization Tool
 ****************************************************************************************
 
-OVITO is a scientific data visualization and analysis software for atomistic and other
+Kink is a scientific data visualization and analysis software for atomistic and other
 particle-based simulations. Visit our website for more information:
 
    https://www.ovito.org/

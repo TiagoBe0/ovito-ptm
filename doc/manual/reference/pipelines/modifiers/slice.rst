@@ -37,7 +37,7 @@ planar cross-section from the volumetric field data:
 Parameters
 """"""""""
 
-Cartesian coordinates / Miller indices |ovito-pro|
+Cartesian coordinates / Miller indices |kink-pro|
   Selects whether the `Distance` and `Normal` parameters are specified in terms of
   the global Cartesian coordinate system or in `reciprocal cell space <https://en.wikipedia.org/wiki/Miller_index>`__.
 
@@ -79,7 +79,7 @@ Apply to selection only
 
 Visualize plane
   Lets the modifier generate polygonal geometry to visualize the plane in rendered images.
-  Otherwise the plane is only indicated in the interactive viewports of OVITO.
+  Otherwise the plane is only indicated in the interactive viewports of Kink.
 
 Operate on
   The field :guilabel:`Operate on` selects the type of data elements that will be sliced by the modifier:
@@ -119,4 +119,4 @@ See the :ref:`animation section <usage.animation>` of this manual for more infor
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.SliceModifier` (Python API)
+  :py:class:`kink.modifiers.SliceModifier` (Python API)

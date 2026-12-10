@@ -39,7 +39,7 @@ This mode can be used to create more smoothly looking animations from coarse sim
   :width: 50%
 
 In order to make use of this mode, you should reduce the playback rate of the loaded simulation sequence
-such that OVITO will render *N* output animation frames per input simulation snapshot.
+such that Kink will render *N* output animation frames per input simulation snapshot.
 See :ref:`this section <scene_objects.file_source.configure_playback>` on how to do this.
 The smooth trajectory modifier can then be applied to dynamically compute the particle positions at 
 intermediate sub-frames of the animation.
@@ -58,4 +58,4 @@ consecutive snapshots.
 
 .. seealso::
   
-  :py:class:`ovito.modifiers.SmoothTrajectoryModifier` (Python API)
+  :py:class:`kink.modifiers.SmoothTrajectoryModifier` (Python API)

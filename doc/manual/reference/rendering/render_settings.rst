@@ -12,11 +12,11 @@ e.g. resolution, output filename, background color, etc.
 It is found on the :guilabel:`Rendering` tab of the command panel as depicted in the screenshot.
 
 To start an image/movie rendering process, use the :guilabel:`Render active viewport` 
-button located at the bottom of the panel or the button in the toolbar located above the viewports. OVITO will always render the currently
+button located at the bottom of the panel or the button in the toolbar located above the viewports. Kink will always render the currently
 active viewport, which is indicated by a yellow border. Right-click in a viewport to make it the active one.
 
 By default, rendered images are displayed in the so-called frame buffer window after rendering is complete, but they are not automatically saved to disk. 
-That means they will be lost as soon as you close the frame buffer window or quit OVITO. To save rendered images, you can either use the :guilabel:`Save to file` function
+That means they will be lost as soon as you close the frame buffer window or quit Kink. To save rendered images, you can either use the :guilabel:`Save to file` function
 found in the toolbar of the frame buffer window after rendering is complete or activate the :guilabel:`Save to file` option in advance in the
 *Render settings* panel, which is described below.
 
@@ -40,7 +40,7 @@ Every Nth frame
 
 File number base
   When saving the frames of the animation as a series of image files (rather than a single movie file), 
-  OVITO automatically appends the frame number to the output filename. This setting lets you specify another base file number, 
+  Kink automatically appends the frame number to the output filename. This setting lets you specify another base file number, 
   i.e. an offset. This can be useful if you want to collect the video frames from several animation sequences
   in one directory and later combine them into one contiguous movie using an external video encoding software.
       
@@ -54,31 +54,31 @@ Preview visible region
   frame indicating the area that will be visible in the rendered output image. 
   The aspect ratio of the rectangular guide is determined by the output image width and height.
 
-Render all viewports |ovito-pro|
+Render all viewports |kink-pro|
   Activate this option to generate a composed output image with multiple side-by-side views of your 3d scene. 
   The arrangement of the views is determined by the current :ref:`layout of the interactive viewport windows <viewport_layouts>`. 
   Note that you can modify the number, size and layout of the viewports by dragging the vertical and horizontal lines separating
   the viewport windows.
 
 Save to file
-  This option tells OVITO to save the rendered image or movie to disk in addition to displaying it
+  This option tells Kink to save the rendered image or movie to disk in addition to displaying it
   in the frame buffer window. Use the :guilabel:`Choose...` button to pick an output filename.
   When rendering an animation sequence, all animation frames will be written to a single movie
   file if you pick a video format such as AVI or MPEG. If you choose an image format (e.g. PNG, JPEG),
-  OVITO will instead produce a sequence of image files, one per frame. In this case, the frame number will 
+  Kink will instead produce a sequence of image files, one per frame. In this case, the frame number will 
   automatically be appended to the base filename you provide. Alternatively, if the filename contains a "*"
   wildcard character, it will be replaced by the frame number.
 
 Background
   You can choose between a uniform background color and a transparent background.
-  In the latter case, OVITO will make those areas of the output image 
+  In the latter case, Kink will make those areas of the output image 
   transparent that are not covered by any objects. This is useful if you intend to
   put the image in front of some other background later, for instance on a presentation slide.
   Note that transparency information (*alpha channel*) must be 
   supported by the output format for this to work. Best choice is the PNG file format.
 
 Switch renderer
-  Use this button to select a different rendering engine. OVITO Pro offers
+  Use this button to select a different rendering engine. Kink Pro offers
   several rendering engines, which differ in terms of visual quality and rendering speed. 
   See the :ref:`Rendering <rendering>` page for a list of options.
   Each rendering engine has specific parameters and settings, which are displayed in the separate 

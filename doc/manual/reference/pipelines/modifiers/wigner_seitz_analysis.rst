@@ -59,7 +59,7 @@ numbers is equal to the number of sites in the reference configuration.
 Modifier inputs
 """""""""""""""
 
-The current simulation frame in OVITO is taken as the *displaced configuration* by the modifier.
+The current simulation frame in Kink is taken as the *displaced configuration* by the modifier.
 The *reference configuration* is by default taken from frame 0 of the loaded animation sequence (option :guilabel:`Upstream pipeline`).
 Alternatively, the modifier lets you load the reference site positions from a separate data file (option :guilabel:`External file`).
 
@@ -123,11 +123,11 @@ site of the reference crystal. The per-type occupancy numbers are output as
 vector components of the ``Occupancy`` particle property. For example, the
 property component ``Occupancy.1`` will contain the number of atoms of type 1 occupying a site.
 
-OVITO's particle selection tools, in particular the :ref:`particles.modifiers.expression_select`
+Kink's particle selection tools, in particular the :ref:`particles.modifiers.expression_select`
 modifier, can be used to select the sites that meet specific criteria, for example
 A-sites that are occupied by a B-atom (antisite). Another way of selecting this type of defect sites
-is using OVITO's scripting interface or OVITO's :ref:`particles.modifiers.python_script` modifier. You can find a detailed example in the
-documentation of the :py:class:`~ovito.modifiers.WignerSeitzAnalysisModifier` class.
+is using Kink's scripting interface or Kink's :ref:`particles.modifiers.python_script` modifier. You can find a detailed example in the
+documentation of the :py:class:`~kink.modifiers.WignerSeitzAnalysisModifier` class.
 
 Affine mapping of the simulation cell
 """""""""""""""""""""""""""""""""""""
@@ -135,7 +135,7 @@ Affine mapping of the simulation cell
 Note: This option applies only to systems with periodic boundary conditions. For non-periodic systems (and typically also for
 systems with mixed boundary conditions) it should remain turned off.
 
-The :guilabel:`Affine mapping` setting controls how OVITO treats situations in which the volume of the periodic simulation cell
+The :guilabel:`Affine mapping` setting controls how Kink treats situations in which the volume of the periodic simulation cell
 has changed between the reference and the current configuration. Such cell changes typically occur in simulations due to active straining
 of the cell or stress relaxations.
 If affine mapping is turned off (the default), the current and the reference particle positions are taken as is for the WS analysis.
@@ -144,10 +144,10 @@ the associated particle displacements may lead to artifacts in the Wigner-Seitz 
 ideal reference sites.
 
 To avoid such artifacts associated with system volume changes, the option :guilabel:`To reference` performs a remapping (homogeneous rescaling) of the current particle positions to the reference simulation cell
-before performing the actual WS analysis. For that, OVITO determines the affine transformation mapping the current onto the reference
+before performing the actual WS analysis. For that, Kink determines the affine transformation mapping the current onto the reference
 simulation cell geometry and applies this homogeneous transformation to all particle coordinates. Now
 the particles will stay close to their original sites should the system expand or shrink as a whole.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.WignerSeitzAnalysisModifier` (Python API)
+  :py:class:`kink.modifiers.WignerSeitzAnalysisModifier` (Python API)

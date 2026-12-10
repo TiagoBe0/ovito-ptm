@@ -7,7 +7,7 @@ Data sources
   :width: 35%
   :align: right
 
-A *data source* is the starting point of every :ref:`data pipeline <usage.modification_pipeline>` in OVITO, providing the input data
+A *data source* is the starting point of every :ref:`data pipeline <usage.modification_pipeline>` in Kink, providing the input data
 that flows through the pipeline and is processed by the modifiers. The active data source is displayed under the **Data source** section in the
 :ref:`pipeline editor <usage.modification_pipeline.pipeline_listbox>`, as shown in the screenshot.
 
@@ -21,13 +21,13 @@ that flows through the pipeline and is processed by the modifiers. The active da
   * - :ref:`External file <scene_objects.file_source>`
     - Loads simulation data from external files (stored locally or remotely).
 
-  * - :ref:`Python script <data_source.python_script>` |ovito-pro|
+  * - :ref:`Python script <data_source.python_script>` |kink-pro|
     - Executes a custom Python script to generate data dynamically.
 
-  * - :ref:`LAMMPS script <data_source.lammps_script>` |ovito-pro|
-    - Runs a LAMMPS simulation script within OVITO and forwards the output to the pipeline.
+  * - :ref:`LAMMPS script <data_source.lammps_script>` |kink-pro|
+    - Runs a LAMMPS simulation script within Kink and forwards the output to the pipeline.
 
-Additionally, the Python API provides the :py:class:`~ovito.pipeline.StaticSource` class,
+Additionally, the Python API provides the :py:class:`~kink.pipeline.StaticSource` class,
 which allows passing in-memory datasets to a pipeline.
 
 .. toctree::

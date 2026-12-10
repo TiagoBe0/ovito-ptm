@@ -90,4 +90,4 @@ by applying the modifier to the ``Selection`` particle property. See also the tu
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.FreezePropertyModifier` (Python API)
+  :py:class:`kink.modifiers.FreezePropertyModifier` (Python API)

@@ -10,7 +10,7 @@ Spatial correlation function
 This modifier calculates the spatial correlation function between two particle properties, 
 :math:`C(r) = \langle P_1(0) P_2(r) \rangle` where :math:`P_1` and :math:`P_2` are the two properties.
 
-OVITO uses a fast Fourier transform (FFT) to compute the convolution. It then computes a radial average in reciprocal 
+Kink uses a fast Fourier transform (FFT) to compute the convolution. It then computes a radial average in reciprocal 
 and real space. This gives the correlation function up to half of the cell size. The modifier can additionally compute 
 the short-ranged part of the correlation function from a direct summation over neighbors.
 
@@ -59,8 +59,8 @@ Normalize by covariance
 
 **Acknowledgment**
 
-The code for this modifier was contributed to OVITO by `Lars Pastewka <https://scholar.google.de/citations?user=9oWKrs4AAAAJ>`__.
+The code for this modifier was contributed to Kink by `Lars Pastewka <https://scholar.google.de/citations?user=9oWKrs4AAAAJ>`__.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.SpatialCorrelationFunctionModifier` (Python API)
+  :py:class:`kink.modifiers.SpatialCorrelationFunctionModifier` (Python API)

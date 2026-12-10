@@ -1,0 +1,126 @@
+////////////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright 2025 OVITO GmbH, Germany
+//
+//  This file is part of OVITO (Open Visualization Tool).
+//
+//  OVITO is free software; you can redistribute it and/or modify it either under the
+//  terms of the GNU General Public License version 3 as published by the Free Software
+//  Foundation (the "GPL") or, at your option, under the terms of the MIT License.
+//  If you do not alter this notice, a recipient may use your version of this
+//  file under either the GPL or the MIT License.
+//
+//  You should have received a copy of the GPL along with this program in a
+//  file LICENSE.GPL.txt.  You should have received a copy of the MIT License along
+//  with this program in a file LICENSE.MIT.txt
+//
+//  This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND,
+//  either express or implied. See the GPL or the MIT License for the specific language
+//  governing rights and limitations.
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+#pragma once
+
+
+#include <kink/core/Core.h>
+#include <kink/core/oo/KinkObject.h>
+#include <kink/core/oo/OORef.h>
+#include <kink/core/utilities/io/LoadStream.h>
+
+namespace Kink {
+
+/**
+ * \brief An input stream that can deserialize an KinkObject graph stored in a file.
+ *
+ * This class restores an object graph previously saved with the ObjectSaveStream class.
+ *
+ * \sa ObjectSaveStream
+ */
+class KINK_CORE_EXPORT ObjectLoadStream : public LoadStream
+{
+    Q_OBJECT
+
+public:
+
+    /// \brief Initializes the ObjectLoadStream.
+    /// \param source The Qt data stream from which the data is read. This stream must support random access.
+    /// \throw Exception if the source stream does not support random access, or if an I/O error occurs.
+    explicit ObjectLoadStream(QDataStream& source);
+
+    // Calls close() to close the ObjectLoadStream.
+    virtual ~ObjectLoadStream() { ObjectLoadStream::close(); }
+
+    /// \brief Closes the ObjectLoadStream, but not the underlying QDataStream passed to the constructor.
+    virtual void close();
+
+    /// \brief Loads an object from the stream.
+    /// \note The returned object is not initialized yet when the function returns, and should not be accessed.
+    ///       The object's contents are loaded when close() is called.
+    template<class T>
+    OORef<T> loadObject() {
+        OORef<KinkObject> ptr = loadObjectInternal();
+        KINK_ASSERT(!ptr || ptr->getOOClass().isDerivedFrom(T::OOClass()));
+        if(ptr && !ptr->getOOClass().isDerivedFrom(T::OOClass()))
+            throw Exception(tr("Class hierarchy mismatch in file. The object class '%1' is not derived from '%2'.").arg(ptr->getOOClass().name()).arg(T::OOClass().name()));
+        return static_object_cast<T>(std::move(ptr));
+    }
+
+    /// Sets the dataset to which objects loaded from the stream should be added to.
+    void setDatasetToBePopulated(DataSet* dataset) { _dataset = dataset; }
+
+    /// Returns the dataset which is being loaded (may be null).
+    DataSet* datasetToBePopulated() const { return _dataset; }
+
+    /// Returns the class info for an object currently being deserialized from the stream.
+    /// This method may only be called from within an KinkObject::loadFromStream() method.
+    const KinkClass::SerializedClassInfo* getSerializedClassInfo() const {
+        KINK_ASSERT_MSG(_currentObject, "ObjectLoadStream::getSerializedClassInfo()", "No current object. Function may only called from within loadFromStream().");
+        return _currentObject->classInfo;
+    }
+
+    /// Registers a callback function that will be executed after the object graph has been completely loaded.
+    /// This is useful for post-processing or manipulating of the loaded data if access to the entire object graph is required.
+    void registerPostLoadCallback(fu2::unique_function<void()> callback) {
+        KINK_ASSERT(callback);
+        _postLoadCallbacks.push_back(std::move(callback));
+    }
+
+private:
+
+    /// Loads an object with runtime type information from the stream.
+    OORef<KinkObject> loadObjectInternal();
+
+    /// Data structure describing a single object instance loaded from the file.
+    struct ObjectRecord {
+
+        /// The object instance created from the serialized data.
+        OORef<KinkObject> object;
+
+        /// The serialized class information.
+        const KinkClass::SerializedClassInfo* classInfo;
+
+        /// The position at which the object data is stored in the file.
+        qint64 fileOffset;
+    };
+
+    /// The list of classes stored in the file.
+    std::vector<std::unique_ptr<KinkClass::SerializedClassInfo>> _classes;
+
+    /// List all the object instances stored in the file.
+    std::vector<ObjectRecord> _objects;
+
+    /// Objects that need to be loaded.
+    std::vector<quint32> _objectsToLoad;
+
+    /// The object currently being loaded from the stream.
+    ObjectRecord* _currentObject = nullptr;
+
+    /// The current dataset being loaded.
+    DataSet* _dataset = nullptr;
+
+    /// List of callbacks that are executed after the object graph has been completely loaded.
+    std::vector<fu2::unique_function<void()>> _postLoadCallbacks;
+};
+
+}   // End of namespace

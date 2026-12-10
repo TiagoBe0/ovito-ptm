@@ -1,6 +1,6 @@
 .. _modifiers.calculate_local_entropy:
 
-Calculate local entropy |ovito-pro|
+Calculate local entropy |kink-pro|
 -----------------------------------
 
 .. figure:: /images/modifiers/calculate_local_entropy_example.*

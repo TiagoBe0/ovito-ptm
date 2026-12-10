@@ -59,7 +59,7 @@ The constructed surface boundary represents an isosurface of the Gaussian densit
 resulting surface roughly matches the finite diameters of the original particle spheres. This approach thus provides the advantage
 of accounting for the finite extent of the atomic spheres, which can be important in case of small molecules
 that do not form a bulk structure, i.e. where most of the atoms are located at the surface.
-Since OVITO Pro 3.8, this method also provides the capability to :ref:`quantify filled and empty volumes and to identify individual pores in a structure <particles.modifiers.construct_surface_mesh.regions>`, for example.
+Since Kink Pro 3.8, this method also provides the capability to :ref:`quantify filled and empty volumes and to identify individual pores in a structure <particles.modifiers.construct_surface_mesh.regions>`, for example.
 
 .. seealso:: :ref:`particles.modifiers.construct_surface_mesh.method_comparison`
 
@@ -73,7 +73,7 @@ The total surface area of the constructed manifold is displayed by the modifier 
 is output as a :ref:`global attribute <usage.global_attributes>` named ``ConstructSurfaceMesh.surface_area``.
 Note that the surface area is always given in units of squared length of the simulation model.
 
-OVITO provides the capability to locally associate quantities with the surface mesh and adopted them from nearby particles during the surface construction process.
+Kink provides the capability to locally associate quantities with the surface mesh and adopted them from nearby particles during the surface construction process.
 If the option :guilabel:`Transfer particle properties to surface` is turned on, existing attributes of the input particles located at the surface,
 for example their ``Color`` property, will be copied over to the vertices of the constructed
 :ref:`surface mesh <scene_objects.surface_mesh>`. That means the input particle attributes will be available as
@@ -111,16 +111,16 @@ Periodic systems and cap polygons
   :width: 30%
   :align: right
 
-OVITO correctly handles systems with periodic boundary conditions (including mixed open and periodic conditions).
+Kink correctly handles systems with periodic boundary conditions (including mixed open and periodic conditions).
 The simulation box here constitutes a periodic domain where the surface manifold is embedded in. The constructed surface may wrap around
 at the box boundaries and even reconnect to itself to form an infinite manifold.
 Furthermore, there are two particular situations where the surface will turn out degenerate (i.e. a mesh with no faces): (i) A
 simulation box containing no particles or without particles forming any solid region, and (ii) a periodic simulation box densely and completely filled with particles.
 In case (i) there will be single space-filling empty region and in case (ii) a single space-filling solid region.
-OVITO differentiates between the two degenerate cases when it comes to visualization of cap polygons.
+Kink differentiates between the two degenerate cases when it comes to visualization of cap polygons.
 
 For visualization a surface cut by a periodic simulation box boundary is wrapped around and reenters on the opposite side of the
-box. For the sake of clarity, the :ref:`visual_elements.surface_mesh` visual element of OVITO provides the option to render
+box. For the sake of clarity, the :ref:`visual_elements.surface_mesh` visual element of Kink provides the option to render
 so-called *cap polygons* to close the holes in the surface that occur due to these cuts at the box boundaries.
 Cap polygons make it easier for an observer to discern solid regions from empty regions.
 
@@ -181,7 +181,7 @@ apply a fairing procedure [Taubin, SIGGRAPH 95 Conf. Proc., pp. 351-358, 1995] t
 
 It should be emphasized that the results of the described surface reconstruction method will generally depend on the selected probe
 sphere radius parameter :math:`R_{\alpha}`. A rule of thumb for choosing :math:`R_{\alpha}` is to use the nearest neighbor atom
-separation distance in the material at hand as demonstrated in figure (a) on the right. OVITO allows you determine the first peak of the radial pair distribution
+separation distance in the material at hand as demonstrated in figure (a) on the right. Kink allows you determine the first peak of the radial pair distribution
 function :math:`g(r)` with the :ref:`particles.modifiers.coordination_analysis` modifier if needed.
 Generally, you should report the value of :math:`R_{\alpha}` in your publications when measuring surface area, solid volumes, or porosities.
 
@@ -244,7 +244,7 @@ Iso value
 
 .. _particles.modifiers.construct_surface_mesh.regions:
 
-Identification of volumetric regions |ovito-pro|
+Identification of volumetric regions |kink-pro|
 """"""""""""""""""""""""""""""""""""""""""""""""
 
 .. figure:: /images/modifiers/construct_surface_mesh_regions.png
@@ -253,7 +253,7 @@ Identification of volumetric regions |ovito-pro|
 
   A periodic 2d structure consisting of two empty regions (pores) and two filled regions, processed with the alpha-shape method.
 
-In OVITO Pro, the modifier provides the option to individually identify spatial regions bounded by the
+In Kink Pro, the modifier provides the option to individually identify spatial regions bounded by the
 surface and to compute the volumes and surface areas of these disconnected regions (empty voids/cavities and filled regions).
 
 .. image:: /images/modifiers/construct_surface_mesh_regions_example_atoms.png
@@ -263,7 +263,7 @@ surface and to compute the volumes and surface areas of these disconnected regio
   :width: 25%
 
 The modifier outputs the computed information as a set of *region properties*, which are associated with the :ref:`surface mesh <scene_objects.surface_mesh>` object.
-You can access the list of identified regions in the data inspector panel of OVITO -- the :guilabel:`List of identified regions` button provides a shortcut
+You can access the list of identified regions in the data inspector panel of Kink -- the :guilabel:`List of identified regions` button provides a shortcut
 to the corresponding :ref:`data inspector page <data_inspector>`:
 
 .. image:: /images/modifiers/construct_surface_mesh_regions_example_table.jpg
@@ -301,7 +301,7 @@ surface mesh will flip these colorings. Thereby, rendering the red color of regi
 .. attention::
 
   For simulation cells with one or more non-periodic boundaries, the volume of exterior regions is not
-  well defined. Therefore, OVITO will report the volumes of theses regions as infinity (*inf*). Global attributes
+  well defined. Therefore, Kink will report the volumes of theses regions as infinity (*inf*). Global attributes
   derived from these volumes will also be reported as either infinty or not a number (*nan*).
 
 The modifier outputs the following :ref:`global attributes <usage.global_attributes>`:
@@ -367,7 +367,7 @@ from a subdivided input structure (see :ref:`particles.modifiers.grain_segmentat
 In such cases, the per-particle property ``Region`` described above is insufficient to represent the multiple region affiliations a particle can have.
 Therefore, the modifier also generates a membership list for each spatial region, which lists the indices of all particles affiliated with that region.
 These membership lists are accessible as global attribute ``ConstructSurfaceMesh.region_memberships``, as described in more detail in the Python documentation
-for the :py:attr:`~ovito.modifiers.ConstructSurfaceModifier.map_particles_to_regions` option.
+for the :py:attr:`~kink.modifiers.ConstructSurfaceModifier.map_particles_to_regions` option.
 
 .. _particles.modifiers.construct_surface_mesh.method_comparison:
 
@@ -404,4 +404,4 @@ the finite size of atoms. Decreasing the iso-value increases the volume taken up
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ConstructSurfaceModifier` (Python API)
+  :py:class:`kink.modifiers.ConstructSurfaceModifier` (Python API)

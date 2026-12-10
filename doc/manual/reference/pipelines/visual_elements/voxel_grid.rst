@@ -85,4 +85,4 @@ Opacity function
 
 .. seealso::
 
-  :py:class:`ovito.vis.VoxelGridVis` (Python API)
+  :py:class:`kink.vis.VoxelGridVis` (Python API)

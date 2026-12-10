@@ -1,17 +1,17 @@
-OVITO (fork del grupo) para Linux de 64 bits - versión portable
+KINK (fork del grupo) para Linux de 64 bits - versión portable
 ===============================================================
 
 No hace falta instalar nada.
 
 1. Descomprimir el zip en cualquier carpeta.
-2. Abrir OVITO desde una terminal:
-       ./ovito
-   (o doble clic en el archivo "ovito", si el explorador de archivos permite
-   ejecutar scripts). No ejecutar bin/ovito directamente: el script "ovito"
+2. Abrir KINK desde una terminal:
+       ./kink
+   (o doble clic en el archivo "kink", si el explorador de archivos permite
+   ejecutar scripts). No ejecutar bin/kink directamente: el script "kink"
    indica dónde están las bibliotecas incluidas.
 
 Modo sin interfaz (scripts y servicios por línea de comandos):
-       ./ovito --nogui --help
+       ./kink --nogui --help
 
 Requisitos: glibc 2.39 o más nueva (Ubuntu 24.04 o posterior, Linux Mint 22,
 Debian 13, Fedora 40, etc.). Ver la versión con: ldd --version
@@ -22,11 +22,11 @@ Si los viewports quedan negros o el programa se cierra al arrancar
 ------------------------------------------------------------------
 Pasa en máquinas virtuales, escritorio remoto o sin drivers de OpenGL. Probar
 con OpenGL por software (más lento, pero funciona):
-       LIBGL_ALWAYS_SOFTWARE=1 ./ovito
+       LIBGL_ALWAYS_SOFTWARE=1 ./kink
 
 Qué incluye
 -----------
-OVITO 3.14.1 con los modificadores agregados por el grupo, entre ellos:
+KINK 3.14.1 con los modificadores agregados por el grupo, entre ellos:
 - Identify amorphous regions (nuevo, en "Structure identification"): separa
   regiones amorfas de defectos cristalinos en un único snapshot, con q4/q6,
   enlaces conectados y profundidad de desorden. Los umbrales por defecto
@@ -44,4 +44,4 @@ No incluye los plugins de machine learning (necesitan LibTorch).
 
 Licencias
 ---------
-OVITO es software libre (GPLv3 / MIT). Qt se distribuye bajo LGPLv3.
+KINK es software libre (GPLv3 / MIT). Qt se distribuye bajo LGPLv3.

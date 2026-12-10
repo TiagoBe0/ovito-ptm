@@ -7,7 +7,7 @@ name: Linux build
 
 on:
   push:
-    branches: [ feature/ptm-dxa, ovito-vacancy ]
+    branches: [ feature/ptm-dxa, kink-vacancy ]
   workflow_dispatch:
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
-            -DOVITO_BUILD_SSH_CLIENT=OFF \
+            -DKINK_BUILD_SSH_CLIENT=OFF \
             2>&1 | tee build.log
 
       # 4 jobs: the runner has 16 GB and some translation units need more than 2 GB each.
@@ -84,25 +84,25 @@ jobs:
             cd /tmp
             fail() {
               echo "FAILED: $1"; tail -n 30 run.log
-              /w/OVITO-x86_64.AppImage --appimage-extract > /dev/null
+              /w/Kink-x86_64.AppImage --appimage-extract > /dev/null
               echo "Libraries missing from the AppImage:"
-              find squashfs-root -type f \( -name "*.so*" -o -path "*/bin/ovito" \) -exec ldd {} \; 2>/dev/null | grep "not found" | sort -u
+              find squashfs-root -type f \( -name "*.so*" -o -path "*/bin/kink" \) -exec ldd {} \; 2>/dev/null | grep "not found" | sort -u
               exit 1
             }
             for t in video-selftest bond-order-selftest structure-factor-selftest dxa-selftest; do
-              timeout 600 /w/OVITO-x86_64.AppImage --nogui --$t > run.log 2>&1 || fail "--$t"
+              timeout 600 /w/Kink-x86_64.AppImage --nogui --$t > run.log 2>&1 || fail "--$t"
               echo "ok: --$t"
             done
-            QT_QPA_PLATFORM=offscreen LIBGL_ALWAYS_SOFTWARE=1 timeout 600 /w/OVITO-x86_64.AppImage --gui-editors-selftest particles > run.log 2>&1 || fail "--gui-editors-selftest particles"
+            QT_QPA_PLATFORM=offscreen LIBGL_ALWAYS_SOFTWARE=1 timeout 600 /w/Kink-x86_64.AppImage --gui-editors-selftest particles > run.log 2>&1 || fail "--gui-editors-selftest particles"
             tail -n 3 run.log'
           cp research/linux_build/package/LEEME.txt appimage/
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v4
         with:
-          name: OVITO-linux-x86_64
+          name: Kink-linux-x86_64
           path: |
-            appimage/OVITO-x86_64.AppImage
+            appimage/Kink-x86_64.AppImage
             appimage/LEEME.txt
           compression-level: 0
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds a portable OVITO folder + zip from an already compiled build directory, without linuxdeploy.
+# Builds a portable KINK folder + zip from an already compiled build directory, without linuxdeploy.
 #
 #   bash research/linux_build/build_portable_zip.sh <build dir> <output dir> <name>
 #
 # Run from the repository root. Result: <output dir>/<name>/ and <output dir>/<name>.zip; start it with
-# <name>/ovito. The launcher puts the bundled libraries on LD_LIBRARY_PATH and points Qt at the bundled plugins.
+# <name>/kink. The launcher puts the bundled libraries on LD_LIBRARY_PATH and points Qt at the bundled plugins.
 # Not bundled: glibc, libstdc++/libgcc_s, OpenGL/EGL/DRM, X11/xcb core, fontconfig/freetype/harfbuzz; these come from
 # the target system, which needs glibc >= 2.39 and GCC 13's libstdc++ (Ubuntu 24.04 or newer).
 # The ML plugins are left out: built without LibTorch they return zeros without an error.
@@ -20,7 +20,7 @@ PKG="$OUT_DIR/$NAME"
 rm -rf "$PKG" "$OUT_DIR/$NAME.zip"
 mkdir -p "$OUT_DIR"
 cmake --install "$BUILD_DIR" --prefix "$PKG" > /dev/null
-rm -f "$PKG"/lib/ovito/plugins/MLPlugin*.so "$PKG"/lib/ovito/plugins/MLTrainingPlugin*.so
+rm -f "$PKG"/lib/kink/plugins/MLPlugin*.so "$PKG"/lib/kink/plugins/MLTrainingPlugin*.so
 
 # Qt plugins: X11 (also under XWayland) and offscreen platforms, GLX integration, SVG icons and image formats.
 QT_PLUGIN_DIR=$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || echo /usr/lib/x86_64-linux-gnu/qt6/plugins)
@@ -36,8 +36,8 @@ done
 EXCLUDE='^(ld-linux.*|libc|libm|libdl|libpthread|librt|libresolv|libutil|libstdc\+\+|libgcc_s|libGL|libGLX|libEGL|libGLdispatch|libOpenGL|libdrm|libgbm|libX11|libX11-xcb|libxcb|libxcb-dri2|libxcb-dri3|libxcb-glx|libxcb-present|libXau|libXdmcp|libXext|libXrender|libfontconfig|libfreetype|libharfbuzz|libICE|libSM|libasound|libz|libexpat|libuuid)\.so'
 
 mkdir -p "$PKG/lib/deps"
-LIBPATH="$PKG/lib/ovito:$PKG/lib/ovito/plugins"
-mapfile -d '' ELFS < <(find "$PKG/bin" "$PKG/lib/ovito" "$PKG/plugins" -type f \( -name '*.so*' -o -perm -u+x \) -print0)
+LIBPATH="$PKG/lib/kink:$PKG/lib/kink/plugins"
+mapfile -d '' ELFS < <(find "$PKG/bin" "$PKG/lib/kink" "$PKG/plugins" -type f \( -name '*.so*' -o -perm -u+x \) -print0)
 LD_LIBRARY_PATH="$LIBPATH" ldd "${ELFS[@]}" 2>/dev/null | awk '/=> \// {print $1, $3}' | sort -u |
 while read -r soname path; do
     case "$path" in "$PKG"/*) continue ;; esac
@@ -49,16 +49,16 @@ if LD_LIBRARY_PATH="$LIBPATH:$PKG/lib/deps" ldd "${ELFS[@]}" 2>/dev/null | grep 
     exit 1
 fi
 
-cat > "$PKG/ovito" <<'EOF'
+cat > "$PKG/kink" <<'EOF'
 #!/usr/bin/env bash
 HERE=$(dirname "$(readlink -f "$0")")
-export LD_LIBRARY_PATH="$HERE/lib/ovito:$HERE/lib/ovito/plugins:$HERE/lib/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$HERE/lib/kink:$HERE/lib/kink/plugins:$HERE/lib/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QT_PLUGIN_PATH="$HERE/plugins"
 # The bundled Qt only has the xcb and offscreen platform plugins; Wayland sessions run xcb through XWayland.
 case "${QT_QPA_PLATFORM:-}" in offscreen*|minimal*) ;; *) export QT_QPA_PLATFORM=xcb ;; esac
-exec "$HERE/bin/ovito" "$@"
+exec "$HERE/bin/kink" "$@"
 EOF
-chmod +x "$PKG/ovito"
+chmod +x "$PKG/kink"
 
 cp "$HERE/package/LEEME_portable.txt" "$PKG/LEEME.txt"
 {
@@ -67,7 +67,7 @@ cp "$HERE/package/LEEME_portable.txt" "$PKG/LEEME.txt"
 } > "$PKG/VERSION.txt"
 
 # The packaged build must start and pass the GUI editors self-test with a clean environment.
-env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen "$PKG/ovito" --gui-editors-selftest particles 2>&1 |
+env -i HOME="$(mktemp -d)" PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen "$PKG/kink" --gui-editors-selftest particles 2>&1 |
     grep -q "ALL PASSED" || { echo "ERROR: GUI self-test of the package failed"; exit 1; }
 
 (cd "$OUT_DIR" && zip -qr -y "$NAME.zip" "$NAME")

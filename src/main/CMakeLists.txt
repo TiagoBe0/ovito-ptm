@@ -21,7 +21,7 @@
 #######################################################################################
 
 # Find the required Qt modules.
-FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core Gui REQUIRED)
+FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core Gui REQUIRED)
 
 # Include the resource in the Win32 executable.
 IF(WIN32)
@@ -30,104 +30,104 @@ ENDIF(WIN32)
 
 IF(CMAKE_BUILD_TYPE STREQUAL "Release")
     # This will create a GUI application on Windows platform.
-    SET(OVITO_WIN32_EXECUTABLE "WIN32")
+    SET(KINK_WIN32_EXECUTABLE "WIN32")
 ELSE()
     # This will create a console application on Windows platform.
-    SET(OVITO_WIN32_EXECUTABLE "")
+    SET(KINK_WIN32_EXECUTABLE "")
 ENDIF()
 
 # Builds the main executable of the application.
 IF(NOT EMSCRIPTEN)
-    ADD_EXECUTABLE(Ovito ${OVITO_WIN32_EXECUTABLE} Main.cpp ${WINDOWS_RESOURCES})
+    ADD_EXECUTABLE(Kink ${KINK_WIN32_EXECUTABLE} Main.cpp ${WINDOWS_RESOURCES})
 ELSE()
-    QT_ADD_EXECUTABLE(Ovito Main.cpp ${WINDOWS_RESOURCES})
+    QT_ADD_EXECUTABLE(Kink Main.cpp ${WINDOWS_RESOURCES})
 ENDIF()
 
 # The executable depends on the core module, of course.
-TARGET_LINK_LIBRARIES(Ovito PRIVATE Core)
+TARGET_LINK_LIBRARIES(Kink PRIVATE Core)
 
 # The executable depends on the gui module.
-TARGET_LINK_LIBRARIES(Ovito PRIVATE Gui)
-TARGET_LINK_LIBRARIES(Ovito PRIVATE
+TARGET_LINK_LIBRARIES(Kink PRIVATE Gui)
+TARGET_LINK_LIBRARIES(Kink PRIVATE
     Qt6::Core
     Qt6::Gui)
 
 # Support SYCL.
-OVITO_ADD_SYCL_TO_TARGET(Ovito)
+KINK_ADD_SYCL_TO_TARGET(Kink)
 
 # Add standard compile and link options to the CMake target.
-OVITO_ADD_STANDARD_COMPILE_OPTIONS(Ovito)
+KINK_ADD_STANDARD_COMPILE_OPTIONS(Kink)
 
 # Place the executable into the right installation directory.
-IF(NOT OVITO_BUILD_CONDA)
+IF(NOT KINK_BUILD_CONDA)
     IF(APPLE)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Ovito_BINARY_DIR}")
-        INSTALL(TARGETS Ovito DESTINATION ".")
+        SET_TARGET_PROPERTIES(Kink PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Kink_BINARY_DIR}")
+        INSTALL(TARGETS Kink DESTINATION ".")
     ELSEIF(LINUX)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Ovito_BINARY_DIR}/bin")
-        INSTALL(TARGETS Ovito DESTINATION "bin/")
+        SET_TARGET_PROPERTIES(Kink PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Kink_BINARY_DIR}/bin")
+        INSTALL(TARGETS Kink DESTINATION "bin/")
     ELSEIF(WIN32)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Ovito_BINARY_DIR}")
-        INSTALL(TARGETS Ovito DESTINATION ".")
+        SET_TARGET_PROPERTIES(Kink PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Kink_BINARY_DIR}")
+        INSTALL(TARGETS Kink DESTINATION ".")
     ENDIF()
 ELSE()
     IF(APPLE OR LINUX)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Ovito_BINARY_DIR}/bin")
-        INSTALL(TARGETS Ovito DESTINATION "bin/")
+        SET_TARGET_PROPERTIES(Kink PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${Kink_BINARY_DIR}/bin")
+        INSTALL(TARGETS Kink DESTINATION "bin/")
     ELSEIF(WIN32)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${OVITO_BINARY_DIRECTORY}")
-        INSTALL(TARGETS Ovito DESTINATION "${OVITO_RELATIVE_BINARY_DIRECTORY}")
+        SET_TARGET_PROPERTIES(Kink PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${KINK_BINARY_DIRECTORY}")
+        INSTALL(TARGETS Kink DESTINATION "${KINK_RELATIVE_BINARY_DIRECTORY}")
     ENDIF()
 ENDIF()
 
 # Set name of executable.
-SET_TARGET_PROPERTIES(Ovito PROPERTIES OUTPUT_NAME "ovito")
+SET_TARGET_PROPERTIES(Kink PROPERTIES OUTPUT_NAME "kink")
 
 # Copy in HTML/JS launch files.
 IF(EMSCRIPTEN)
-    GET_TARGET_PROPERTY(APPNAME Ovito OUTPUT_NAME)
-    CONFIGURE_FILE("${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/plugins/platforms/qtloader.js" "${OVITO_BINARY_DIRECTORY}/qtloader.js" COPYONLY)
-    CONFIGURE_FILE("wasm/wasm_shell.html" "${OVITO_BINARY_DIRECTORY}/wasm_shell.html")
-    CONFIGURE_FILE("wasm/index.html" "${OVITO_BINARY_DIRECTORY}/index.html" COPYONLY)
-    CONFIGURE_FILE("../ovito/gui/base/resources/mainwin/window_icon_256.png" "${OVITO_BINARY_DIRECTORY}/kink_logo.png" COPYONLY)
+    GET_TARGET_PROPERTY(APPNAME Kink OUTPUT_NAME)
+    CONFIGURE_FILE("${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/plugins/platforms/qtloader.js" "${KINK_BINARY_DIRECTORY}/qtloader.js" COPYONLY)
+    CONFIGURE_FILE("wasm/wasm_shell.html" "${KINK_BINARY_DIRECTORY}/wasm_shell.html")
+    CONFIGURE_FILE("wasm/index.html" "${KINK_BINARY_DIRECTORY}/index.html" COPYONLY)
+    CONFIGURE_FILE("../kink/gui/base/resources/mainwin/window_icon_256.png" "${KINK_BINARY_DIRECTORY}/kink_logo.png" COPYONLY)
 ENDIF()
 
 # Under Linux, Qt's Xcb platform plugin will dynamically load the DBus Qt module.
 # To avoid the dynamic linker pulling the wrong versions of the Qt module from the
 # system path, we make the executable preload the module on application startup.
-IF(LINUX AND OVITO_REDISTRIBUTABLE_PACKAGE)
-    FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS DBus REQUIRED)
-    TARGET_LINK_LIBRARIES(Ovito PRIVATE Qt6::DBus)
+IF(LINUX AND KINK_REDISTRIBUTABLE_PACKAGE)
+    FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS DBus REQUIRED)
+    TARGET_LINK_LIBRARIES(Kink PRIVATE Qt6::DBus)
 ENDIF()
 
-SET_TARGET_PROPERTIES(Ovito PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE)
+SET_TARGET_PROPERTIES(Kink PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE)
 IF(APPLE)
-    IF(NOT OVITO_BUILD_CONDA)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES MACOSX_BUNDLE TRUE)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES INSTALL_RPATH "@executable_path/;@executable_path/../Frameworks/;@executable_path/../PlugIns/")
+    IF(NOT KINK_BUILD_CONDA)
+        SET_TARGET_PROPERTIES(Kink PROPERTIES MACOSX_BUNDLE TRUE)
+        SET_TARGET_PROPERTIES(Kink PROPERTIES INSTALL_RPATH "@executable_path/;@executable_path/../Frameworks/;@executable_path/../PlugIns/")
     ELSE()
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES MACOSX_BUNDLE FALSE)
-        SET_TARGET_PROPERTIES(Ovito PROPERTIES INSTALL_RPATH "@loader_path/;@loader_path/../${OVITO_RELATIVE_PLUGINS_DIRECTORY}/")
+        SET_TARGET_PROPERTIES(Kink PROPERTIES MACOSX_BUNDLE FALSE)
+        SET_TARGET_PROPERTIES(Kink PROPERTIES INSTALL_RPATH "@loader_path/;@loader_path/../${KINK_RELATIVE_PLUGINS_DIRECTORY}/")
     ENDIF()
 ELSEIF(LINUX)
-    SET_TARGET_PROPERTIES(Ovito PROPERTIES INSTALL_RPATH "$ORIGIN/../${OVITO_RELATIVE_LIBRARY_DIRECTORY}/:$ORIGIN/../${OVITO_RELATIVE_LIBRARY_DIRECTORY}/lib/:$ORIGIN/../${OVITO_RELATIVE_PLUGINS_DIRECTORY}/")
+    SET_TARGET_PROPERTIES(Kink PROPERTIES INSTALL_RPATH "$ORIGIN/../${KINK_RELATIVE_LIBRARY_DIRECTORY}/:$ORIGIN/../${KINK_RELATIVE_LIBRARY_DIRECTORY}/lib/:$ORIGIN/../${KINK_RELATIVE_PLUGINS_DIRECTORY}/")
 ENDIF()
 
 # Build all plugins first before building the main executable.
-FOREACH(plugin ${OVITO_PLUGIN_LIST})
+FOREACH(plugin ${KINK_PLUGIN_LIST})
     IF(BUILD_SHARED_LIBS)
-        ADD_DEPENDENCIES(Ovito ${plugin})
+        ADD_DEPENDENCIES(Kink ${plugin})
     ELSE()
-        TARGET_LINK_LIBRARIES(Ovito PRIVATE ${plugin})
+        TARGET_LINK_LIBRARIES(Kink PRIVATE ${plugin})
     ENDIF()
 ENDFOREACH()
 
 IF(EMSCRIPTEN)
     # Link to missing Qt libraries (the order does matter).
-    IF(NOT OVITO_DISABLE_THREADING)
-        TARGET_LINK_LIBRARIES(Ovito PRIVATE "${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/qml/QtQml/WorkerScript/libworkerscriptplugin.a") # QtQml.WorkerScript
+    IF(NOT KINK_DISABLE_THREADING)
+        TARGET_LINK_LIBRARIES(Kink PRIVATE "${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/qml/QtQml/WorkerScript/libworkerscriptplugin.a") # QtQml.WorkerScript
     ENDIF()
-    TARGET_LINK_LIBRARIES(Ovito PRIVATE
+    TARGET_LINK_LIBRARIES(Kink PRIVATE
         "${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/qml/QtQml/libqmlplugin.a"               # QtQml
         "${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/qml/QtQml/Models/libmodelsplugin.a"     # QtQml.Models
         "${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/qml/QtQuick/libqtquick2plugin.a"        # QtQuick
@@ -144,7 +144,7 @@ IF(EMSCRIPTEN)
 #       "${QT_TOOLCHAIN_RELOCATABLE_INSTALL_PREFIX}/plugins/imageformats/libqsvg.a"         # SVG image format plugin
     )
     # When built without exception support, Qt6 passes DISABLE_EXCEPTION_CATCHING=1 to the Emscripten linker (see QtWasmHelpers.cmake).
-    # However, OVITO requires exception support in its own code. The following commands patch the INTERFACE_LINK_OPTIONS property
+    # However, Kink requires exception support in its own code. The following commands patch the INTERFACE_LINK_OPTIONS property
     # of the Qt platform module to override the linker flag value.
     get_target_property(_opt_old Qt6::Platform INTERFACE_LINK_OPTIONS)
     string(REPLACE "DISABLE_EXCEPTION_CATCHING=1" "DISABLE_EXCEPTION_CATCHING=0" _opt_new "${_opt_old}")
@@ -152,57 +152,57 @@ IF(EMSCRIPTEN)
 ENDIF()
 
 # Install fonts required by 'minimal' platform plugin on Linux
-IF(LINUX AND NOT OVITO_BUILD_CONDA)
-    INSTALL(DIRECTORY "resources/fonts" DESTINATION "${OVITO_RELATIVE_SHARE_DIRECTORY}/")
+IF(LINUX AND NOT KINK_BUILD_CONDA)
+    INSTALL(DIRECTORY "resources/fonts" DESTINATION "${KINK_RELATIVE_SHARE_DIRECTORY}/")
 ENDIF()
 
-IF(LINUX AND OVITO_REDISTRIBUTABLE_PACKAGE)
+IF(LINUX AND KINK_REDISTRIBUTABLE_PACKAGE)
 
     # Create a qt.conf file.
     # This is required to let Qt search for its plugin modules in the program directory.
-    FILE(WRITE "${OVITO_BINARY_DIRECTORY}/qt.conf" "[Paths]\nPlugins = ../${OVITO_RELATIVE_LIBRARY_DIRECTORY}/plugins_qt/")
+    FILE(WRITE "${KINK_BINARY_DIRECTORY}/qt.conf" "[Paths]\nPlugins = ../${KINK_RELATIVE_LIBRARY_DIRECTORY}/plugins_qt/")
     INSTALL(CODE "
-        FILE(WRITE \"\${CMAKE_INSTALL_PREFIX}/${OVITO_RELATIVE_BINARY_DIRECTORY}/qt.conf\" \"[Paths]\\nPlugins = ../${OVITO_RELATIVE_LIBRARY_DIRECTORY}/plugins_qt/\")
+        FILE(WRITE \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_BINARY_DIRECTORY}/qt.conf\" \"[Paths]\\nPlugins = ../${KINK_RELATIVE_LIBRARY_DIRECTORY}/plugins_qt/\")
         ")
 
-ELSEIF(WIN32 AND NOT OVITO_BUILD_CONDA)
+ELSEIF(WIN32 AND NOT KINK_BUILD_CONDA)
 
     # Create a qt.conf file.
     # This is required to let Qt search for its plugin modules in the program directory.
-    FILE(WRITE "${OVITO_BINARY_DIRECTORY}/qt.conf" "[Paths]\nPlugins = plugins/")
+    FILE(WRITE "${KINK_BINARY_DIRECTORY}/qt.conf" "[Paths]\nPlugins = plugins/")
     INSTALL(CODE "
-        FILE(WRITE \"\${CMAKE_INSTALL_PREFIX}/${OVITO_RELATIVE_BINARY_DIRECTORY}/qt.conf\" \"[Paths]\\nPlugins = plugins/\")
+        FILE(WRITE \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_BINARY_DIRECTORY}/qt.conf\" \"[Paths]\\nPlugins = plugins/\")
         ")
 
-ELSEIF(APPLE AND NOT OVITO_BUILD_CONDA)
+ELSEIF(APPLE AND NOT KINK_BUILD_CONDA)
 
     # Install the Info.plist file in the app bundle.
-    CONFIGURE_FILE("resources/Info.plist" "${Ovito_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
-    SET_TARGET_PROPERTIES(Ovito PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${Ovito_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
+    CONFIGURE_FILE("resources/Info.plist" "${Kink_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
+    SET_TARGET_PROPERTIES(Kink PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${Kink_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
 
     # Copy the application icon into the resource directory.
-    INSTALL(FILES "resources/kink.icns" DESTINATION "${OVITO_RELATIVE_SHARE_DIRECTORY}")
+    INSTALL(FILES "resources/kink.icns" DESTINATION "${KINK_RELATIVE_SHARE_DIRECTORY}")
 
     # Fix Mac app bundle.
-    INCLUDE("${Ovito_SOURCE_DIR}/cmake/FixupMacBundle.cmake")
+    INCLUDE("${Kink_SOURCE_DIR}/cmake/FixupMacBundle.cmake")
 
 ENDIF()
 
-# Special steps needed to build OVITO with Python scripting support.
-IF(OVITO_BUILD_PLUGIN_PYSCRIPT AND NOT OVITO_BUILD_BASIC)
+# Special steps needed to build Kink with Python scripting support.
+IF(KINK_BUILD_PLUGIN_PYSCRIPT AND NOT KINK_BUILD_BASIC)
 
     # Make sure the Python library gets loaded at program startup. We need to do it
-    # this way, because the OVITO scripting plugins do not explicitly link the
+    # this way, because the Kink scripting plugins do not explicitly link the
     # Python interpreter library. They rely on it already being loaded into the
-    # process memory (as is the case if the OVITO Python modules are imported by an external interpreter).
+    # process memory (as is the case if the Kink Python modules are imported by an external interpreter).
     FIND_PACKAGE(Python3 REQUIRED COMPONENTS Interpreter Development)
-    TARGET_LINK_LIBRARIES(Ovito PRIVATE pybind11::headers Python3::Python)
-    TARGET_COMPILE_DEFINITIONS(Ovito PRIVATE "OVITO_BUILD_PLUGIN_PYSCRIPT=1")
-    TARGET_INCLUDE_DIRECTORIES(Ovito PRIVATE "${CMAKE_SOURCE_DIR}/proprietary")
+    TARGET_LINK_LIBRARIES(Kink PRIVATE pybind11::headers Python3::Python)
+    TARGET_COMPILE_DEFINITIONS(Kink PRIVATE "KINK_BUILD_PLUGIN_PYSCRIPT=1")
+    TARGET_INCLUDE_DIRECTORIES(Kink PRIVATE "${CMAKE_SOURCE_DIR}/proprietary")
 
-    IF(OVITO_REDISTRIBUTABLE_PACKAGE AND LINUX)
+    IF(KINK_REDISTRIBUTABLE_PACKAGE AND LINUX)
         # Uninstall Python packages from the embedded interpreter that should not be part of the official distribution.
-        INSTALL(CODE "${OVITO_UNINSTALL_UNUSED_PYTHON_MODULES_CODE}")
+        INSTALL(CODE "${KINK_UNINSTALL_UNUSED_PYTHON_MODULES_CODE}")
     ENDIF()
 
 ENDIF()
@@ -214,7 +214,7 @@ ENDIF()
 # no add_test() had ever been registered in this fork. Not run under Emscripten, which cannot
 # execute the resulting binary directly on the host.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME AmorphousCarbonSelfTest COMMAND Ovito --nogui --carbon-track-selftest)
+    ADD_TEST(NAME AmorphousCarbonSelfTest COMMAND Kink --nogui --carbon-track-selftest)
 ENDIF()
 
 # In-process regression test for the SOM clustering algorithm (see SomSelfTestService in the
@@ -222,148 +222,148 @@ ENDIF()
 # synthetic, in-memory feature vectors -- no pipeline or GUI involvement. Not run under
 # Emscripten, which cannot execute the resulting binary directly on the host.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME SomSelfTest COMMAND Ovito --nogui --som-selftest)
+    ADD_TEST(NAME SomSelfTest COMMAND Kink --nogui --som-selftest)
 ENDIF()
 
 # In-process regression tests for the Time series, Time averaging and Reduce property modifiers
 # (see AnalysisModifiersSelfTestService in the StdMod plugin). Build real pipelines over a synthetic dump
 # with known attribute values.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME TimeSeriesSelfTest COMMAND Ovito --nogui --time-series-selftest)
-    ADD_TEST(NAME TimeAveragingSelfTest COMMAND Ovito --nogui --time-averaging-selftest)
-    ADD_TEST(NAME ReducePropertySelfTest COMMAND Ovito --nogui --reduce-property-selftest)
-    ADD_TEST(NAME DifferenceBetweenFramesSelfTest COMMAND Ovito --nogui --difference-between-frames-selftest)
+    ADD_TEST(NAME TimeSeriesSelfTest COMMAND Kink --nogui --time-series-selftest)
+    ADD_TEST(NAME TimeAveragingSelfTest COMMAND Kink --nogui --time-averaging-selftest)
+    ADD_TEST(NAME ReducePropertySelfTest COMMAND Kink --nogui --reduce-property-selftest)
+    ADD_TEST(NAME DifferenceBetweenFramesSelfTest COMMAND Kink --nogui --difference-between-frames-selftest)
 ENDIF()
 
 # In-process regression test for the Spatial binning modifier (see SpatialBinningSelfTestService in
 # the Particles plugin). Bins a synthetic 8-atom dump with known per-bin results.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME SpatialBinningSelfTest COMMAND Ovito --nogui --spatial-binning-selftest)
+    ADD_TEST(NAME SpatialBinningSelfTest COMMAND Kink --nogui --spatial-binning-selftest)
 ENDIF()
 
 # In-process regression test for the Identify fcc planar faults modifier (see
 # IdentifyFCCPlanarFaultsSelfTestService in the Particles plugin). Classifies a synthetic fcc stacking
 # sequence with one twin boundary, one intrinsic stacking fault and one three-layer fault.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME PlanarFaultsSelfTest COMMAND Ovito --nogui --planar-faults-selftest)
+    ADD_TEST(NAME PlanarFaultsSelfTest COMMAND Kink --nogui --planar-faults-selftest)
 ENDIF()
 
 # In-process regression test for the Dislocation analysis (DXA) modifier (see
 # DislocationAnalysisSelfTestService in the CrystalAnalysis plugin). Screw dislocations in fcc and cubic
 # diamond and perfect diamond crystals, with CNA and with PTM structure identification.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME DislocationAnalysisSelfTest COMMAND Ovito --nogui --dxa-selftest)
+    ADD_TEST(NAME DislocationAnalysisSelfTest COMMAND Kink --nogui --dxa-selftest)
 ENDIF()
 
 # In-process regression test for the Voronoi analysis modifier (see VoronoiAnalysisSelfTestService
 # in the Particles plugin). 2D tessellation against known lattices and scipy; fcc as 3D regression.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME VoronoiSelfTest COMMAND Ovito --nogui --voronoi-selftest)
+    ADD_TEST(NAME VoronoiSelfTest COMMAND Kink --nogui --voronoi-selftest)
 ENDIF()
 
 # In-process regression test for the Wigner-Seitz defect analysis modifier (see
 # WignerSeitzSelfTestService in the Particles plugin). Perfect fcc crystal and one Frenkel pair,
 # with the standard and the adaptive Wigner-Seitz cell.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME WignerSeitzSelfTest COMMAND Ovito --nogui --wigner-seitz-selftest)
+    ADD_TEST(NAME WignerSeitzSelfTest COMMAND Kink --nogui --wigner-seitz-selftest)
 ENDIF()
 
 # In-process regression test for the reference-free Delaunay vacancy analysis modifier (see
 # DelaunayVacancySelfTestService in the Particles plugin). BCC and FCC crystals with known vacancies.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME DelaunayVacancySelfTest COMMAND Ovito --nogui --delaunay-vacancy-selftest)
+    ADD_TEST(NAME DelaunayVacancySelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest)
 ENDIF()
 # Same test with a nonsensical lattice constant and no site output memorized as the user's defaults in the settings file, which the
 # command-line service must ignore. QSettings reads XDG_CONFIG_HOME only on Linux and macOS (Windows: registry).
 IF(NOT EMSCRIPTEN AND NOT WIN32)
     SET(_delaunay_user_config "${CMAKE_CURRENT_BINARY_DIR}/delaunay_vacancy_user_defaults_config")
-    FILE(WRITE "${_delaunay_user_config}/${OVITO_APPLICATION_NAME}/${OVITO_APPLICATION_NAME}.conf" "[Particles]\nDelaunayVacancyModifier\\latticeConstant=0.9\nDelaunayVacancyModifier\\outputVacancySites=false\n")
-    ADD_TEST(NAME DelaunayVacancyUserDefaultsSelfTest COMMAND Ovito --nogui --delaunay-vacancy-selftest)
+    FILE(WRITE "${_delaunay_user_config}/${KINK_APPLICATION_NAME}/${KINK_APPLICATION_NAME}.conf" "[Particles]\nDelaunayVacancyModifier\\latticeConstant=0.9\nDelaunayVacancyModifier\\outputVacancySites=false\n")
+    ADD_TEST(NAME DelaunayVacancyUserDefaultsSelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest)
     SET_TESTS_PROPERTIES(DelaunayVacancyUserDefaultsSelfTest PROPERTIES ENVIRONMENT "XDG_CONFIG_HOME=${_delaunay_user_config}")
 ENDIF()
 
 # In-process regression test for the Calculate local entropy modifier (see
 # CalculateLocalEntropySelfTestService in the Particles plugin). Compares against NumPy reference values.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME LocalEntropySelfTest COMMAND Ovito --nogui --local-entropy-selftest)
+    ADD_TEST(NAME LocalEntropySelfTest COMMAND Kink --nogui --local-entropy-selftest)
 ENDIF()
 
 # In-process regression test for the Identify amorphous regions modifier (see
 # IdentifyAmorphousRegionsSelfTestService in the Particles plugin). Compares against NumPy reference values from
 # research/amorphous_detection/scripts/steinhardt_reference.py and amorphous_reference.py.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME AmorphousRegionsSelfTest COMMAND Ovito --nogui --amorphous-regions-selftest)
+    ADD_TEST(NAME AmorphousRegionsSelfTest COMMAND Kink --nogui --amorphous-regions-selftest)
 ENDIF()
 
 # In-process regression test for the Bond analysis modifier (see BondAnalysisSelfTestService in
 # the Particles plugin). Exact histogram counts for a hand-built 4-atom bonded system.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME BondAnalysisSelfTest COMMAND Ovito --nogui --bond-analysis-selftest)
+    ADD_TEST(NAME BondAnalysisSelfTest COMMAND Kink --nogui --bond-analysis-selftest)
 ENDIF()
 
 # In-process regression test for the covalent radius mode of the Create bonds modifier (see
-# CreateBondsSelfTestService in the Particles plugin). Bond list compared with OVITO Pro 3.16.1.
+# CreateBondsSelfTestService in the Particles plugin). Bond list compared with Kink Pro 3.16.1.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME CreateBondsSelfTest COMMAND Ovito --nogui --create-bonds-selftest)
+    ADD_TEST(NAME CreateBondsSelfTest COMMAND Kink --nogui --create-bonds-selftest)
 ENDIF()
 
 # In-process regression test for the bond order rendering of the Bonds visual element (see
 # BondsVisSelfTestService in the Particles plugin). Cylinder geometry generated without OpenGL.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME BondsVisSelfTest COMMAND Ovito --nogui --bonds-vis-selftest)
+    ADD_TEST(NAME BondsVisSelfTest COMMAND Kink --nogui --bonds-vis-selftest)
 ENDIF()
 
 # In-process regression test for the region analysis of the Construct surface mesh modifier (see
 # ConstructSurfaceSelfTestService in the Particles plugin). fcc crystal with two spherical pores.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME ConstructSurfaceSelfTest COMMAND Ovito --nogui --construct-surface-selftest)
+    ADD_TEST(NAME ConstructSurfaceSelfTest COMMAND Kink --nogui --construct-surface-selftest)
 ENDIF()
 
 # In-process regression test for the Shrink-wrap simulation box modifier (see ShrinkWrapBoxSelfTestService
 # in the Particles plugin).
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME ShrinkWrapBoxSelfTest COMMAND Ovito --nogui --shrink-wrap-selftest)
+    ADD_TEST(NAME ShrinkWrapBoxSelfTest COMMAND Kink --nogui --shrink-wrap-selftest)
 ENDIF()
 
 # In-process regression test for the Find rings modifier (see FindRingsSelfTestService in the Particles plugin).
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME FindRingsSelfTest COMMAND Ovito --nogui --find-rings-selftest)
+    ADD_TEST(NAME FindRingsSelfTest COMMAND Kink --nogui --find-rings-selftest)
 ENDIF()
 
 # In-process regression test for the Structure factor modifier (see StructureFactorSelfTestService in the
-# Particles plugin). Compares with reference values obtained from OVITO Pro for the same input.
+# Particles plugin). Compares with reference values obtained from Kink Pro for the same input.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME StructureFactorSelfTest COMMAND Ovito --nogui --structure-factor-selftest)
+    ADD_TEST(NAME StructureFactorSelfTest COMMAND Kink --nogui --structure-factor-selftest)
 ENDIF()
 
 # In-process regression test for the Render LAMMPS regions modifier (see RenderLAMMPSRegionsSelfTestService in the
-# Particles plugin). Compares with reference values obtained from OVITO Pro for the same input.
+# Particles plugin). Compares with reference values obtained from Kink Pro for the same input.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME RenderLAMMPSRegionsSelfTest COMMAND Ovito --nogui --lammps-regions-selftest)
+    ADD_TEST(NAME RenderLAMMPSRegionsSelfTest COMMAND Kink --nogui --lammps-regions-selftest)
 ENDIF()
 
 # In-process regression test for the Bader charge integration modifier (see BaderChargeIntegrationSelfTestService in the
-# Particles plugin). Compares with reference values obtained from OVITO Pro for the same input.
+# Particles plugin). Compares with reference values obtained from Kink Pro for the same input.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME BaderSelfTest COMMAND Ovito --nogui --bader-selftest)
+    ADD_TEST(NAME BaderSelfTest COMMAND Kink --nogui --bader-selftest)
 ENDIF()
 
 # PNG/GIF/AVI/MP4/MOV output test (see VideoSelfTestService in Core). Only meaningful when ffmpeg was found at configure time.
-GET_TARGET_PROPERTY(OVITO_CORE_DEFINITIONS Core INTERFACE_COMPILE_DEFINITIONS)
-IF(NOT EMSCRIPTEN AND "${OVITO_CORE_DEFINITIONS}" MATCHES "OVITO_VIDEO_OUTPUT_SUPPORT")
-    ADD_TEST(NAME VideoSelfTest COMMAND Ovito --nogui --video-selftest)
+GET_TARGET_PROPERTY(KINK_CORE_DEFINITIONS Core INTERFACE_COMPILE_DEFINITIONS)
+IF(NOT EMSCRIPTEN AND "${KINK_CORE_DEFINITIONS}" MATCHES "KINK_VIDEO_OUTPUT_SUPPORT")
+    ADD_TEST(NAME VideoSelfTest COMMAND Kink --nogui --video-selftest)
 ENDIF()
 
 # In-process regression test for the Bond order modifier (see BondOrderSelfTestService in the Particles plugin).
-# Compares with reference results obtained from OVITO Pro for the same molecules.
+# Compares with reference results obtained from Kink Pro for the same molecules.
 IF(NOT EMSCRIPTEN)
-    ADD_TEST(NAME BondOrderSelfTest COMMAND Ovito --nogui --bond-order-selftest)
+    ADD_TEST(NAME BondOrderSelfTest COMMAND Kink --nogui --bond-order-selftest)
 ENDIF()
 
 IF(NOT EMSCRIPTEN)
-    # GUI smoke test of the editors of the modifiers ported from OVITO Pro; runs the real main window off-screen.
-    ADD_TEST(NAME GuiEditorsParticlesSelfTest COMMAND Ovito --gui-editors-selftest particles)
-    ADD_TEST(NAME GuiEditorsGridSelfTest COMMAND Ovito --gui-editors-selftest grid)
+    # GUI smoke test of the editors of the modifiers ported from Kink Pro; runs the real main window off-screen.
+    ADD_TEST(NAME GuiEditorsParticlesSelfTest COMMAND Kink --gui-editors-selftest particles)
+    ADD_TEST(NAME GuiEditorsGridSelfTest COMMAND Kink --gui-editors-selftest grid)
     # A private config directory keeps parameters memorized in the user's settings file out of the test.
     # On Windows the native platform plugin is used (the main window stays hidden; the viewports still need
     # OpenGL 3.x, which the CI provides through Mesa) and Qt's messages are sent to stderr, since a
@@ -381,5 +381,5 @@ ENDIF()
 # In-process regression test for the pipeline selection of the AI agent bridge (see
 # AgentBridgeSelfTestService in the AIAgentGui plugin). Scene with several pipelines, some sharing a name.
 IF(NOT EMSCRIPTEN AND TARGET AIAgentGui)
-    ADD_TEST(NAME AgentBridgeSelfTest COMMAND Ovito --nogui --agent-bridge-selftest)
+    ADD_TEST(NAME AgentBridgeSelfTest COMMAND Kink --nogui --agent-bridge-selftest)
 ENDIF()

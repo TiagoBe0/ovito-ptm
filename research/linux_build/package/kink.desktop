@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KINK
+GenericName=Visualization of atomistic simulations
+Comment=Open Visualization Tool (fork del grupo)
+Exec=kink %F
+Icon=kink
+Terminal=false
+Categories=Science;Physics;Education;

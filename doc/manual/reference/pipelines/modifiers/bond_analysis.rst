@@ -1,6 +1,6 @@
 .. _particles.modifiers.bond_analysis:
 
-Bond analysis |ovito-pro|
+Bond analysis |kink-pro|
 -------------------------
 
 .. image:: /images/modifiers/bond_analysis_panel.png
@@ -14,7 +14,7 @@ This modifier computes two histograms for a system of particles with :ref:`bonds
 
 The modifier only includes :ref:`bonded <scene_objects.bonds>` particles in these distributions,
 whereas non-bonded pairs will be ignored. Typically, the bond topology is read from the 
-input simulation file or it needs to be generated within OVITO using the :ref:`particles.modifiers.create_bonds` modifier.
+input simulation file or it needs to be generated within Kink using the :ref:`particles.modifiers.create_bonds` modifier.
 For computing the radial distribution function (RDF) of a system (histogram of the distances between pairs of
 particles, including non-bonded ones) you can use the :ref:`particles.modifiers.coordination_analysis` modifier instead.
 
@@ -76,4 +76,4 @@ output :ref:`data table <scene_objects.data_table>` over all frames of the loade
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.BondAnalysisModifier` (Python API)
+  :py:class:`kink.modifiers.BondAnalysisModifier` (Python API)

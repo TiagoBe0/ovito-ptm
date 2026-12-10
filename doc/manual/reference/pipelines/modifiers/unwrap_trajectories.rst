@@ -5,7 +5,7 @@ Unwrap trajectories
 
 This modifier "unwraps" particle coordinates to make the particle trajectories continuous. It reverses the effect of
 periodic boundary conditions, i.e. the folding of particle positions back into the primary simulation cell, which is typically
-performed by molecular dynamics codes or OVITO's :ref:`particles.modifiers.wrap_at_periodic_boundaries` modifier.
+performed by molecular dynamics codes or Kink's :ref:`particles.modifiers.wrap_at_periodic_boundaries` modifier.
 
 .. figure:: /images/modifiers/unwrap_trajectories_example_before.svg
   :figwidth: 23%
@@ -22,7 +22,7 @@ uses the information stored in the ``Periodic Image`` particle property to map p
 periodic cell image to their actual positions. The ``Periodic Image`` particle property consists
 of a triplet of integers, :math:`(i_x, i_y, i_z)`,
 specifying for each particle which periodic image of the cell it is currently in. Some MD simulation codes
-write this information to their output trajectory file, and OVITO will make use of it if available.
+write this information to their output trajectory file, and Kink will make use of it if available.
 
 If the ``Periodic Image`` particle property is not present, the modifier automatically uses a heuristic to
 unwrap the particle trajectories. It steps through all simulation frames to detect jumps (discontinuities) in the input trajectories.
@@ -39,4 +39,4 @@ input simulation file if available, or can manually be set in the :ref:`Simulati
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.UnwrapTrajectoriesModifier` (Python API)
+  :py:class:`kink.modifiers.UnwrapTrajectoriesModifier` (Python API)

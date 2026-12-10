@@ -21,19 +21,19 @@
 
 #pragma once
 
-#include <ovito/core/Core.h>
+#include <kink/core/Core.h>
 #include <QMutex>
 
-#define NCERR(x)  Ovito::NetCDFError::ncerr((x), __FILE__, __LINE__)
-#define NCERRI(x, info)  Ovito::NetCDFError::ncerr_with_info((x), __FILE__, __LINE__, info)
+#define NCERR(x)  Kink::NetCDFError::ncerr((x), __FILE__, __LINE__)
+#define NCERRI(x, info)  Kink::NetCDFError::ncerr_with_info((x), __FILE__, __LINE__, info)
 
-namespace Ovito {
+namespace Kink {
 
 /**
- * RAII helper class that is used by OVITO to coordinate concurrent
+ * RAII helper class that is used by Kink to coordinate concurrent
  * access to the functions from the NetCDF library, which are not thread-safe.
  */
-class OVITO_NETCDF_INTEGRATION_EXPORT NetCDFExclusiveAccess
+class KINK_NETCDF_INTEGRATION_EXPORT NetCDFExclusiveAccess
 {
 public:
 
@@ -56,7 +56,7 @@ private:
 /**
  * Namespace class, which provides error handling routines for NetCDF function calls.
  */
-class OVITO_NETCDF_INTEGRATION_EXPORT NetCDFError
+class KINK_NETCDF_INTEGRATION_EXPORT NetCDFError
 {
 public:
 

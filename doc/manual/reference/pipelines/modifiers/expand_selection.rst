@@ -32,4 +32,4 @@ Number of iterations
 
 .. seealso::
   
-  :py:class:`ovito.modifiers.ExpandSelectionModifier` (Python API)
+  :py:class:`kink.modifiers.ExpandSelectionModifier` (Python API)

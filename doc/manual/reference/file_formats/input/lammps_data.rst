@@ -19,12 +19,12 @@ Supported format variants
 The file reader can load files conforming to the format specification of the LAMMPS `read_data command <https://docs.lammps.org/read_data.html#format-of-a-data-file>`__.
 Such files may be produced by LAMMPS' own `write_data command <https://docs.lammps.org/write_data.html>`__ or external structure building tools.
 
-OVITO's data file reader can directly parse gzipped files (".gz" suffix) and zstd compressed files (".zst" suffix).
+Kink's data file reader can directly parse gzipped files (".gz" suffix) and zstd compressed files (".zst" suffix).
 
 The reader loads a complete :ref:`particles <scene_objects.particles>` model including topological information (:ref:`bonds <scene_objects.bonds>`, angles, dihedrals, impropers)
 if present.
 
-OVITO maintains atoms in the order in which they are stored in the data file.
+Kink maintains atoms in the order in which they are stored in the data file.
 The unique ID associated with each atom is used to identify individual atoms in different trajectory frames even if the storage order changes
 during the simulation.
 If an ordered atoms list is desired, the data file reader provides a user option making it sort the atoms by ID during import
@@ -39,10 +39,10 @@ LAMMPS atom style
 
 In LAMMPS, the selected `atom style <https://docs.lammps.org/atom_style.html>`__ determines what attributes are associated with each atom.
 Depending on this choice, a data file contains different data columns in the `Atoms` section of the file.
-For OVITO to correctly parse a data file, it must first guess the `atom style <https://docs.lammps.org/atom_style.html>`__ that
+For Kink to correctly parse a data file, it must first guess the `atom style <https://docs.lammps.org/atom_style.html>`__ that
 is used in the simulation.
 
-A typical practice is to make it easier for an application like OVITO to parse a data file by including the atom style
+A typical practice is to make it easier for an application like Kink to parse a data file by including the atom style
 as a comment in the `Atoms` section line::
 
   Atoms   # full
@@ -54,7 +54,7 @@ as a comment in the `Atoms` section line::
 This tells the file reader to assume the ``full`` atom style. Subsequently, it will parse the 7 columns (``atom-ID molecule-ID atom-type q x y z``)
 that are mandated by the ``full`` style according to the specification.
 
-If the file does *not* contain an atom style hint as shown above, then OVITO will ask you to specify the correct
+If the file does *not* contain an atom style hint as shown above, then Kink will ask you to specify the correct
 atom style during file import by displaying the following dialog box:
 
 .. image:: /images/io/lammps_data_reader_hybrid_style_selection.*
@@ -67,7 +67,7 @@ Here, you can also specify the list of sub-styles in case the special ``hybrid``
 Python parameters
 """""""""""""""""
 
-The file reader accepts the following optional keyword parameters in a call to the :py:func:`~ovito.io.import_file` or :py:meth:`~ovito.pipeline.FileSource.load` Python functions.
+The file reader accepts the following optional keyword parameters in a call to the :py:func:`~kink.io.import_file` or :py:meth:`~kink.pipeline.FileSource.load` Python functions.
 
 .. py:function:: import_file(location, atom_style = None, atom_substyles = None, sort_particles = False)
   :noindex:

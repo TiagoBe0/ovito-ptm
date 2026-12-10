@@ -113,7 +113,7 @@ Color particles by grain
 Output bonds
   Whether to visualize the edges of the initial neighbor graph as bonds between atoms.
   Local lattice disorientations are output as a bond property named ``Disorientation``,
-  which may be visualized using the :ref:`particles.modifiers.color_coding` modifier of OVITO.
+  which may be visualized using the :ref:`particles.modifiers.color_coding` modifier of Kink.
   This output option is mainly meant for debugging purposes and has large memory requirements.
   It is not recommended for large datasets.
 
@@ -143,4 +143,4 @@ Note that the difference between subgrains and grains is not well defined. It is
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.GrainSegmentationModifier` (Python API)
+  :py:class:`kink.modifiers.GrainSegmentationModifier` (Python API)

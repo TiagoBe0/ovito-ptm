@@ -1,6 +1,6 @@
 .. _particles.modifiers.difference_between_frames:
 
-Difference between frames |ovito-pro|
+Difference between frames |kink-pro|
 -------------------------------------
 
 .. image:: /images/modifiers/difference_between_frames_panel.png
@@ -61,16 +61,16 @@ to the one immediately before it.
 Particle identities
 """""""""""""""""""
 
-To match corresponding particles between the current and reference frames and subtract their property values, OVITO requires a one-to-one mapping.
-If particles have a ``Particle Identifier`` property, OVITO uses these identifiers for matching.
+To match corresponding particles between the current and reference frames and subtract their property values, Kink requires a one-to-one mapping.
+If particles have a ``Particle Identifier`` property, Kink uses these identifiers for matching.
 This ensures correct mapping even if the particle storage order changes.
 
-If unique identifiers are not present, OVITO assumes a fixed storage order throughout the trajectory.
+If unique identifiers are not present, Kink assumes a fixed storage order throughout the trajectory.
 This assumption may be invalid, as some simulation codes reorder particles during the run for performance reasons.
 
 .. caution::
 
-    If your simulation trajectory file does not include particle ID information, OVITO may compute incorrect differences due to changes
+    If your simulation trajectory file does not include particle ID information, Kink may compute incorrect differences due to changes
     in particle ordering. Some :ref:`file formats <file_formats.input>` preserve order (e.g., XDATCAR), while others (e.g., LAMMPS formats) may not.
     Use the :ref:`data_inspector` to check for the ``Particle Identifier`` property after importing your data.
 
@@ -96,4 +96,4 @@ Select newly appearing elements
 
 .. seealso::
 
-    :py:class:`ovito.modifiers.DifferenceBetweenFramesModifier` (Python API)
+    :py:class:`kink.modifiers.DifferenceBetweenFramesModifier` (Python API)

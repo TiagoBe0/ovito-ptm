@@ -13,14 +13,14 @@ This file format is used by the *GROMACS* molecular dynamics code. A format spec
 
 .. important::
 
-  The file reader automatically converts atom coordinates and cell vectors from nanometers to Angstroms during import into OVITO, multiplying all values by a factor of 10.
+  The file reader automatically converts atom coordinates and cell vectors from nanometers to Angstroms during import into Kink, multiplying all values by a factor of 10.
 
 .. _file_formats.input.xtc.python:
 
 Python parameters
 """""""""""""""""
 
-The file reader accepts the following optional keyword parameters in a call to the :py:func:`~ovito.io.import_file` or :py:meth:`~ovito.pipeline.FileSource.load` Python functions.
+The file reader accepts the following optional keyword parameters in a call to the :py:func:`~kink.io.import_file` or :py:meth:`~kink.pipeline.FileSource.load` Python functions.
 
 .. py:function:: import_file(location, centering = True)
   :noindex:

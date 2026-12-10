@@ -1,6 +1,6 @@
 .. _rendering.visrtx_renderer:
 
-VisRTX renderer |ovito-pro|
+VisRTX renderer |kink-pro|
 ===========================
 
 .. versionadded:: 3.10.0
@@ -18,9 +18,9 @@ because this environment lacks the NVIDIA OptiX™ driver components required by
 .. caution::
 
   VisRTX is still under active development by the *HPC Visualization Developer Technology* team at NVIDIA
-  in close corporation with the OVITO developers, who integrate the technology.
+  in close corporation with the Kink developers, who integrate the technology.
   For more information, visit https://github.com/NVIDIA/VisRTX. Please report any issues you encounter
-  to the `OVITO developers <https://gitlab.com/stuko/ovito/-/issues>`__. Missing features and capabilities:
+  to the `Kink developers <https://gitlab.com/stuko/ovito/-/issues>`__. Missing features and capabilities:
 
     - Meshes with per-vertex transparency values
     - Meshes with :ref:`highlighted edges (wireframes) <visual_elements.surface_mesh>`
@@ -31,11 +31,11 @@ because this environment lacks the NVIDIA OptiX™ driver components required by
 
   On first use of the VisRTX renderer, it will compile RTX shader programs for your GPU architecture.
   This process can take up to several minutes, but happens only once. The compiled shader programs get cached
-  on disk and are reused in subsequent OVITO sessions.
+  on disk and are reused in subsequent Kink sessions.
 
 .. tip::
 
-  The VisRTX renderer can also be used in the interactive viewports of OVITO to visualize the scene
+  The VisRTX renderer can also be used in the interactive viewports of Kink to visualize the scene
   in real-time with high-quality ray-tracing effects. To enable the VisRTX renderer in the viewports,
   open the :ref:`viewport graphics configuration <viewports.configure_graphics_dialog>` dialog and select the
   "NVIDIA VisRTX" renderer.
@@ -125,7 +125,7 @@ Standard material
 The *Standard* material corresponds to the *matte* material from the
 `ANARI specification <https://registry.khronos.org/ANARI/specs/1.0/ANARI-1.0.html#object_types_material_matte>`__,
 which reflects light uniformly into the hemisphere. It is suitable for most purposes
-and is the current default choice in OVITO Pro.
+and is the current default choice in Kink Pro.
 
 Physically-based material
 #########################
@@ -196,4 +196,4 @@ Outlines
 
 .. seealso::
 
-  :py:class:`~ovito.vis.AnariRenderer` (Python API)
+  :py:class:`~kink.vis.AnariRenderer` (Python API)

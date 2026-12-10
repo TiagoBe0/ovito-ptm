@@ -1,6 +1,6 @@
 .. _particles.modifiers.time_averaging:
 
-Time averaging |ovito-pro|
+Time averaging |kink-pro|
 --------------------------
 
 .. image:: /images/modifiers/time_averaging_panel.png
@@ -41,7 +41,7 @@ Note that the modifier has to step through all frames of the simulation trajecto
 selected quantity. This can be a lengthy process depending on the extent of the trajectory and the dataset size. However, the averaging will happen
 in the background, and you can continue working with the program while the modifiers is performing the calculation.
 Once the averaging calculation is completed, you can press the button :guilabel:`Show in data inspector` button
-to reveal the computed average quantity in the :ref:`data inspector <data_inspector>` of OVITO.
+to reveal the computed average quantity in the :ref:`data inspector <data_inspector>` of Kink.
 
 The averaged values are output as a new quantities by default, with the suffix "Average" appended, to keep the
 original and averaged values separate. You can change that by selecting the option :guilabel:`Replace original values`,
@@ -56,4 +56,4 @@ which lets the modifier overwrite the current time-dependent values with the sta
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.TimeAveragingModifier` (Python API)
+  :py:class:`kink.modifiers.TimeAveragingModifier` (Python API)

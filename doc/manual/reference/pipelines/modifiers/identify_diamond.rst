@@ -85,4 +85,4 @@ Further details can be found in the `publication <http://arxiv.org/abs/1601.0659
 
 .. seealso::
   
-  :py:class:`ovito.modifiers.IdentifyDiamondModifier` (Python API)
+  :py:class:`kink.modifiers.IdentifyDiamondModifier` (Python API)

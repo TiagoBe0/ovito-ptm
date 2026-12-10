@@ -19,13 +19,13 @@
 //
 ///////////////////////////////////////////////////////////////////////////////
 
-#include <ovito/core/Core.h>
-#include <ovito/core/utilities/concurrent/Task.h>
+#include <kink/core/Core.h>
+#include <kink/core/utilities/concurrent/Task.h>
 #include "NetCDFIntegration.h"
 
 #include <netcdf.h>
 
-namespace Ovito {
+namespace Kink {
 
 // The global mutex used to serialize access to the NetCDF library functions.
 QRecursiveMutex NetCDFExclusiveAccess::_netcdfMutex;

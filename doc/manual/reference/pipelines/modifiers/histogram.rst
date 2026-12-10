@@ -48,9 +48,9 @@ Time-averaged histogram
 
 Note that the *Histogram* modifier calculates the histogram for the current
 simulation frame only and outputs it as a :ref:`data table <scene_objects.data_table>` that may vary with simulation time.
-Subsequently, you can use the :ref:`particles.modifiers.time_averaging` modifier of OVITO to reduce all per-frame
+Subsequently, you can use the :ref:`particles.modifiers.time_averaging` modifier of Kink to reduce all per-frame
 histograms to one mean histogram, which represents the average over all frames of the simulation trajectory.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.HistogramModifier` (Python API)
+  :py:class:`kink.modifiers.HistogramModifier` (Python API)

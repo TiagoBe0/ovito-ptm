@@ -1,6 +1,6 @@
 .. _rendering.ospray_renderer:
 
-OSPRay renderer |ovito-pro|
+OSPRay renderer |kink-pro|
 ===========================
 
 .. image:: /images/rendering/ospray_renderer_panel.*
@@ -169,4 +169,4 @@ Outlines
 
 .. seealso::
 
-  :py:class:`~ovito.vis.OSPRayRenderer` (Python API)
+  :py:class:`~kink.vis.OSPRayRenderer` (Python API)

@@ -20,11 +20,11 @@
 #
 #######################################################################################
 
-# This macro adds standard compile and link options to a OVITO CMake target.
-MACRO(OVITO_ADD_STANDARD_COMPILE_OPTIONS target_name)
+# This macro adds standard compile and link options to a Kink CMake target.
+MACRO(KINK_ADD_STANDARD_COMPILE_OPTIONS target_name)
 
     # Speed up compilation by using unity build.
-    IF(OVITO_USE_UNITY_BUILD)
+    IF(KINK_USE_UNITY_BUILD)
         SET_TARGET_PROPERTIES(${target_name} PROPERTIES UNITY_BUILD ON)
     ENDIF()
 
@@ -45,10 +45,10 @@ MACRO(OVITO_ADD_STANDARD_COMPILE_OPTIONS target_name)
         # Do not warn about use of unsafe CRT Library functions.
         TARGET_COMPILE_DEFINITIONS(${target_name} PUBLIC "_CRT_SECURE_NO_WARNINGS=1")
         # Workaround for deprecation warnings in Visual Studio 2022 due to Qt's QVarLength Array:
-        # "warning C4996: 'stdext::checked_array_iterator<Ovito::TimeInterval *>': warning STL4043: stdext::checked_array_iterator, stdext::unchecked_array_iterator, and related factory functions are non-Standard extensions and will be removed in the future. std::span (since C++20) and gsl::span can be used instead."
+        # "warning C4996: 'stdext::checked_array_iterator<Kink::TimeInterval *>': warning STL4043: stdext::checked_array_iterator, stdext::unchecked_array_iterator, and related factory functions are non-Standard extensions and will be removed in the future. std::span (since C++20) and gsl::span can be used instead."
         TARGET_COMPILE_DEFINITIONS(${target_name} PUBLIC "_SILENCE_STDEXT_ARR_ITERS_DEPRECATION_WARNING=1")
 
-        IF(OVITO_BUILD_CONDA)
+        IF(KINK_BUILD_CONDA)
             # Silence deprecation warnings in conda-forge's 'qt-main' package (qpdfwriter.h and qpagedpaintdevice.h).
             TARGET_COMPILE_OPTIONS(${target_name} PUBLIC "/wd4996")
         ENDIF()
@@ -88,7 +88,7 @@ MACRO(OVITO_ADD_STANDARD_COMPILE_OPTIONS target_name)
     ENDIF()
 
     # Enable build with AddressSanitizer support if requested (only in debug builds).
-    IF(OVITO_USE_ADDRESS_SANITIZER)
+    IF(KINK_USE_ADDRESS_SANITIZER)
         IF(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
             TARGET_COMPILE_OPTIONS(${target_name} PUBLIC "$<$<CONFIG:Debug>:/fsanitize=address>")
         ELSE()
@@ -98,7 +98,7 @@ MACRO(OVITO_ADD_STANDARD_COMPILE_OPTIONS target_name)
     ENDIF()
 
     # Enable build with ThreadSanitizer support if requested (only in debug builds).
-    IF(OVITO_USE_THREAD_SANITIZER)
+    IF(KINK_USE_THREAD_SANITIZER)
         IF(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
             TARGET_COMPILE_OPTIONS(${target_name} PUBLIC "$<$<CONFIG:Debug>:/fsanitize=thread>")
         ELSE()
@@ -109,8 +109,8 @@ MACRO(OVITO_ADD_STANDARD_COMPILE_OPTIONS target_name)
 
 ENDMACRO()
 
-# This macro creates an OVITO plugin module.
-MACRO(OVITO_STANDARD_PLUGIN target_name)
+# This macro creates an Kink plugin module.
+MACRO(KINK_STANDARD_PLUGIN target_name)
 
     # Parse macro arguments.
     SET(options GUI_PLUGIN HAS_NO_EXPORTS)
@@ -134,7 +134,7 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
 
     # Determine the type of library target to build.
     SET(plugin_library_type "")
-    IF(OVITO_BUILD_MONOLITHIC)
+    IF(KINK_BUILD_MONOLITHIC)
         # When building a static executable, create a CMake object library for each plugin.
         SET(plugin_library_type "OBJECT")
     ELSEIF(BUILD_SHARED_LIBS AND ${ARG_HAS_NO_EXPORTS})
@@ -150,36 +150,36 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
 
     # Set default include directory.
     TARGET_INCLUDE_DIRECTORIES(${target_name} PUBLIC
-        "$<BUILD_INTERFACE:${OVITO_SOURCE_BASE_DIR}/src>")
+        "$<BUILD_INTERFACE:${KINK_SOURCE_BASE_DIR}/src>")
 
     # Speed up compilation by using precompiled headers.
-    IF(OVITO_USE_PRECOMPILED_HEADERS)
+    IF(KINK_USE_PRECOMPILED_HEADERS)
         FOREACH(precompiled_header ${precompiled_headers})
             TARGET_PRECOMPILE_HEADERS(${target_name} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/${precompiled_header}>")
         ENDFOREACH()
     ENDIF()
 
     # Add standard compile and link options to the CMake target.
-    OVITO_ADD_STANDARD_COMPILE_OPTIONS(${target_name})
+    KINK_ADD_STANDARD_COMPILE_OPTIONS(${target_name})
 
     # Make the name of current plugin available to the source code.
-    TARGET_COMPILE_DEFINITIONS(${target_name} PRIVATE "OVITO_PLUGIN_NAME=\"${target_name}\"")
+    TARGET_COMPILE_DEFINITIONS(${target_name} PRIVATE "KINK_PLUGIN_NAME=\"${target_name}\"")
 
-    IF(WIN32 AND NOT OVITO_BUILD_MONOLITHIC)
+    IF(WIN32 AND NOT KINK_BUILD_MONOLITHIC)
         # Add a suffix to the shared library filename to avoid name clashes with other libraries in the installation directory.
-        SET_TARGET_PROPERTIES(${target_name} PROPERTIES OUTPUT_NAME "${target_name}.ovito")
+        SET_TARGET_PROPERTIES(${target_name} PROPERTIES OUTPUT_NAME "${target_name}.kink")
     ENDIF()
 
-    # Link to OVITO's core module (unless it's the core plugin itself we are defining).
+    # Link to Kink's core module (unless it's the core plugin itself we are defining).
     IF(NOT ${target_name} STREQUAL "Core")
         TARGET_LINK_LIBRARIES(${target_name} PUBLIC Core)
     ENDIF()
 
-    # Link to OVITO's desktop GUI module when the plugin provides a GUI.
+    # Link to Kink's desktop GUI module when the plugin provides a GUI.
     IF(${ARG_GUI_PLUGIN})
-        IF(OVITO_BUILD_APP)
+        IF(KINK_BUILD_APP)
             TARGET_LINK_LIBRARIES(${target_name} PUBLIC Gui)
-            FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Widgets REQUIRED)
+            FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Widgets REQUIRED)
             TARGET_LINK_LIBRARIES(${target_name} PUBLIC Qt6::Widgets)
         ELSE()
             MESSAGE(FATAL_ERROR "Cannot build plugin ${target_name} marked as GUI_PLUGIN if building the GUI has been completely disabled.")
@@ -187,7 +187,7 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
     ENDIF()
 
     # Link to Qt framework.
-    FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core Gui REQUIRED)
+    FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core Gui REQUIRED)
     TARGET_LINK_LIBRARIES(${target_name} PUBLIC Qt6::Core Qt6::Gui)
 
     # Link to other third-party libraries needed by this specific plugin.
@@ -197,14 +197,14 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
     TARGET_LINK_LIBRARIES(${target_name} PRIVATE ${private_lib_dependencies})
 
     # Activate SYCL if enabled in the CMake configuration.
-    OVITO_ADD_SYCL_TO_TARGET(${target_name})
+    KINK_ADD_SYCL_TO_TARGET(${target_name})
 
     # Link to other plugin modules that are dependencies of this plugin.
     FOREACH(plugin_name ${plugin_dependencies})
         IF(NOT TARGET ${plugin_name})
             STRING(TOUPPER "${plugin_name}" uppercase_plugin_name)
-            IF(DEFINED OVITO_BUILD_PLUGIN_${uppercase_plugin_name} AND NOT OVITO_BUILD_PLUGIN_${uppercase_plugin_name})
-                MESSAGE(FATAL_ERROR "To build the ${target_name} plugin, the ${plugin_name} plugin needs to be enabled too. Please set the OVITO_BUILD_PLUGIN_${uppercase_plugin_name} option to ON.")
+            IF(DEFINED KINK_BUILD_PLUGIN_${uppercase_plugin_name} AND NOT KINK_BUILD_PLUGIN_${uppercase_plugin_name})
+                MESSAGE(FATAL_ERROR "To build the ${target_name} plugin, the ${plugin_name} plugin needs to be enabled too. Please set the KINK_BUILD_PLUGIN_${uppercase_plugin_name} option to ON.")
             ELSE()
                 MESSAGE(FATAL_ERROR "To build the ${target_name} plugin, the ${plugin_name} plugin needs to be built too. Please set the necessary CMake option(s).")
             ENDIF()
@@ -222,8 +222,8 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
 
     IF(NOT EMSCRIPTEN)
         # Set prefix and suffix of library name.
-        # This is needed so that the Python interpreter can load OVITO plugins as modules.
-        SET_TARGET_PROPERTIES(${target_name} PROPERTIES PREFIX "" SUFFIX "${OVITO_PLUGIN_LIBRARY_SUFFIX}")
+        # This is needed so that the Python interpreter can load Kink plugins as modules.
+        SET_TARGET_PROPERTIES(${target_name} PROPERTIES PREFIX "" SUFFIX "${KINK_PLUGIN_LIBRARY_SUFFIX}")
     ENDIF()
 
     # Tell CMake to run Qt moc on source files added to the target.
@@ -234,10 +234,10 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
     # Define macro for symbol export from shared library.
     STRING(TOUPPER "${target_name}" _uppercase_plugin_name)
     IF(BUILD_SHARED_LIBS)
-        TARGET_COMPILE_DEFINITIONS(${target_name} PRIVATE "OVITO_${_uppercase_plugin_name}_EXPORT=Q_DECL_EXPORT")
-        TARGET_COMPILE_DEFINITIONS(${target_name} INTERFACE "OVITO_${_uppercase_plugin_name}_EXPORT=Q_DECL_IMPORT")
+        TARGET_COMPILE_DEFINITIONS(${target_name} PRIVATE "KINK_${_uppercase_plugin_name}_EXPORT=Q_DECL_EXPORT")
+        TARGET_COMPILE_DEFINITIONS(${target_name} INTERFACE "KINK_${_uppercase_plugin_name}_EXPORT=Q_DECL_IMPORT")
     ELSE()
-        TARGET_COMPILE_DEFINITIONS(${target_name} PUBLIC "OVITO_${_uppercase_plugin_name}_EXPORT=")
+        TARGET_COMPILE_DEFINITIONS(${target_name} PUBLIC "KINK_${_uppercase_plugin_name}_EXPORT=")
     ENDIF()
 
     IF(APPLE)
@@ -248,7 +248,7 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
         # This check must NOT be performed when building Python extension modules, because they deliberately do not
         # link to the Python library at build time, only at runtime. That's because the Python library is assumed to be already
         # loaded into the process once the extension module gets loaded.
-        # Here we assume that all OVITO modules that depend on the PyScript module, and the PyScript module itself, are Python
+        # Here we assume that all Kink modules that depend on the PyScript module, and the PyScript module itself, are Python
         # extension modules. The link-time check will not be enabled for these modules.
         GET_PROPERTY(_link_libs TARGET ${target_name} PROPERTY LINK_LIBRARIES)
         IF(NOT ${target_name} STREQUAL "PyScript" AND NOT "PyScript" IN_LIST _link_libs)
@@ -256,18 +256,18 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
         ENDIF()
     ENDIF()
 
-    IF(NOT OVITO_BUILD_PYPI)
+    IF(NOT KINK_BUILD_PYPI)
         IF(APPLE)
-            IF(NOT OVITO_BUILD_CONDA)
+            IF(NOT KINK_BUILD_CONDA)
                 SET_TARGET_PROPERTIES(${target_name} PROPERTIES INSTALL_RPATH "@loader_path/;@executable_path/;@loader_path/../MacOS/;@executable_path/../Frameworks/")
             ELSE()
-                # Look for other shared libraries in the parent directory ("lib/ovito/") and in the plugins directory ("lib/ovito/plugins/")
+                # Look for other shared libraries in the parent directory ("lib/kink/") and in the plugins directory ("lib/kink/plugins/")
                 SET_TARGET_PROPERTIES(${target_name} PROPERTIES INSTALL_RPATH "@loader_path/;@loader_path/../")
             ENDIF()
             # The build tree target should have rpath of install tree target.
             SET_TARGET_PROPERTIES(${target_name} PROPERTIES BUILD_WITH_INSTALL_RPATH TRUE)
         ELSEIF(LINUX)
-            # Look for other shared libraries in the parent directory ("lib/ovito/") and in the plugins directory ("lib/ovito/plugins/")
+            # Look for other shared libraries in the parent directory ("lib/kink/") and in the plugins directory ("lib/kink/plugins/")
             SET_TARGET_PROPERTIES(${target_name} PROPERTIES INSTALL_RPATH "$ORIGIN:$ORIGIN/..")
         ENDIF()
     ELSE()
@@ -288,26 +288,26 @@ MACRO(OVITO_STANDARD_PLUGIN target_name)
     # Make this module part of the installation package.
     IF(WIN32 AND (${target_name} STREQUAL "Core" OR ${target_name} STREQUAL "Gui" OR ${target_name} STREQUAL "GuiBase"))
         # On Windows, the Core and Gui DLLs need to be placed in the same directory
-        # as the Ovito executable, because Windows won't find them if they are in the
+        # as the Kink executable, because Windows won't find them if they are in the
         # plugins subdirectory.
-        SET_TARGET_PROPERTIES(${target_name} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${OVITO_BINARY_DIRECTORY}")
-        SET_TARGET_PROPERTIES(${target_name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${OVITO_BINARY_DIRECTORY}")
-        INSTALL(TARGETS ${target_name} EXPORT OVITO
-            RUNTIME DESTINATION "${OVITO_RELATIVE_BINARY_DIRECTORY}"
-            LIBRARY DESTINATION "${OVITO_RELATIVE_BINARY_DIRECTORY}"
-            ARCHIVE DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
+        SET_TARGET_PROPERTIES(${target_name} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${KINK_BINARY_DIRECTORY}")
+        SET_TARGET_PROPERTIES(${target_name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${KINK_BINARY_DIRECTORY}")
+        INSTALL(TARGETS ${target_name} EXPORT Kink
+            RUNTIME DESTINATION "${KINK_RELATIVE_BINARY_DIRECTORY}"
+            LIBRARY DESTINATION "${KINK_RELATIVE_BINARY_DIRECTORY}"
+            ARCHIVE DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
     ELSE()
         # Install all plugins into the plugins directory.
-        SET_TARGET_PROPERTIES(${target_name} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${OVITO_PLUGINS_DIRECTORY}")
-        SET_TARGET_PROPERTIES(${target_name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${OVITO_PLUGINS_DIRECTORY}")
-        INSTALL(TARGETS ${target_name} EXPORT OVITO
-            RUNTIME DESTINATION "${OVITO_RELATIVE_PLUGINS_DIRECTORY}"
-            LIBRARY DESTINATION "${OVITO_RELATIVE_PLUGINS_DIRECTORY}"
-            ARCHIVE DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
+        SET_TARGET_PROPERTIES(${target_name} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${KINK_PLUGINS_DIRECTORY}")
+        SET_TARGET_PROPERTIES(${target_name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${KINK_PLUGINS_DIRECTORY}")
+        INSTALL(TARGETS ${target_name} EXPORT Kink
+            RUNTIME DESTINATION "${KINK_RELATIVE_PLUGINS_DIRECTORY}"
+            LIBRARY DESTINATION "${KINK_RELATIVE_PLUGINS_DIRECTORY}"
+            ARCHIVE DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
     ENDIF()
 
     # Maintain the list of all plugins.
-    LIST(APPEND OVITO_PLUGIN_LIST ${target_name})
-    SET(OVITO_PLUGIN_LIST ${OVITO_PLUGIN_LIST} PARENT_SCOPE)
+    LIST(APPEND KINK_PLUGIN_LIST ${target_name})
+    SET(KINK_PLUGIN_LIST ${KINK_PLUGIN_LIST} PARENT_SCOPE)
 
 ENDMACRO()

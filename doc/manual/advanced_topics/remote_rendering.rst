@@ -1,14 +1,14 @@
 .. _usage.remote_rendering:
 
-Rendering simulation trajectories on remote computers |ovito-pro|
+Rendering simulation trajectories on remote computers |kink-pro|
 =================================================================
 
 .. versionadded:: 3.10.0
 
-While setting up a visualization can be conveniently done with OVITO on a local desktop computer,
+While setting up a visualization can be conveniently done with Kink on a local desktop computer,
 rendering a video of a longer simulation trajectory may be a time-consuming process -- especially if
 the visualization involves costly data processing or computation steps. To speed up the
-frame rendering process, *OVITO Pro* provides an easy way to offload the work onto a parallel
+frame rendering process, *Kink Pro* provides an easy way to offload the work onto a parallel
 computing cluster.
 
 .. tip::
@@ -19,28 +19,28 @@ computing cluster.
 How it works
 ------------
 
-The :menuselection:`Render on Remote Computer` function of *OVITO Pro* prepares
+The :menuselection:`Render on Remote Computer` function of *Kink Pro* prepares
 a file bundle for you that can be sent to a different computer, e.g. a parallel computing cluster,
 and render the frames of a simulation video on many compute nodes. The visualization scene you have created
-on your local computer is transferred as a :ref:`OVITO session state file <usage.saving_loading_scene>`,
+on your local computer is transferred as a :ref:`Kink session state file <usage.saving_loading_scene>`,
 which means all settings will be precisely preserved when the bundle is unpacked and run on the remote machine.
 
 The generated file bundle contains the necessary job submission scripts and Conda environment files
 to execute the rendering task on the remote computing cluster. The rendering job will be performed by a
-auto-generated Python script, which uses the OVITO Python module to load the session state on the cluster
+auto-generated Python script, which uses the Kink Python module to load the session state on the cluster
 and render the animation frames. The script is designed to use multiple compute nodes in parallel
 to distribute the rendering work and will combine the resulting frame sequence into a final video file at the end.
 
 A typical visualization setup includes one or more external simulation data files, which you have imported into the
-OVITO scene. Since these external data files are not part of the session state, they need to be bundled and transferred to the
+Kink scene. Since these external data files are not part of the session state, they need to be bundled and transferred to the
 remote machine as well -- unless the simulation data is already present on the computing cluster.
-In that case, *OVITO Pro* provides the option to remap the local file paths to the correct remote paths on
+In that case, *Kink Pro* provides the option to remap the local file paths to the correct remote paths on
 the target machine.
 
 Setting up the bundle export
 ----------------------------
 
-To prepare remote rendering follow these steps in your local *OVITO Pro* instance:
+To prepare remote rendering follow these steps in your local *Kink Pro* instance:
 
 .. image:: /images/rendering/remote_render_utility.jpg
   :width: 35%
@@ -55,7 +55,7 @@ To prepare remote rendering follow these steps in your local *OVITO Pro* instanc
    open the :guilabel:`Render On Remote Computer` utility.
 
 #. Here, you can optionally configure the number of CPU cores per render task (i.e. threads per
-   MPI process) by entering a number into the *CPU cores per task* field. A value of 0, or leaving the field empty, will let OVITO
+   MPI process) by entering a number into the *CPU cores per task* field. A value of 0, or leaving the field empty, will let Kink
    utilize all available cores on each compute node to render one frame at a time on each node. On the other hand,
    on a cluster node containing 96 cores, for example, setting *CPU cores per task* to 8 means that each node can spawn up to 12
    independent workers, rendering 12 images concurrently.
@@ -69,20 +69,20 @@ To prepare remote rendering follow these steps in your local *OVITO Pro* instanc
       :align: right
 
 #. Then click the :guilabel:`Start export...` button. This will open a dialog where you can
-   find a list of all filesystem locations used in the current OVITO scene
+   find a list of all filesystem locations used in the current Kink scene
    (column *Current path*). Paths starting with ``sftp://`` have been :ref:`loaded from a remote server <usage.import.remote>`,
    other paths point to the local filesystem. For each *current path*,
    you can either enter a new *remote target path* or check the *bundle data*
    option.
 
    - Remapping paths from a *current* to a *remote target path* is useful when
-     the data files referenced in the current OVITO scene are already present on
+     the data files referenced in the current Kink scene are already present on
      the remote machine where rendering is going to take place. For example, if the
      imported simulation trajectory was loaded locally from ``/Users/daniel/simulation_data/`` and
      a copy of data is stored on the remote server under ``/scratch/daniel/simulation_data/``,
      you can enter the latter path in the *Remote target path* column.
 
-   - Alternatively, you can select *Bundle data*. In this case, *OVITO Pro* will
+   - Alternatively, you can select *Bundle data*. In this case, *Kink Pro* will
      collect all data files referenced in the local scene and copy them
      into the bundle directory, which is going to be transferred to the remote machine.
      Note that, if you decide to pack files :ref:`imported from a remote location <usage.import.remote>` (``sftp://`` URLs),
@@ -117,22 +117,22 @@ To start the rendering task on the remote computer cluster, follow these steps:
 #. Log in to the remote computer via SSH and change into the bundle directory.
 
 #. Install or update the `Conda environment <https://conda.io/projects/conda/en/latest/user-guide/getting-started.html#managing-environments>`__ using the
-   ``remote_render_ovito.yml`` file provided in the bundle directory:
+   ``remote_render_kink.yml`` file provided in the bundle directory:
 
    - If you haven't created a Conda environment named
-     ``remote_render_ovito`` yet, you can set it up by running the command:
+     ``remote_render_kink`` yet, you can set it up by running the command:
 
      .. code-block:: bash
 
-         conda env create -f remote_render_ovito.yml
+         conda env create -f remote_render_kink.yml
 
    - If the environment already exists, it is recommended to update it based
-     on the new ``remote_render_ovito.yml`` file that is part of the bundle
+     on the new ``remote_render_kink.yml`` file that is part of the bundle
      to ensure that all required packages are installed:
 
      .. code-block:: bash
 
-         conda env update -n remote_render_ovito -f remote_render_ovito.yml --prune
+         conda env update -n remote_render_kink -f remote_render_kink.yml --prune
 
 #. Open the file ``submit.sh.template``, which is a template for a job submission script, in a text editor.
 
@@ -143,7 +143,7 @@ To start the rendering task on the remote computer cluster, follow these steps:
 
    However, you still need to add all the ``#SBATCH`` settings required by your HPC environment to the top of the Slurm job script.
    Additionally, you might need to include specific ``module load ...`` directives before the
-   ``conda activate remote_render_ovito`` command to ensure the Conda base system and Python are
+   ``conda activate remote_render_kink`` command to ensure the Conda base system and Python are
    loaded.
 
 #. Once you have filled in ``submit.sh.template``, rename the file to ``submit.sh``
@@ -176,7 +176,7 @@ are some common questions and answers to help you address potential issues:
 
 **Which operating systems on the target machine are supported?**
     Remote rendering is currently only supported on Linux-based computer clusters.
-    For preparing the bundle you can use *OVITO Pro* running on Linux, MacOS, and Windows machines.
+    For preparing the bundle you can use *Kink Pro* running on Linux, MacOS, and Windows machines.
 
 **Are other conda-like package managers supported?**
     Yes, the rendering process has also been tested with :program:`micromamba`` and should
@@ -191,25 +191,25 @@ are some common questions and answers to help you address potential issues:
     guaranteed.
 
 **How can I add missing packages to the conda environment?**
-    During packaging, *OVITO Pro* attempts to identify all installed Python packages in your
+    During packaging, *Kink Pro* attempts to identify all installed Python packages in your
     local environment -- to install them also in the remote environment in case they are needed by your
     visualization setup. However, in rare cases, OS or package version
     mismatches may occur or some packages may be missed. To resolve this, manually
-    edit the ``remote_render_ovito.yml`` file and add the missing packages. If you
-    encounter this issue frequently, please contact the OVITO developers.
+    edit the ``remote_render_kink.yml`` file and add the missing packages. If you
+    encounter this issue frequently, please contact the Kink developers.
 
 **Which renderer should I use?**
-    Many compute clusters do not provide the third-party libraries required for the :py:class:`~ovito.vis.OpenGLRenderer`.
-    Therefore, you might need to instead select one of the :ref:`other rendering backends of OVITO <usage.rendering>`
+    Many compute clusters do not provide the third-party libraries required for the :py:class:`~kink.vis.OpenGLRenderer`.
+    Therefore, you might need to instead select one of the :ref:`other rendering backends of Kink <usage.rendering>`
     that work in headless system environments.
 
 **How can I test / debug the rendering process?**
-   First, make sure you have created the Conda environment from the file ``remote_render_ovito.yml`` as described above.
+   First, make sure you have created the Conda environment from the file ``remote_render_kink.yml`` as described above.
    Then execute the following commands adopted from ``submit.sh.template`` on the target machine:
 
    .. code-block:: bash
 
-      conda activate remote_render_ovito
+      conda activate remote_render_kink
       export CONDA_LD_LIBRARY_PATH=${CONDA_PREFIX}/x86_64-conda-linux-gnu/sysroot/usr/lib
       export LD_LIBRARY_PATH=${CONDA_LD_LIBRARY_PATH}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
       mpirun flux start remote_render_task.py

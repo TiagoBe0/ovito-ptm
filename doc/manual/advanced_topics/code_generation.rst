@@ -1,15 +1,15 @@
 .. _python_code_generation:
 
-Python code generator |ovito-pro|
+Python code generator |kink-pro|
 ---------------------------------
 
 .. image:: /images/scene_objects/code_generation.jpg
   :width: 60%
   :align: right
 
-OVITO Pro features a Python code generation tool that converts any :ref:`data pipeline <usage.modification_pipeline>`
+Kink Pro features a Python code generation tool that converts any :ref:`data pipeline <usage.modification_pipeline>`
 created via the graphical user interface into an equivalent Python script. This allows users to automate data post-processing
-and visualization workflows outside of OVITO.
+and visualization workflows outside of Kink.
 
 As you adjust modifier or rendering parameters interactively, the code generator dynamically produces Python statements
 corresponding to your actions. The generated script can be saved, customized, and executed later as a standalone
@@ -32,7 +32,7 @@ Supported features
 
 The code generator can produce Python scripts for:
 
-  * Data file import (all arguments of :py:func:`ovito.io.import_file`)
+  * Data file import (all arguments of :py:func:`kink.io.import_file`)
   * Visual elements
   * Modifiers
   * Viewport layers

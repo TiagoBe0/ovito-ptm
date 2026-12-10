@@ -22,13 +22,13 @@
 
 ###############################################################################
 # The netcdf_integration CMake target provides a helper module that can be
-# used by other modules in OVITO that make use of the NetCDF library. It
+# used by other modules in Kink that make use of the NetCDF library. It
 # pulls in the necessary header files and system libraries and provides the
 # helper class NetCDFExclusiveAccess, which manages concurrent access to the
 # NetCDF functions, which are not thread-safe.
 ###############################################################################
 
-IF(NOT OVITO_BUILD_CONDA)
+IF(NOT KINK_BUILD_CONDA)
     # Locate the HDF5 library.
     FIND_PACKAGE(HDF5 COMPONENTS C HL)
 ENDIF()
@@ -41,7 +41,7 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
     # Determine the type of library target to build.
     SET(plugin_library_type "")
     IF(CMAKE_CXX_COMPILER_ID STREQUAL "IntelLLVM")
-        IF(OVITO_BUILD_MONOLITHIC)
+        IF(KINK_BUILD_MONOLITHIC)
             SET(plugin_library_type "OBJECT")
         ELSEIF(BUILD_SHARED_LIBS)
             SET(plugin_library_type "MODULE")
@@ -52,23 +52,23 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
     ADD_LIBRARY(NetCDFIntegration ${plugin_library_type} NetCDFIntegration.cpp)
 
     # Give our library file a name to not confuse it with any system versions of the library.
-    SET_TARGET_PROPERTIES(NetCDFIntegration PROPERTIES OUTPUT_NAME "ovito_netcdf")
+    SET_TARGET_PROPERTIES(NetCDFIntegration PROPERTIES OUTPUT_NAME "kink_netcdf")
 
     # Link to Qt.
-    FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
+    FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
     TARGET_LINK_LIBRARIES(NetCDFIntegration PUBLIC Qt6::Core)
 
-    # This library depends on the Core module of OVITO.
+    # This library depends on the Core module of Kink.
     TARGET_LINK_LIBRARIES(NetCDFIntegration PUBLIC Core)
 
     # Inform source code that the NetCDF library is available.
-    TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PUBLIC OVITO_NETCDF_SUPPORT)
+    TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PUBLIC KINK_NETCDF_SUPPORT)
 
     # Add standard compile and link options to the CMake target.
-    OVITO_ADD_STANDARD_COMPILE_OPTIONS(NetCDFIntegration)
+    KINK_ADD_STANDARD_COMPILE_OPTIONS(NetCDFIntegration)
 
     # Support SYCL.
-    OVITO_ADD_SYCL_TO_TARGET(NetCDFIntegration)
+    KINK_ADD_SYCL_TO_TARGET(NetCDFIntegration)
 
     # Tell CMake to run Qt moc on source files added to the target.
     SET_TARGET_PROPERTIES(NetCDFIntegration PROPERTIES AUTOMOC ON)
@@ -77,10 +77,10 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
 
     # Define macro for symbol export from the shared library.
     IF(BUILD_SHARED_LIBS)
-        TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PRIVATE "OVITO_NETCDF_INTEGRATION_EXPORT=Q_DECL_EXPORT")
-        TARGET_COMPILE_DEFINITIONS(NetCDFIntegration INTERFACE "OVITO_NETCDF_INTEGRATION_EXPORT=Q_DECL_IMPORT")
+        TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PRIVATE "KINK_NETCDF_INTEGRATION_EXPORT=Q_DECL_EXPORT")
+        TARGET_COMPILE_DEFINITIONS(NetCDFIntegration INTERFACE "KINK_NETCDF_INTEGRATION_EXPORT=Q_DECL_IMPORT")
     ELSE()
-        TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PUBLIC "OVITO_NETCDF_INTEGRATION_EXPORT=")
+        TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PUBLIC "KINK_NETCDF_INTEGRATION_EXPORT=")
     ENDIF()
 
     # Link the NetCDF library
@@ -94,18 +94,18 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
         TARGET_COMPILE_DEFINITIONS(NetCDFIntegration PUBLIC DLL_NETCDF)
     ENDIF()
 
-    IF(NOT BUILD_SHARED_LIBS AND OVITO_BUILD_PYPI)
+    IF(NOT BUILD_SHARED_LIBS AND KINK_BUILD_PYPI)
         # Since we will link this library into the dynamically loaded Python extension module, we need to use the fPIC flag.
         SET_PROPERTY(TARGET NetCDFIntegration PROPERTY POSITION_INDEPENDENT_CODE ON)
     ENDIF()
 
     # Export this target.
-    INSTALL(TARGETS NetCDFIntegration EXPORT OVITO
-        RUNTIME DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-        LIBRARY DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}"
-        ARCHIVE DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
+    INSTALL(TARGETS NetCDFIntegration EXPORT Kink
+        RUNTIME DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+        LIBRARY DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}"
+        ARCHIVE DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}" COMPONENT "development")
 
-    IF(NOT APPLE AND NOT OVITO_BUILD_CONDA)
+    IF(NOT APPLE AND NOT KINK_BUILD_CONDA)
 
         # Deploy NetCDF shared library.
         IF(TARGET netcdf)
@@ -113,7 +113,7 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
         ELSE()
             GET_TARGET_PROPERTY(NETCDF_LIBRARY netCDF::netcdf LOCATION)
         ENDIF()
-        OVITO_INSTALL_SHARED_LIB("${NETCDF_LIBRARY}")
+        KINK_INSTALL_SHARED_LIB("${NETCDF_LIBRARY}")
 
         # Deploy HDF5 shared library, which is required by NetCDF lib.
         IF(TARGET hdf5-shared)
@@ -128,7 +128,7 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
         IF(NOT HDF5_LIBRARY)
             MESSAGE(FATAL_ERROR "CMake target for the HDF5 library does not exist. Please check your HDF5 installation.")
         ENDIF()
-        OVITO_INSTALL_SHARED_LIB("${HDF5_LIBRARY}")
+        KINK_INSTALL_SHARED_LIB("${HDF5_LIBRARY}")
 
         # Deploy HDF5_HL shared library, which is required by NetCDF lib.
         IF(TARGET hdf5_hl-shared)
@@ -143,12 +143,12 @@ IF(TARGET netcdf OR TARGET netCDF::netcdf)
         IF(NOT HDF5_HL_LIBRARY)
             MESSAGE(FATAL_ERROR "CMake target for the HDF5_HL library does not exist. Please check your HDF5 installation.")
         ENDIF()
-        OVITO_INSTALL_SHARED_LIB("${HDF5_HL_LIBRARY}")
+        KINK_INSTALL_SHARED_LIB("${HDF5_HL_LIBRARY}")
 
     ENDIF()
 
 ELSE()
 
-    MESSAGE("HDF5/NetCDF libraries not found. OVITO will be built without support for NetCDF-based file formats.")
+    MESSAGE("HDF5/NetCDF libraries not found. Kink will be built without support for NetCDF-based file formats.")
 
 ENDIF()

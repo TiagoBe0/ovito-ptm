@@ -10,10 +10,10 @@ Introduction
 In this tutorial, we will demonstrate how to render a video, showing multiple
 simulation trajectories, on a high-performance compute cluster.
 See :ref:`usage.remote_rendering` for a description of this program function,
-which is available exclusively in *OVITO Pro*. By leveraging a massively parallel
+which is available exclusively in *Kink Pro*. By leveraging a massively parallel
 computing infrastructure, we can significantly accelerate the visualization process.
 
-*OVITO Pro* will prepare a bundle of files locally, which can then be transferred onto the
+*Kink Pro* will prepare a bundle of files locally, which can then be transferred onto the
 remote machine. It's crucial that all simulation files used in the visualization scene are
 accessible also on the remote machine, where rendering takes place. There are two mechanisms to control this:
 you can either specify the filesystem paths on the remote machine or opt to copy the
@@ -43,7 +43,7 @@ computer for visualization and analysis.
 The second file, ``water.unwrapped.lammpstrj.gz``, will serve to demonstrate another common scenario:
 you ran the simulation on a remote HPC cluster and wish to visualize and process its output data without
 downloading all files to the local file system. All files stay on the cluster machine.
-We will use OVITO Pro's :ref:`built-in SSH client <usage.import.remote>` to load the data over the network.
+We will use Kink Pro's :ref:`built-in SSH client <usage.import.remote>` to load the data over the network.
 In this example scenario, the trajectory file is stored at ``/scratch/daniel/simulations/water.unwrapped.lammpstrj.gz``
 on the filesystem of a compute cluster named ``magikarp``. If you are following this tutorial and have access to a
 compute cluster, you should store the sample file in some directory on that cluster's filesystem.
@@ -57,10 +57,10 @@ the second dataset, which were are going to import next.
    :width: 80%
    :align: center
 
-Next, use OVITO Pro's :ref:`Load remote file <usage.import.remote>`
+Next, use Kink Pro's :ref:`Load remote file <usage.import.remote>`
 functionality with the URL
 ``sftp://magikarp//scratch/daniel/simulations/water.unwrapped.lammpstrj.gz`` to import
-the file from its remote location. When asked by OVITO, select :ref:`Add to scene <usage.import.multiple_datasets>`
+the file from its remote location. When asked by Kink, select :ref:`Add to scene <usage.import.multiple_datasets>`
 to load the second dataset into the existing scene.
 
 .. image:: ../images/tutorials/remote_render/render_tab.png
@@ -112,34 +112,34 @@ while ``sftp://magikarp//scratch/daniel/simulations/`` refers to the remote file
 Since we do not want to transfer the local file(s) to the server by hand, we click the
 *Bundle data* checkbox for the files located in
 ``C:\Users\daniel\Downloads\``. This disables the *Remote target path*
-field and instructs OVITO Pro to copy all files necessary for the visualization from
+field and instructs Kink Pro to copy all files necessary for the visualization from
 ``C:\Users\daniel\Downloads\`` to the bundle directory.
 
 Remember that the second file, ``water.unwrapped.lammpstrj.gz``, is already located on the remote machine.
 Therefore, we only need to map the path by which it is referenced from ``sftp://magikarp/scratch/daniel/simulations/`` to
 ``/scratch/daniel/simulations/``, because that's where the file can be accessed
-on the remote cluster. This informs OVITO that all files found at the
+on the remote cluster. This informs Kink that all files found at the
 original URL will be available under the new (local) path once the bundle is moved to
 the remote computer.
 
 Once everything is set up, hit
-:guilabel:`Export` to let *OVITO Pro* write the actual file bundle.
+:guilabel:`Export` to let *Kink Pro* write the actual file bundle.
 
 Pack and transfer
 -----------------
 
-After exporting the bundle directory from *OVITO Pro*, you can (optionally) save
-the session to a *.ovito* file and close the program. In the bundle directory we can find various
-files created by *OVITO Pro*:
+After exporting the bundle directory from *Kink Pro*, you can (optionally) save
+the session to a *.kink* file and close the program. In the bundle directory we can find various
+files created by *Kink Pro*:
 
 .. code-block::
 
     PS C:\Users\daniel\Downloads> tree /f .\remote_render_tutorial\
     C:\USERS\DANIEL\DOWNLOADS\REMOTE_RENDER_TUTORIAL
     │   config.json
-    │   remote_render_ovito.yml
+    │   remote_render_kink.yml
     │   remote_render_task.py
-    │   remote_render_state.ovito
+    │   remote_render_state.kink
     │   submit.sh.template
     └───data
         └─── 0
@@ -168,18 +168,18 @@ SSH into the remote machine, unpack the zip archive, and change into the bundle 
     daniel@magikarp:/scratch/daniel/render$ cd remote_render_tutorial/
     daniel@magikarp:/scratch/daniel/render/remote_render_tutorial$
 
-Set up the Conda environment using the ``remote_render_ovito.yml``
+Set up the Conda environment using the ``remote_render_kink.yml``
 file. Depending on your local infrastructure, you might need to load modules first to
 make the correct Python and conda versions available.
 The command ``conda env create`` creates a new conda environment called
-*remote_render_ovito* containing all tools and Python packages (including ``ovito``) required for
+*remote_render_kink* containing all tools and Python packages (including ``kink``) required for
 the rendering task.
 
 .. code-block:: bash
 
-    daniel@magikarp:/scratch/daniel/render/remote_render_tutorial$ conda env create -f remote_render_ovito.yml
+    daniel@magikarp:/scratch/daniel/render/remote_render_tutorial$ conda env create -f remote_render_kink.yml
 
-*OVITO Pro* has also generated a template for a `Slurm <https://slurm.schedmd.com/quickstart.html>`__
+*Kink Pro* has also generated a template for a `Slurm <https://slurm.schedmd.com/quickstart.html>`__
 batch job script, ``submit.sh.template``, which you can adapt to your cluster's job submission system.
 You might need to adjust job constraints like walltime, partition, or others. Submit the
 rendering task to your cluster's queueing system. Remember to load any modules
@@ -195,7 +195,7 @@ required by your infrastructure. In our example, the file, after renaming it to 
     #SBATCH -t 00:30:00
 
     #Conda settings:
-        conda activate remote_render_ovito
+        conda activate remote_render_kink
         export CONDA_LD_LIBRARY_PATH=${CONDA_PREFIX}/x86_64-conda-linux-gnu/sysroot/usr/lib
         export LD_LIBRARY_PATH=${CONDA_LD_LIBRARY_PATH}:${LD_LIBRARY_PATH}
 
@@ -215,7 +215,7 @@ directory:
 
 .. code-block:: bash
 
-    (remote_render_ovito) daniel@magikarp:/scratch/daniel/render/remote_render_tutorial$ tree .
+    (remote_render_kink) daniel@magikarp:/scratch/daniel/render/remote_render_tutorial$ tree .
     .
     ├── config.json
     ├── data
@@ -233,8 +233,8 @@ directory:
     │   ├── frame_7.png
     │   ├── frame_8.png
     │   └── frame_9.png
-    ├── remote_render_ovito.yml
-    ├── remote_render_state.ovito
+    ├── remote_render_kink.yml
+    ├── remote_render_state.kink
     ├── remote_render_task.py
     ├── submit.sh
     └── video.mp4
@@ -242,7 +242,7 @@ directory:
 Conclusion
 ----------
 
-In this tutorial, we walked through the process of setting up a visualization scene in *OVITO Pro*,
+In this tutorial, we walked through the process of setting up a visualization scene in *Kink Pro*,
 exporting it for remote rendering, transferring the necessary files to an HPC cluster, setting up the
 rendering environment, submitting the job, and retrieving the rendered video. By leveraging massively parallel
 computing power, you can significantly speed up your animation rendering jobs.

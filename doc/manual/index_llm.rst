@@ -1,9 +1,9 @@
-.. OVITO User Manual master file
+.. Kink User Manual master file
 
-.. _ovito_user_manual:
+.. _kink_user_manual:
 
 *****************
-OVITO User Manual
+Kink User Manual
 *****************
 
 .. sidebar:: Quick links
@@ -28,11 +28,11 @@ OVITO User Manual
   tutorials/index
   advanced_topics/index
   reference/index
-  ovito_pro
+  kink_pro
   development/index
 
 ..
-  * :ref:`about_ovito`
+  * :ref:`about_kink`
   * :ref:`new_features`
   * :ref:`installation`
 
@@ -76,6 +76,6 @@ OVITO User Manual
     * :ref:`data_inspector`
     * :ref:`application_settings`
 
-  * :ref:`credits.ovito_pro`
+  * :ref:`credits.kink_pro`
 
     * :ref:`license-management`

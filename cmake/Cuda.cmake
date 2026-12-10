@@ -21,11 +21,11 @@
 #######################################################################################
 
 # Enables CUDA support for a CMake target.
-MACRO(OVITO_ADD_CUDA_TO_TARGET target_name)
-    IF(OVITO_USE_CUDA)
+MACRO(KINK_ADD_CUDA_TO_TARGET target_name)
+    IF(KINK_USE_CUDA)
         FIND_PACKAGE(CUDAToolkit REQUIRED)
 
-        TARGET_COMPILE_DEFINITIONS(${target_name} PUBLIC OVITO_USE_CUDA)
+        TARGET_COMPILE_DEFINITIONS(${target_name} PUBLIC KINK_USE_CUDA)
         TARGET_LINK_LIBRARIES(${target_name} PUBLIC CUDA::cudart)
 
         IF(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_CUDA_COMPILER_ID STREQUAL "NVIDIA")

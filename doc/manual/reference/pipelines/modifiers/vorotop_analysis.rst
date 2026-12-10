@@ -34,4 +34,4 @@ as additional filters, can be found on the website https://www.vorotop.org/
 
 .. seealso::
   
-  :py:class:`ovito.modifiers.VoroTopModifier` (Python API)
+  :py:class:`kink.modifiers.VoroTopModifier` (Python API)

@@ -16,15 +16,15 @@ corresponding :ref:`visual element <visual_elements.simulation_cell>`. This visu
 how the simulation cell appears in rendered images.
 
 If the imported simulation file does not contain any simulation cell information, the corresponding entry will be missing in the pipeline editor
-and OVITO will assume non-periodic boundary conditions by default.
+and Kink will assume non-periodic boundary conditions by default.
 If desired, you can then turn on the option :guilabel:`Generate bounding box if needed` in the
-:ref:`file reader settings <file_formats.input.xyz.simulation_cell>` to let OVITO automatically generate a simulation cell that
+:ref:`file reader settings <file_formats.input.xyz.simulation_cell>` to let Kink automatically generate a simulation cell that
 tightly encloses all particles in an axis-aligned bounding box.
 
 Dimensionality
 """"""""""""""
 
-OVITO supports both 2D and 3D datasets. The *dimensionality* is automatically detected during file import but can be manually
+Kink supports both 2D and 3D datasets. The *dimensionality* is automatically detected during file import but can be manually
 adjusted in the **Simulation cell** panel.
 
 - In **2D mode**, the Z-coordinates of particles and the third simulation cell vector are ignored in most calculations.
@@ -32,8 +32,8 @@ adjusted in the **Simulation cell** panel.
 Boundary conditions
 """""""""""""""""""
 
-The **periodic boundary condition (PBC)** flags determine whether OVITO applies periodicity when performing calculations.
-Where possible, OVITO reads or infers these flags from the imported simulation file.
+The **periodic boundary condition (PBC)** flags determine whether Kink applies periodicity when performing calculations.
+Where possible, Kink reads or infers these flags from the imported simulation file.
 If needed, you can manually override these flags in the **Simulation cell** panel.
 
 Note that, even though the PBC flags are labeled as *X*, *Y*, and *Z*, they actually
@@ -46,7 +46,7 @@ Cell geometry
 The shape of the simulation cell is defined by three cell vectors :math:`\bf{a}`, :math:`\bf{b}`, and :math:`\bf{c}` forming a parallelepiped and an **origin point**,
 which defines the corner of the cell in the global Cartesian coordinate system, from where the edge vectors originate.
 
-OVITO puts no restrictions on the lengths and angles of the three cell vectors. The only requirement is that they must not be collinear.
+Kink puts no restrictions on the lengths and angles of the three cell vectors. The only requirement is that they must not be collinear.
 The vectors can be specified in any order, but the default is to use the following convention:
 The cell vector :math:`\bf{a}` points in the positive X-direction, :math:`\bf{b}` in the positive Y-direction, and :math:`\bf{c}` in the positive Z-direction.
 
@@ -56,10 +56,10 @@ which are calculated from the three cell vectors. These values are only meaningf
 .. note::
 
   The **Simulation cell** panel, which is found under the **Data source** section of the pipeline editor, always displays the original cell
-  shape loaded or inferred from the imported simulation file. To modify the simulation cell vectors in OVITO, use
+  shape loaded or inferred from the imported simulation file. To modify the simulation cell vectors in Kink, use
   the :ref:`particles.modifiers.affine_transformation` modifier in the data pipeline. The final state of the cell after all applied modifications
   is shown in the :ref:`data inspector <data_inspector.simulation_cell>`.
 
 .. seealso::
 
-  :py:class:`ovito.data.SimulationCell` (Python API)
+  :py:class:`kink.data.SimulationCell` (Python API)

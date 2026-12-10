@@ -1,0 +1,8 @@
+[Icon Theme]
+Name=Kink Dark
+Comment=Kink's dark-mode icon theme
+
+[actions]
+Size=22
+Context=Actions
+Type=Fixed

@@ -27,4 +27,4 @@ Types
 
 .. seealso::
   
-  :py:class:`ovito.modifiers.SelectTypeModifier` (Python API)
+  :py:class:`kink.modifiers.SelectTypeModifier` (Python API)

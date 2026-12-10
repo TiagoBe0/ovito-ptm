@@ -21,7 +21,7 @@
 #######################################################################################
 
 # Determines the SONAME of a shared library, which is required
-# to install the library in the OVITO program directory.
+# to install the library in the Kink program directory.
 # The SONAME is the name of the library file without the full version number.
 # This function is only available on Unix/Linux based platforms.
 FUNCTION(get_library_soname OUTPUT_VAR LIBRARY_FILE)
@@ -52,11 +52,11 @@ FUNCTION(get_library_soname OUTPUT_VAR LIBRARY_FILE)
 
 ENDFUNCTION()
 
-# This function installs a third-party shared library/DLL in the OVITO program directory
+# This function installs a third-party shared library/DLL in the Kink program directory
 # so that it can be distributed together with the program.
 # On Unix/Linux based platforms it takes care of installing symbolic links as well.
-# This macro creates an OVITO plugin module.
-MACRO(OVITO_INSTALL_SHARED_LIB shared_lib)
+# This macro creates an Kink plugin module.
+MACRO(KINK_INSTALL_SHARED_LIB shared_lib)
 
     # Parse macro arguments.
     CMAKE_PARSE_ARGUMENTS(ARG
@@ -76,11 +76,11 @@ MACRO(OVITO_INSTALL_SHARED_LIB shared_lib)
         SET(destination_dir ".")
     ENDIF()
 
-    IF(WIN32 OR OVITO_REDISTRIBUTABLE_PACKAGE OR OVITO_BUILD_PYPI)
+    IF(WIN32 OR KINK_REDISTRIBUTABLE_PACKAGE OR KINK_BUILD_PYPI)
         # Replace backslashes in the path with regular slashes.
         STRING(REGEX REPLACE "\\\\" "/" _shared_lib ${shared_lib})
         # Make sure the destination directory exists.
-        SET(_abs_dest_dir "${Ovito_BINARY_DIR}/${OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}")
+        SET(_abs_dest_dir "${Kink_BINARY_DIR}/${KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}")
         FILE(MAKE_DIRECTORY "${_abs_dest_dir}")
         # Strip version number from shared lib filename.
         GET_FILENAME_COMPONENT(shared_lib_ext "${_shared_lib}" EXT)
@@ -103,11 +103,11 @@ MACRO(OVITO_INSTALL_SHARED_LIB shared_lib)
                 GET_FILENAME_COMPONENT(symlink_target "${lib_version}" REALPATH)
                 GET_FILENAME_COMPONENT(symlink_target_name "${symlink_target}" NAME)
                 GET_FILENAME_COMPONENT(lib_version_name "${lib_version}" NAME)
-                IF(NOT lib_version_name STREQUAL symlink_target_name AND NOT OVITO_BUILD_PYPI)
+                IF(NOT lib_version_name STREQUAL symlink_target_name AND NOT KINK_BUILD_PYPI)
                     MESSAGE("Installing symlink ${lib_version_name} to ${symlink_target_name}")
                     EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink ${symlink_target_name} "${_abs_dest_dir}/${lib_version_name}" COMMAND_ERROR_IS_FATAL ANY)
                     IF(NOT APPLE)
-                        INSTALL(FILES "${_abs_dest_dir}/${lib_version_name}" DESTINATION "${OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
+                        INSTALL(FILES "${_abs_dest_dir}/${lib_version_name}" DESTINATION "${KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
                     ENDIF()
                 ENDIF()
                 SET(lib_version "${symlink_target}")
@@ -121,14 +121,14 @@ MACRO(OVITO_INSTALL_SHARED_LIB shared_lib)
         FOREACH(lib_file ${lib_files})
             MESSAGE("Installing shared library ${lib_file}")
             EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" "-E" "copy_if_different" "${lib_file}" "${_abs_dest_dir}/" COMMAND_ERROR_IS_FATAL ANY)
-            IF(WIN32 OR NOT OVITO_BUILD_PYPI)
-                INSTALL(FILES "${lib_file}" DESTINATION "${OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
+            IF(WIN32 OR NOT KINK_BUILD_PYPI)
+                INSTALL(FILES "${lib_file}" DESTINATION "${KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
             ELSE()
                 # Detect if this .so file is a linker script starting with the string "INPUT".
                 # The TBB libraries use this special GNU ld feature instead of regular symbolic links to create aliases of a shared library in the same directory.
                 FILE(READ "${lib_file}" _SO_FILE_HEADER LIMIT 5 HEX)
                 IF("${_SO_FILE_HEADER}" STREQUAL "494e505554") # 0x494e505554 = "INPUT"
-                    INSTALL(FILES "${lib_file}" DESTINATION "${OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
+                    INSTALL(FILES "${lib_file}" DESTINATION "${KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
                 ELSE()
                     # When building a Python wheel, we need to rename the shared library to its SONAME.
                     # That's because the Python wheel format does not support symbolic links.
@@ -136,7 +136,7 @@ MACRO(OVITO_INSTALL_SHARED_LIB shared_lib)
                     get_library_soname(lib_soname "${lib_file}")
                     GET_FILENAME_COMPONENT(lib_filename "${lib_file}" NAME)
                     FILE(RENAME "${_abs_dest_dir}/${lib_filename}" "${_abs_dest_dir}/${lib_soname}")
-                    INSTALL(PROGRAMS "${_abs_dest_dir}/${lib_soname}" DESTINATION "${OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
+                    INSTALL(PROGRAMS "${_abs_dest_dir}/${lib_soname}" DESTINATION "${KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY}/${destination_dir}/")
                 ENDIF()
             ENDIF()
         ENDFOREACH()
@@ -146,7 +146,7 @@ ENDMACRO()
 
 # Helper function that recursively gathers a list of libraries and other targets that the given
 # target depends on directly and indirectly.
-FUNCTION(OVITO_GET_ALL_TARGET_DEPENDENCIES OUTPUT_LIST TARGET)
+FUNCTION(KINK_GET_ALL_TARGET_DEPENDENCIES OUTPUT_LIST TARGET)
 
     # This special handling was adopted from __qt_internal_walk_libs() to avoid an error produced by older CMake versions:
     IF(${TARGET} STREQUAL "Qt6::EntryPoint")
@@ -175,7 +175,7 @@ FUNCTION(OVITO_GET_ALL_TARGET_DEPENDENCIES OUTPUT_LIST TARGET)
         IF(NOT LIB IN_LIST ${OUTPUT_LIST})
             LIST(APPEND ${OUTPUT_LIST} ${LIB})
             IF(TARGET ${LIB})
-                OVITO_GET_ALL_TARGET_DEPENDENCIES(${OUTPUT_LIST} ${LIB})
+                KINK_GET_ALL_TARGET_DEPENDENCIES(${OUTPUT_LIST} ${LIB})
             ENDIF()
         ENDIF()
     ENDFOREACH()
@@ -183,134 +183,134 @@ FUNCTION(OVITO_GET_ALL_TARGET_DEPENDENCIES OUTPUT_LIST TARGET)
 ENDFUNCTION()
 
 # This function deploys the required Qt libraries with the program package.
-FUNCTION(OVITO_DEPLOY_QT_FRAMEWORK_FILES)
+FUNCTION(KINK_DEPLOY_QT_FRAMEWORK_FILES)
 
     # Gather all indirect dependencies of the main executable including all plugins.
-    IF(OVITO_BUILD_APP)
-        OVITO_GET_ALL_TARGET_DEPENDENCIES(ovito_dependency_libraries Ovito)
+    IF(KINK_BUILD_APP)
+        KINK_GET_ALL_TARGET_DEPENDENCIES(kink_dependency_libraries Kink)
     ENDIF()
     # When building just the Python bindings, get the dependencies from this target.
-    IF(TARGET ovito_bindings)
-        OVITO_GET_ALL_TARGET_DEPENDENCIES(ovito_dependency_libraries ovito_bindings)
+    IF(TARGET kink_bindings)
+        KINK_GET_ALL_TARGET_DEPENDENCIES(kink_dependency_libraries kink_bindings)
     ENDIF()
 
     # Filter dependency list to find all Qt framework modules (targets starting with Qt6::).
     # Qt's internal interface targets (e.g. Qt6::Platform, Qt6::GlobalConfig, *Private) have no library of their own.
     # The module name must be saved before the second match, which clears CMAKE_MATCH_1 when it fails.
-    FOREACH(lib ${ovito_dependency_libraries})
+    FOREACH(lib ${kink_dependency_libraries})
         IF(lib MATCHES "^Qt6::(.+)")
             SET(qtmodule "${CMAKE_MATCH_1}")
             IF(NOT qtmodule MATCHES "^(Platform.*|GlobalConfig.*|EntryPoint.*)$|(Private|Internal)$")
-                LIST(APPEND OVITO_REQUIRED_QT_COMPONENTS ${qtmodule})
+                LIST(APPEND KINK_REQUIRED_QT_COMPONENTS ${qtmodule})
             ENDIF()
         ENDIF()
     ENDFOREACH()
     # The dependency scan does not necessarily report the basic modules; the Windows deployment below also takes
     # the location of the Qt binaries from the Core module.
-    LIST(PREPEND OVITO_REQUIRED_QT_COMPONENTS Core Gui Widgets)
-    LIST(REMOVE_DUPLICATES OVITO_REQUIRED_QT_COMPONENTS)
+    LIST(PREPEND KINK_REQUIRED_QT_COMPONENTS Core Gui Widgets)
+    LIST(REMOVE_DUPLICATES KINK_REQUIRED_QT_COMPONENTS)
 
     # Amend Qt modules list with indirect dependencies.
     # DBus module is an indirect dependency of the Xcb platform plugin under Linux.
-    IF(NOT "DBus" IN_LIST OVITO_REQUIRED_QT_COMPONENTS)
-        LIST(APPEND OVITO_REQUIRED_QT_COMPONENTS DBus)
+    IF(NOT "DBus" IN_LIST KINK_REQUIRED_QT_COMPONENTS)
+        LIST(APPEND KINK_REQUIRED_QT_COMPONENTS DBus)
     ENDIF()
     # Svg module is an indirect dependency of the SVG icon engine plugin.
-    IF(NOT "Svg" IN_LIST OVITO_REQUIRED_QT_COMPONENTS)
-        LIST(APPEND OVITO_REQUIRED_QT_COMPONENTS Svg)
+    IF(NOT "Svg" IN_LIST KINK_REQUIRED_QT_COMPONENTS)
+        LIST(APPEND KINK_REQUIRED_QT_COMPONENTS Svg)
     ENDIF()
 
     # Pull in the Qt modules as CMake targets.
-    FOREACH(qtmodule IN LISTS OVITO_REQUIRED_QT_COMPONENTS)
-        FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS ${qtmodule} REQUIRED)
+    FOREACH(qtmodule IN LISTS KINK_REQUIRED_QT_COMPONENTS)
+        FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS ${qtmodule} REQUIRED)
     ENDFOREACH()
 
-    IF(LINUX AND OVITO_REDISTRIBUTABLE_PACKAGE)
+    IF(LINUX AND KINK_REDISTRIBUTABLE_PACKAGE)
 
         # Install copies of the Qt libraries.
-        FILE(MAKE_DIRECTORY "${OVITO_LIBRARY_DIRECTORY}/lib")
-        FOREACH(component IN LISTS OVITO_REQUIRED_QT_COMPONENTS)
+        FILE(MAKE_DIRECTORY "${KINK_LIBRARY_DIRECTORY}/lib")
+        FOREACH(component IN LISTS KINK_REQUIRED_QT_COMPONENTS)
             GET_TARGET_PROPERTY(lib Qt6::${component} LOCATION)
             GET_TARGET_PROPERTY(lib_soname Qt6::${component} IMPORTED_SONAME_RELEASE)
-            CONFIGURE_FILE("${lib}" "${OVITO_LIBRARY_DIRECTORY}" COPYONLY)
+            CONFIGURE_FILE("${lib}" "${KINK_LIBRARY_DIRECTORY}" COPYONLY)
             GET_FILENAME_COMPONENT(lib_realname "${lib}" NAME)
-            EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink "${lib_realname}" "${OVITO_LIBRARY_DIRECTORY}/${lib_soname}" COMMAND_ERROR_IS_FATAL ANY)
-            EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink "../${lib_soname}" "${OVITO_LIBRARY_DIRECTORY}/lib/${lib_soname}" COMMAND_ERROR_IS_FATAL ANY)
-            INSTALL(FILES "${lib}" DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}/")
-            INSTALL(FILES "${OVITO_LIBRARY_DIRECTORY}/${lib_soname}" DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}/")
-            INSTALL(FILES "${OVITO_LIBRARY_DIRECTORY}/lib/${lib_soname}" DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}/lib/")
+            EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink "${lib_realname}" "${KINK_LIBRARY_DIRECTORY}/${lib_soname}" COMMAND_ERROR_IS_FATAL ANY)
+            EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink "../${lib_soname}" "${KINK_LIBRARY_DIRECTORY}/lib/${lib_soname}" COMMAND_ERROR_IS_FATAL ANY)
+            INSTALL(FILES "${lib}" DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}/")
+            INSTALL(FILES "${KINK_LIBRARY_DIRECTORY}/${lib_soname}" DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}/")
+            INSTALL(FILES "${KINK_LIBRARY_DIRECTORY}/lib/${lib_soname}" DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}/lib/")
             GET_FILENAME_COMPONENT(QtBinaryPath ${lib} PATH)
         ENDFOREACH()
 
         # Install Qt plugins.
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqminimal.so" DESTINATION "./plugins_qt/platforms")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqwayland-generic.so" DESTINATION "./plugins_qt/platforms" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqwayland-egl.so" DESTINATION "./plugins_qt/platforms" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqxcb.so" DESTINATION "./plugins_qt/platforms")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libqt-shell.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libwl-shell-plugin.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libxdg-shell.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libivi-shell.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libdmabuf-server.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libdrm-egl-server.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libshm-emulation-server.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-decoration-client/libbradient.so" DESTINATION "./plugins_qt/wayland-decoration-client" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqgif.so" DESTINATION "./plugins_qt/imageformats")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqico.so" DESTINATION "./plugins_qt/imageformats" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqicns.so" DESTINATION "./plugins_qt/imageformats" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqjpeg.so" DESTINATION "./plugins_qt/imageformats")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqwebp.so" DESTINATION "./plugins_qt/imageformats")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqtiff.so" DESTINATION "./plugins_qt/imageformats")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/iconengines/libqsvgicon.so" DESTINATION "./plugins_qt/iconengines")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/xcbglintegrations/libqxcb-glx-integration.so" DESTINATION "./plugins_qt/xcbglintegrations")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platformthemes/libqxdgdesktopportal.so" DESTINATION "./plugins_qt/platformthemes")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/networkinformation/libqnetworkmanager.so" DESTINATION "./plugins_qt/networkinformation")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/networkinformation/libqglib.so" DESTINATION "./plugins_qt/networkinformation" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/libqcertonlybackend.so" DESTINATION "./plugins_qt/tls" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/libqopensslbackend.so" DESTINATION "./plugins_qt/tls")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqminimal.so" DESTINATION "./plugins_qt/platforms")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqwayland-generic.so" DESTINATION "./plugins_qt/platforms" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqwayland-egl.so" DESTINATION "./plugins_qt/platforms" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/libqxcb.so" DESTINATION "./plugins_qt/platforms")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libqt-shell.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libwl-shell-plugin.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libxdg-shell.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-shell-integration/libivi-shell.so" DESTINATION "./plugins_qt/wayland-shell-integration" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libdmabuf-server.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libdrm-egl-server.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-graphics-integration-client/libshm-emulation-server.so" DESTINATION "./plugins_qt/wayland-graphics-integration-client" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/wayland-decoration-client/libbradient.so" DESTINATION "./plugins_qt/wayland-decoration-client" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqgif.so" DESTINATION "./plugins_qt/imageformats")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqico.so" DESTINATION "./plugins_qt/imageformats" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqicns.so" DESTINATION "./plugins_qt/imageformats" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqjpeg.so" DESTINATION "./plugins_qt/imageformats")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqwebp.so" DESTINATION "./plugins_qt/imageformats")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/libqtiff.so" DESTINATION "./plugins_qt/imageformats")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/iconengines/libqsvgicon.so" DESTINATION "./plugins_qt/iconengines")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/xcbglintegrations/libqxcb-glx-integration.so" DESTINATION "./plugins_qt/xcbglintegrations")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platformthemes/libqxdgdesktopportal.so" DESTINATION "./plugins_qt/platformthemes")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/networkinformation/libqnetworkmanager.so" DESTINATION "./plugins_qt/networkinformation")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/networkinformation/libqglib.so" DESTINATION "./plugins_qt/networkinformation" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/libqcertonlybackend.so" DESTINATION "./plugins_qt/tls" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/libqopensslbackend.so" DESTINATION "./plugins_qt/tls")
         # libQt6XcbQpa.so is required by the Qt Gui module and XCB platform plugin.
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6XcbQpa.so" DESTINATION "./lib")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6XcbQpa.so" DESTINATION "./lib")
         # libQt6WaylandClient.so and others are required by the Qt platform plugin libqwayland-generic.so and its sub-plugins.
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6WaylandClient.so" DESTINATION "./lib")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6WlShellIntegration.so" DESTINATION "./lib")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6WaylandEglClientHwIntegration.so" DESTINATION "./lib")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6WaylandClient.so" DESTINATION "./lib")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6WlShellIntegration.so" DESTINATION "./lib")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/libQt6WaylandEglClientHwIntegration.so" DESTINATION "./lib")
 
-        # Distribute libxkbcommon.so with OVITO, which is a dependency of the Qt XCB plugin that might not be present on all systems.
-        FIND_LIBRARY(OVITO_XKBCOMMON_DEP NAMES libxkbcommon.so.0 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
-        OVITO_INSTALL_SHARED_LIB("${OVITO_XKBCOMMON_DEP}" DESTINATION "./lib")
-        UNSET(OVITO_XKBCOMMON_DEP CACHE)
-        # Additionally, place a symlink into the parent lib/ovito/ directory.
-        EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink "lib/libxkbcommon.so.0" "${OVITO_LIBRARY_DIRECTORY}/libxkbcommon.so.0" COMMAND_ERROR_IS_FATAL ANY)
-        INSTALL(FILES "${OVITO_LIBRARY_DIRECTORY}/libxkbcommon.so.0" DESTINATION "${OVITO_RELATIVE_LIBRARY_DIRECTORY}/")
+        # Distribute libxkbcommon.so with Kink, which is a dependency of the Qt XCB plugin that might not be present on all systems.
+        FIND_LIBRARY(KINK_XKBCOMMON_DEP NAMES libxkbcommon.so.0 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
+        KINK_INSTALL_SHARED_LIB("${KINK_XKBCOMMON_DEP}" DESTINATION "./lib")
+        UNSET(KINK_XKBCOMMON_DEP CACHE)
+        # Additionally, place a symlink into the parent lib/kink/ directory.
+        EXECUTE_PROCESS(COMMAND "${CMAKE_COMMAND}" -E create_symlink "lib/libxkbcommon.so.0" "${KINK_LIBRARY_DIRECTORY}/libxkbcommon.so.0" COMMAND_ERROR_IS_FATAL ANY)
+        INSTALL(FILES "${KINK_LIBRARY_DIRECTORY}/libxkbcommon.so.0" DESTINATION "${KINK_RELATIVE_LIBRARY_DIRECTORY}/")
 
-        # Distribute libxkbcommon-x11.so with OVITO, which is a dependency of the Qt XCB plugin that might not be present on all systems.
-        FIND_LIBRARY(OVITO_XKBCOMMONX11_DEP NAMES libxkbcommon-x11.so.0 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
-        OVITO_INSTALL_SHARED_LIB("${OVITO_XKBCOMMONX11_DEP}" DESTINATION "./lib")
-        UNSET(OVITO_XKBCOMMONX11_DEP CACHE)
+        # Distribute libxkbcommon-x11.so with Kink, which is a dependency of the Qt XCB plugin that might not be present on all systems.
+        FIND_LIBRARY(KINK_XKBCOMMONX11_DEP NAMES libxkbcommon-x11.so.0 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
+        KINK_INSTALL_SHARED_LIB("${KINK_XKBCOMMONX11_DEP}" DESTINATION "./lib")
+        UNSET(KINK_XKBCOMMONX11_DEP CACHE)
 
-        # Distribute libxcb-xinerama.so with OVITO, which is a dependency of the Qt XCB plugin that might not be present on all systems.
-        FIND_LIBRARY(OVITO_XINERAMA_DEP NAMES libxcb-xinerama.so.0 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
-        OVITO_INSTALL_SHARED_LIB("${OVITO_XINERAMA_DEP}" DESTINATION "./lib")
-        UNSET(OVITO_XINERAMA_DEP CACHE)
+        # Distribute libxcb-xinerama.so with Kink, which is a dependency of the Qt XCB plugin that might not be present on all systems.
+        FIND_LIBRARY(KINK_XINERAMA_DEP NAMES libxcb-xinerama.so.0 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
+        KINK_INSTALL_SHARED_LIB("${KINK_XINERAMA_DEP}" DESTINATION "./lib")
+        UNSET(KINK_XINERAMA_DEP CACHE)
 
         # Distribute ICU libraries.
         FOREACH(iculib libicui18n.so libicuuc.so libicudata.so)
-            FIND_LIBRARY(OVITO_ICU_DEP NAMES ${iculib} ${iculib}.50 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
-            OVITO_INSTALL_SHARED_LIB("${OVITO_ICU_DEP}" DESTINATION ".")
-            UNSET(OVITO_ICU_DEP CACHE)
+            FIND_LIBRARY(KINK_ICU_DEP NAMES ${iculib} ${iculib}.50 PATHS /usr/lib /usr/local/lib /usr/lib/x86_64-linux-gnu /usr/lib64 NO_DEFAULT_PATH REQUIRED)
+            KINK_INSTALL_SHARED_LIB("${KINK_ICU_DEP}" DESTINATION ".")
+            UNSET(KINK_ICU_DEP CACHE)
         ENDFOREACH()
 
-    ELSEIF(WIN32 AND NOT OVITO_BUILD_PYPI AND NOT OVITO_BUILD_CONDA)
+    ELSEIF(WIN32 AND NOT KINK_BUILD_PYPI AND NOT KINK_BUILD_CONDA)
 
-        # On Windows, the third-party library DLLs need to be installed in the OVITO directory.
+        # On Windows, the third-party library DLLs need to be installed in the Kink directory.
         # Gather Qt dynamic link libraries.
-        FOREACH(component IN LISTS OVITO_REQUIRED_QT_COMPONENTS)
+        FOREACH(component IN LISTS KINK_REQUIRED_QT_COMPONENTS)
             GET_TARGET_PROPERTY(dll Qt6::${component} LOCATION_${CMAKE_BUILD_TYPE})
             IF(NOT TARGET Qt6::${component} OR NOT dll)
                 MESSAGE(FATAL_ERROR "Target does not exist or has no LOCATION property: Qt6::${component}")
             ENDIF()
-            OVITO_INSTALL_SHARED_LIB("${dll}")
+            KINK_INSTALL_SHARED_LIB("${dll}")
             IF(${component} MATCHES "Core")
                 GET_FILENAME_COMPONENT(QtBinaryPath ${dll} PATH)
                 IF(dll MATCHES "Cored.dll$")
@@ -321,22 +321,22 @@ FUNCTION(OVITO_DEPLOY_QT_FRAMEWORK_FILES)
             ENDIF()
         ENDFOREACH()
 
-        # Install Qt plugins required by OVITO.
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/qwindows${_qt_dll_suffix}.dll" DESTINATION "plugins/platforms/")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qjpeg${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qgif${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qwebp${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qtiff${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qsvg${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/")
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/iconengines/qsvgicon${_qt_dll_suffix}.dll" DESTINATION "plugins/iconengines/")
+        # Install Qt plugins required by Kink.
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/platforms/qwindows${_qt_dll_suffix}.dll" DESTINATION "plugins/platforms/")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qjpeg${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qgif${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qwebp${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qtiff${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/imageformats/qsvg${_qt_dll_suffix}.dll" DESTINATION "plugins/imageformats/")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/iconengines/qsvgicon${_qt_dll_suffix}.dll" DESTINATION "plugins/iconengines/")
         IF(Qt6Core_VERSION VERSION_LESS "6.7")
-            OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/styles/qwindowsvistastyle${_qt_dll_suffix}.dll" DESTINATION "plugins/styles/")
+            KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/styles/qwindowsvistastyle${_qt_dll_suffix}.dll" DESTINATION "plugins/styles/")
         ELSE()
-            OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/styles/qmodernwindowsstyle${_qt_dll_suffix}.dll" DESTINATION "plugins/styles/")
+            KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/styles/qmodernwindowsstyle${_qt_dll_suffix}.dll" DESTINATION "plugins/styles/")
         ENDIF()
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/qcertonlybackend${_qt_dll_suffix}.dll" DESTINATION "plugins/tls/" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/qopensslbackend${_qt_dll_suffix}.dll" DESTINATION "plugins/tls/" OPTIONAL)
-        OVITO_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/qschannelbackend${_qt_dll_suffix}.dll" DESTINATION "plugins/tls/")
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/qcertonlybackend${_qt_dll_suffix}.dll" DESTINATION "plugins/tls/" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/qopensslbackend${_qt_dll_suffix}.dll" DESTINATION "plugins/tls/" OPTIONAL)
+        KINK_INSTALL_SHARED_LIB("${QtBinaryPath}/../plugins/tls/qschannelbackend${_qt_dll_suffix}.dll" DESTINATION "plugins/tls/")
 
     ENDIF()
 ENDFUNCTION()

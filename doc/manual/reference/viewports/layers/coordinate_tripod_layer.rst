@@ -27,4 +27,4 @@ the text, e.g., to produce special notations such as superscripts, subscripts, o
 
 .. seealso::
 
-  :py:class:`ovito.vis.CoordinateTripodOverlay` (Python API)
+  :py:class:`kink.vis.CoordinateTripodOverlay` (Python API)

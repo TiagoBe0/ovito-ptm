@@ -1,0 +1,154 @@
+////////////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright 2025 OVITO GmbH, Germany
+//
+//  This file is part of OVITO (Open Visualization Tool).
+//
+//  OVITO is free software; you can redistribute it and/or modify it either under the
+//  terms of the GNU General Public License version 3 as published by the Free Software
+//  Foundation (the "GPL") or, at your option, under the terms of the MIT License.
+//  If you do not alter this notice, a recipient may use your version of this
+//  file under either the GPL or the MIT License.
+//
+//  You should have received a copy of the GPL along with this program in a
+//  file LICENSE.GPL.txt.  You should have received a copy of the MIT License along
+//  with this program in a file LICENSE.MIT.txt
+//
+//  This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND,
+//  either express or implied. See the GPL or the MIT License for the specific language
+//  governing rights and limitations.
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+#include <kink/gui/desktop/GUI.h>
+#include <kink/gui/desktop/properties/IntegerRadioButtonParameterUI.h>
+#include <kink/core/dataset/animation/controller/Controller.h>
+#include <kink/core/dataset/animation/AnimationSettings.h>
+#include <kink/core/app/undo/UndoableOperation.h>
+#include <kink/core/dataset/DataSetContainer.h>
+
+namespace Kink {
+
+IMPLEMENT_ABSTRACT_KINK_CLASS(IntegerRadioButtonParameterUI);
+
+/******************************************************************************
+* Constructor.
+******************************************************************************/
+void IntegerRadioButtonParameterUI::initializeObject(PropertiesEditor* parentEditor, const PropertyFieldDescriptor* propField)
+{
+    PropertyParameterUI::initializeObject(parentEditor, propField);
+
+    _buttonGroup = new QButtonGroup(this);
+    connect(_buttonGroup.data(), &QButtonGroup::idClicked, this, &IntegerRadioButtonParameterUI::updatePropertyValue);
+}
+
+/******************************************************************************
+* Creates a new radio button widget that can be selected by the user
+* to set the property value to the given value.
+******************************************************************************/
+QRadioButton* IntegerRadioButtonParameterUI::addRadioButton(int value, const QString& caption)
+{
+    QRadioButton* button = new QRadioButton(caption);
+    if(buttonGroup()) {
+        button->setEnabled(editObject() && isEnabled());
+        buttonGroup()->addButton(button, value);
+    }
+    return button;
+}
+
+/******************************************************************************
+* This method is called when a new editable object has been assigned to the properties owner this
+* parameter UI belongs to.
+******************************************************************************/
+void IntegerRadioButtonParameterUI::resetUI()
+{
+    PropertyParameterUI::resetUI();
+
+    if(buttonGroup()) {
+        for(QAbstractButton* button : buttonGroup()->buttons()) {
+            if(isReferenceFieldUI())
+                button->setEnabled(parameterObject() && isEnabled());
+            else
+                button->setEnabled(editObject() && isEnabled());
+        }
+    }
+
+    if(isReferenceFieldUI() && editObject()) {
+        // Update the displayed value when the animation time has changed.
+        connect(&datasetContainer(), &DataSetContainer::currentFrameChanged, this, &IntegerRadioButtonParameterUI::updateUI, Qt::UniqueConnection);
+    }
+}
+
+/******************************************************************************
+* This method is called when a new editable object has been assigned to the properties owner this
+* parameter UI belongs to.
+******************************************************************************/
+void IntegerRadioButtonParameterUI::updateUI()
+{
+    PropertyParameterUI::updateUI();
+
+    if(buttonGroup() && editObject()) {
+        int id = buttonGroup()->checkedId();
+        if(isReferenceFieldUI()) {
+            if(Controller* ctrl = dynamic_object_cast<Controller>(parameterObject())) {
+                id = ctrl->getIntValue(currentAnimationTime());
+            }
+        }
+        else if(isPropertyFieldUI()) {
+            QVariant val = editObject()->getPropertyFieldValue(propertyField());
+            KINK_ASSERT(val.isValid());
+            id = val.toInt();
+        }
+        QAbstractButton* btn = buttonGroup()->button(id);
+        if(btn != NULL)
+            btn->setChecked(true);
+        else {
+            btn = buttonGroup()->checkedButton();
+            if(btn) btn->setChecked(false);
+        }
+    }
+}
+
+/******************************************************************************
+* Sets the enabled state of the UI.
+******************************************************************************/
+void IntegerRadioButtonParameterUI::setEnabled(bool enabled)
+{
+    if(enabled == isEnabled()) return;
+    PropertyParameterUI::setEnabled(enabled);
+    if(buttonGroup()) {
+        for(QAbstractButton* button : buttonGroup()->buttons()) {
+            if(isReferenceFieldUI())
+                button->setEnabled(parameterObject() && isEnabled());
+            else
+                button->setEnabled(editObject() && isEnabled());
+        }
+    }
+}
+
+/******************************************************************************
+* Takes the value entered by the user and stores it in the property field
+* this property UI is bound to.
+******************************************************************************/
+void IntegerRadioButtonParameterUI::updatePropertyValue()
+{
+    if(buttonGroup() && editObject()) {
+        int id = buttonGroup()->checkedId();
+        if(id != -1) {
+            performTransaction(tr("Change parameter"), [this, id]() {
+                if(isReferenceFieldUI()) {
+                    if(Controller* ctrl = dynamic_object_cast<Controller>(parameterObject())) {
+                        ctrl->setIntValue(currentAnimationTime(), id);
+                        updateUI();
+                    }
+                }
+                else if(isPropertyFieldUI()) {
+                    editObject()->setPropertyFieldValue(propertyField(), id);
+                }
+                Q_EMIT valueEntered();
+            });
+        }
+    }
+}
+
+}   // End of namespace

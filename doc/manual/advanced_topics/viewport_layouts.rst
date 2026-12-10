@@ -7,7 +7,7 @@ Multi-viewport layouts
   :width: 60%
   :align: right
 
-OVITO allows you to customize the default 2×2 layout of the :ref:`interactive viewports <usage.viewports>` to suit your needs.
+Kink allows you to customize the default 2×2 layout of the :ref:`interactive viewports <usage.viewports>` to suit your needs.
 You can also import :ref:`multiple datasets <usage.import.multiple_datasets>` or use :ref:`branched data pipelines <clone_pipeline>`
 to visualize different simulations or analysis results in separate viewports.
 
@@ -62,10 +62,10 @@ duplicate a pipeline and modify its visualization style or input simulation file
 
 .. _viewport_layouts.rendering:
 
-Rendering images or movies of a viewport layout |ovito-pro|
+Rendering images or movies of a viewport layout |kink-pro|
 """""""""""""""""""""""""""""""""""""""""""""""""""""""""""
 
-In OVITO Pro, the :ref:`render settings panel <core.render_settings>` includes the option :guilabel:`Render all viewports`,
+In Kink Pro, the :ref:`render settings panel <core.render_settings>` includes the option :guilabel:`Render all viewports`,
 which allows you to capture the entire viewport layout in a rendered image or animation.
 
 .. image:: /images/howtos/viewport_layout_rendering.jpg
@@ -76,5 +76,5 @@ indicating the portions that will appear in the final render output.
 
 .. tip::
 
-  To make your custom viewport layout the default in OVITO,
+  To make your custom viewport layout the default in Kink,
   refer to :ref:`custom_initial_session_state`.

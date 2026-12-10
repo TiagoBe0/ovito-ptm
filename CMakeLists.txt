@@ -39,7 +39,7 @@ IF(CMAKE_VERSION VERSION_GREATER_EQUAL "3.31")
     CMAKE_POLICY(SET CMP0177 NEW)   # Normalize install() DESTINATION paths.
 ENDIF()
 
-PROJECT(Ovito)
+PROJECT(Kink)
 
 # This is to enable target debugging within Visual Studio Code.
 # It is ignored outside of Visual Studio Code/CMake tools.
@@ -49,58 +49,58 @@ IF(EMSCRIPTEN)
     INCLUDE(cmake/wasm.cmake)
 ENDIF()
 
-SET(OVITO_SOURCE_BASE_DIR "${CMAKE_CURRENT_LIST_DIR}")
-LIST(APPEND CMAKE_MODULE_PATH "${OVITO_SOURCE_BASE_DIR}/cmake")
+SET(KINK_SOURCE_BASE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+LIST(APPEND CMAKE_MODULE_PATH "${KINK_SOURCE_BASE_DIR}/cmake")
 INCLUDE(cmake/Version.cmake)
 INCLUDE(cmake/Plugins.cmake)
 INCLUDE(cmake/SYCL.cmake)
 INCLUDE(cmake/Cuda.cmake)
 
 # Define build options.
-OPTION(OVITO_BUILD_APP "Build the OVITO desktop application with a GUI." "ON")
-OPTION(OVITO_BUILD_MONOLITHIC "Build the application as a monolithic executable, statically linking in all plugins." "OFF")
-OPTION(OVITO_REDISTRIBUTABLE_PACKAGE "Create a redistributable program package that includes third-party libraries." "OFF")
-OPTION(OVITO_BUILD_APPSTORE_VERSION "Build binaries for an app store. This option disables integrated software update checks." "OFF")
-OPTION(OVITO_RUN_CLANG_TIDY "Run the clang-tidy tool to check code." "OFF")
-OPTION(OVITO_USE_ADDRESS_SANITIZER "Builds the code with AddressSanitizer support to detect memory errors (only in debug builds)." "OFF")
-OPTION(OVITO_USE_THREAD_SANITIZER "Builds the code with ThreadSanitizer support to detect race condition errors (only in debug builds)." "OFF")
-OPTION(OVITO_USE_PRECOMPILED_HEADERS "Use precompiled C++ headers to speed up build." "ON")
-OPTION(OVITO_USE_UNITY_BUILD "Use unity builds to speed up compilation." "OFF")
-OPTION(OVITO_DISABLE_THREADING "Disable multi-threading code (meant only for development purposes)." "OFF")
-OPTION(OVITO_DOUBLE_PRECISION_FP "Use double-precision floating-point numbers." "ON")
-OPTION(OVITO_USE_GIT_REVISION_NUMBER "Include Git revision information in OVITO version string." "OFF")
-OPTION(OVITO_BUILD_SSH_CLIENT "Build the integrated SSH client for remote file access (requires libssh)." "OFF")
-OPTION(OVITO_USE_SYCL "Build with SYCL support" "OFF")
-SET(OVITO_USE_SYCL None CACHE STRING "SYCL implementation to use")
-SET_PROPERTY(CACHE OVITO_USE_SYCL PROPERTY STRINGS OFF AdaptiveCpp DPC++)
-OPTION(OVITO_USE_CUDA "Build with native Cuda support" "OFF")
+OPTION(KINK_BUILD_APP "Build the Kink desktop application with a GUI." "ON")
+OPTION(KINK_BUILD_MONOLITHIC "Build the application as a monolithic executable, statically linking in all plugins." "OFF")
+OPTION(KINK_REDISTRIBUTABLE_PACKAGE "Create a redistributable program package that includes third-party libraries." "OFF")
+OPTION(KINK_BUILD_APPSTORE_VERSION "Build binaries for an app store. This option disables integrated software update checks." "OFF")
+OPTION(KINK_RUN_CLANG_TIDY "Run the clang-tidy tool to check code." "OFF")
+OPTION(KINK_USE_ADDRESS_SANITIZER "Builds the code with AddressSanitizer support to detect memory errors (only in debug builds)." "OFF")
+OPTION(KINK_USE_THREAD_SANITIZER "Builds the code with ThreadSanitizer support to detect race condition errors (only in debug builds)." "OFF")
+OPTION(KINK_USE_PRECOMPILED_HEADERS "Use precompiled C++ headers to speed up build." "ON")
+OPTION(KINK_USE_UNITY_BUILD "Use unity builds to speed up compilation." "OFF")
+OPTION(KINK_DISABLE_THREADING "Disable multi-threading code (meant only for development purposes)." "OFF")
+OPTION(KINK_DOUBLE_PRECISION_FP "Use double-precision floating-point numbers." "ON")
+OPTION(KINK_USE_GIT_REVISION_NUMBER "Include Git revision information in Kink version string." "OFF")
+OPTION(KINK_BUILD_SSH_CLIENT "Build the integrated SSH client for remote file access (requires libssh)." "OFF")
+OPTION(KINK_USE_SYCL "Build with SYCL support" "OFF")
+SET(KINK_USE_SYCL None CACHE STRING "SYCL implementation to use")
+SET_PROPERTY(CACHE KINK_USE_SYCL PROPERTY STRINGS OFF AdaptiveCpp DPC++)
+OPTION(KINK_USE_CUDA "Build with native Cuda support" "OFF")
 
-# Define user options that control the building of OVITO's standard plugins.
-OPTION(OVITO_BUILD_PLUGIN_STDOBJ "Build the standard objects plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_STDMOD "Build the standard modifiers plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_PARTICLES "Build the plugin for particle-related functions." "ON")
-OPTION(OVITO_BUILD_PLUGIN_MESH "Build the Mesh plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_GRID "Build the Grid plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_CRYSTALANALYSIS "Build the CrystalAnalysis plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_NETCDFPLUGIN "Build the NetCDF plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_CORRELATION "Build the spatial correlation function modifier plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_VOROTOP "Build the VoroTop modifier plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_GALAMOST "Build the GALAMOST I/O plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_OXDNA "Build the oxDNA I/O plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_ML "Build the ML (machine learning) plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_MLTRAINING "Build the ML training plugin." "ON")
-OPTION(OVITO_BUILD_PLUGIN_AIAGENT "Build the AI agent integration plugin (embedded coding agent terminal and session bridge)." "ON")
+# Define user options that control the building of Kink's standard plugins.
+OPTION(KINK_BUILD_PLUGIN_STDOBJ "Build the standard objects plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_STDMOD "Build the standard modifiers plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_PARTICLES "Build the plugin for particle-related functions." "ON")
+OPTION(KINK_BUILD_PLUGIN_MESH "Build the Mesh plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_GRID "Build the Grid plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_CRYSTALANALYSIS "Build the CrystalAnalysis plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_NETCDFPLUGIN "Build the NetCDF plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_CORRELATION "Build the spatial correlation function modifier plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_VOROTOP "Build the VoroTop modifier plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_GALAMOST "Build the GALAMOST I/O plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_OXDNA "Build the oxDNA I/O plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_ML "Build the ML (machine learning) plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_MLTRAINING "Build the ML training plugin." "ON")
+OPTION(KINK_BUILD_PLUGIN_AIAGENT "Build the AI agent integration plugin (embedded coding agent terminal and session bridge)." "ON")
 
 # This is a global list of plugin targets that will be built.
-# It will get populated by the OVITO_PLUGIN function.
-SET(OVITO_PLUGINS_LIST "")
+# It will get populated by the KINK_PLUGIN function.
+SET(KINK_PLUGINS_LIST "")
 
-# Ovito needs Qt 6.3+.
-SET(OVITO_MINIMUM_REQUIRED_QT_VERSION 6.3)
-FIND_PACKAGE(Qt6 ${OVITO_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
+# Kink needs Qt 6.3+.
+SET(KINK_MINIMUM_REQUIRED_QT_VERSION 6.3)
+FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
 
 # Enable CUDA support (optional)
-IF(OVITO_USE_CUDA)
+IF(KINK_USE_CUDA)
     ENABLE_LANGUAGE(CUDA)
     FIND_PACKAGE(CUDAToolkit REQUIRED)
     SET(CMAKE_CUDA_STANDARD 20)
@@ -116,7 +116,7 @@ SET(CMAKE_CXX_STANDARD 23)
 SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Set visibility of symbols in libraries to hidden by default, except those exported in the source code.
-IF(NOT OVITO_USE_SYCL STREQUAL AdaptiveCpp)
+IF(NOT KINK_USE_SYCL STREQUAL AdaptiveCpp)
     SET(CMAKE_CXX_VISIBILITY_PRESET "hidden")
     SET(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 ENDIF()
@@ -134,165 +134,165 @@ IF(WIN32 OR APPLE) # On Linux, LTO currently breaks the executable due to missin
 ENDIF()
 
 # Set the name of the macOS application bundle to generate.
-SET(MACOSX_BUNDLE_NAME "Ovito")
+SET(MACOSX_BUNDLE_NAME "Kink")
 SET(MACOSX_BUNDLE_BUNDLE_NAME "${MACOSX_BUNDLE_NAME}")
 
-IF(NOT OVITO_BUILD_PYPI)
+IF(NOT KINK_BUILD_PYPI)
     IF(LINUX)
         # The directory where the main executable goes to.
-        SET(OVITO_RELATIVE_BINARY_DIRECTORY "bin")
+        SET(KINK_RELATIVE_BINARY_DIRECTORY "bin")
         # The directory where the main libraries go to.
-        SET(OVITO_RELATIVE_LIBRARY_DIRECTORY "lib/ovito")
+        SET(KINK_RELATIVE_LIBRARY_DIRECTORY "lib/kink")
         # The directory where the third-party libraries go to.
-        SET(OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "lib/ovito")
+        SET(KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "lib/kink")
         # The directory where the auxiliary files go to.
-        SET(OVITO_RELATIVE_SHARE_DIRECTORY "share/ovito")
+        SET(KINK_RELATIVE_SHARE_DIRECTORY "share/kink")
         # The directory where the compiled plugins go to.
-        SET(OVITO_RELATIVE_PLUGINS_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}/plugins")
+        SET(KINK_RELATIVE_PLUGINS_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}/plugins")
         # The directory where the Python source modules go to.
-        IF(NOT OVITO_BUILD_CONDA)
-            SET(OVITO_RELATIVE_PYTHON_DIRECTORY "${OVITO_RELATIVE_PLUGINS_DIRECTORY}/python")
+        IF(NOT KINK_BUILD_CONDA)
+            SET(KINK_RELATIVE_PYTHON_DIRECTORY "${KINK_RELATIVE_PLUGINS_DIRECTORY}/python")
         ELSE()
             # For Conda package builds:
-            SET(OVITO_RELATIVE_PYTHON_DIRECTORY "$ENV{SP_DIR}")
+            SET(KINK_RELATIVE_PYTHON_DIRECTORY "$ENV{SP_DIR}")
         ENDIF()
     ELSEIF(APPLE)
-        IF(NOT OVITO_BUILD_CONDA)
+        IF(NOT KINK_BUILD_CONDA)
             # The directory where the main executable goes to.
-            SET(OVITO_RELATIVE_BINARY_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/MacOS")
-            # The directory where the main libraries of Ovito go to.
-            SET(OVITO_RELATIVE_LIBRARY_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/MacOS")
+            SET(KINK_RELATIVE_BINARY_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/MacOS")
+            # The directory where the main libraries of Kink go to.
+            SET(KINK_RELATIVE_LIBRARY_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/MacOS")
             # The directory where the third-party libraries go to.
-            SET(OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks")
+            SET(KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks")
             # The directory where the auxiliary files go to.
-            SET(OVITO_RELATIVE_SHARE_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/Resources")
+            SET(KINK_RELATIVE_SHARE_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/Resources")
             # The directory where the compiled plugins go to.
-            SET(OVITO_RELATIVE_PLUGINS_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/PlugIns")
+            SET(KINK_RELATIVE_PLUGINS_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/PlugIns")
             # The directory where the Python source modules go to.
-            SET(OVITO_RELATIVE_PYTHON_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/Resources/python")
+            SET(KINK_RELATIVE_PYTHON_DIRECTORY "${MACOSX_BUNDLE_NAME}.app/Contents/Resources/python")
         ELSE()
             # For Conda package builds:
 
             # The directory where the main executable goes to.
-            SET(OVITO_RELATIVE_BINARY_DIRECTORY "bin")
+            SET(KINK_RELATIVE_BINARY_DIRECTORY "bin")
             # The directory where the main libraries go to.
-            SET(OVITO_RELATIVE_LIBRARY_DIRECTORY "lib/ovito")
+            SET(KINK_RELATIVE_LIBRARY_DIRECTORY "lib/kink")
             # The directory where the third-party libraries go to.
-            SET(OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+            SET(KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
             # The directory where the auxiliary files go to.
-            SET(OVITO_RELATIVE_SHARE_DIRECTORY "share/ovito")
+            SET(KINK_RELATIVE_SHARE_DIRECTORY "share/kink")
             # The directory where the compiled plugins go to.
-            SET(OVITO_RELATIVE_PLUGINS_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}/plugins")
+            SET(KINK_RELATIVE_PLUGINS_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}/plugins")
             # The directory where the Python source modules go to.
-            SET(OVITO_RELATIVE_PYTHON_DIRECTORY "$ENV{SP_DIR}")
+            SET(KINK_RELATIVE_PYTHON_DIRECTORY "$ENV{SP_DIR}")
         ENDIF()
     ELSEIF(WIN32)
-        IF(NOT OVITO_BUILD_CONDA)
+        IF(NOT KINK_BUILD_CONDA)
             # The directory where the main executable goes to.
-            SET(OVITO_RELATIVE_BINARY_DIRECTORY ".")
+            SET(KINK_RELATIVE_BINARY_DIRECTORY ".")
             # The directory where the main libraries go to.
-            SET(OVITO_RELATIVE_LIBRARY_DIRECTORY ".")
+            SET(KINK_RELATIVE_LIBRARY_DIRECTORY ".")
             # The directory where the third-party libraries go to.
-            SET(OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY ".")
+            SET(KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY ".")
             # The directory where the auxiliary files go to.
-            SET(OVITO_RELATIVE_SHARE_DIRECTORY ".")
+            SET(KINK_RELATIVE_SHARE_DIRECTORY ".")
             # The directory where the compiled plugins go to.
-            SET(OVITO_RELATIVE_PLUGINS_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+            SET(KINK_RELATIVE_PLUGINS_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
             # The directory where the Python source modules go to.
-            SET(OVITO_RELATIVE_PYTHON_DIRECTORY "./plugins/python")
+            SET(KINK_RELATIVE_PYTHON_DIRECTORY "./plugins/python")
         ELSE()
             # For Conda package builds:
 
             # The directory where the main executable goes to.
-            SET(OVITO_RELATIVE_BINARY_DIRECTORY "bin")
+            SET(KINK_RELATIVE_BINARY_DIRECTORY "bin")
             # The directory where the main libraries go to.
-            SET(OVITO_RELATIVE_LIBRARY_DIRECTORY "bin")
+            SET(KINK_RELATIVE_LIBRARY_DIRECTORY "bin")
             # The directory where the third-party libraries go to.
-            SET(OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+            SET(KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
             # The directory where the auxiliary files go to.
-            SET(OVITO_RELATIVE_SHARE_DIRECTORY "share/ovito")
+            SET(KINK_RELATIVE_SHARE_DIRECTORY "share/kink")
             # The directory where the compiled plugins go to.
-            SET(OVITO_RELATIVE_PLUGINS_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+            SET(KINK_RELATIVE_PLUGINS_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
             # The directory where the Python source modules go to.
-            FILE(TO_CMAKE_PATH "$ENV{SP_DIR}" OVITO_RELATIVE_PYTHON_DIRECTORY)
+            FILE(TO_CMAKE_PATH "$ENV{SP_DIR}" KINK_RELATIVE_PYTHON_DIRECTORY)
         ENDIF()
     ENDIF()
 ELSE()
     # For PyPI wheel builds:
 
     # The directory where the main executable goes to.
-    SET(OVITO_RELATIVE_BINARY_DIRECTORY "ovito")
+    SET(KINK_RELATIVE_BINARY_DIRECTORY "kink")
     # The directory where the main libraries go to.
-    SET(OVITO_RELATIVE_LIBRARY_DIRECTORY "ovito/plugins")
+    SET(KINK_RELATIVE_LIBRARY_DIRECTORY "kink/plugins")
     # The directory where the third-party libraries go to.
-    SET(OVITO_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+    SET(KINK_RELATIVE_3RDPARTY_LIBRARY_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
     # The directory where the auxiliary files go to.
-    SET(OVITO_RELATIVE_SHARE_DIRECTORY "ovito")
+    SET(KINK_RELATIVE_SHARE_DIRECTORY "kink")
     # The directory where the compiled plugins go to.
-    SET(OVITO_RELATIVE_PLUGINS_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+    SET(KINK_RELATIVE_PLUGINS_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
     # The directory where the Python source modules go to.
-    SET(OVITO_RELATIVE_PYTHON_DIRECTORY ".")
+    SET(KINK_RELATIVE_PYTHON_DIRECTORY ".")
 ENDIF()
 
 # The directory where the main executable goes to.
-IF(NOT IS_ABSOLUTE "${OVITO_RELATIVE_BINARY_DIRECTORY}")
-    SET(OVITO_BINARY_DIRECTORY "${Ovito_BINARY_DIR}/${OVITO_RELATIVE_BINARY_DIRECTORY}")
+IF(NOT IS_ABSOLUTE "${KINK_RELATIVE_BINARY_DIRECTORY}")
+    SET(KINK_BINARY_DIRECTORY "${Kink_BINARY_DIR}/${KINK_RELATIVE_BINARY_DIRECTORY}")
 ELSE()
-    SET(OVITO_BINARY_DIRECTORY "${OVITO_RELATIVE_BINARY_DIRECTORY}")
+    SET(KINK_BINARY_DIRECTORY "${KINK_RELATIVE_BINARY_DIRECTORY}")
 ENDIF()
 # The directory where the main libraries go to.
-IF(NOT IS_ABSOLUTE "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
-    SET(OVITO_LIBRARY_DIRECTORY "${Ovito_BINARY_DIR}/${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+IF(NOT IS_ABSOLUTE "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
+    SET(KINK_LIBRARY_DIRECTORY "${Kink_BINARY_DIR}/${KINK_RELATIVE_LIBRARY_DIRECTORY}")
 ELSE()
-    SET(OVITO_LIBRARY_DIRECTORY "${OVITO_RELATIVE_LIBRARY_DIRECTORY}")
+    SET(KINK_LIBRARY_DIRECTORY "${KINK_RELATIVE_LIBRARY_DIRECTORY}")
 ENDIF()
 # The directory where the compiled plugins go to.
-IF(NOT IS_ABSOLUTE "${OVITO_RELATIVE_PLUGINS_DIRECTORY}")
-    SET(OVITO_PLUGINS_DIRECTORY "${Ovito_BINARY_DIR}/${OVITO_RELATIVE_PLUGINS_DIRECTORY}")
+IF(NOT IS_ABSOLUTE "${KINK_RELATIVE_PLUGINS_DIRECTORY}")
+    SET(KINK_PLUGINS_DIRECTORY "${Kink_BINARY_DIR}/${KINK_RELATIVE_PLUGINS_DIRECTORY}")
 ELSE()
-    SET(OVITO_PLUGINS_DIRECTORY "${OVITO_RELATIVE_PLUGINS_DIRECTORY}")
+    SET(KINK_PLUGINS_DIRECTORY "${KINK_RELATIVE_PLUGINS_DIRECTORY}")
 ENDIF()
 # The directory where the Python source files go to.
-IF(NOT IS_ABSOLUTE "${OVITO_RELATIVE_PYTHON_DIRECTORY}")
-    SET(OVITO_PYTHON_DIRECTORY "${Ovito_BINARY_DIR}/${OVITO_RELATIVE_PYTHON_DIRECTORY}")
+IF(NOT IS_ABSOLUTE "${KINK_RELATIVE_PYTHON_DIRECTORY}")
+    SET(KINK_PYTHON_DIRECTORY "${Kink_BINARY_DIR}/${KINK_RELATIVE_PYTHON_DIRECTORY}")
 ELSE()
-    SET(OVITO_PYTHON_DIRECTORY "${OVITO_RELATIVE_PYTHON_DIRECTORY}")
+    SET(KINK_PYTHON_DIRECTORY "${KINK_RELATIVE_PYTHON_DIRECTORY}")
 ENDIF()
 # The directory where the auxiliary files go to.
-IF(NOT IS_ABSOLUTE "${OVITO_RELATIVE_SHARE_DIRECTORY}")
-    SET(OVITO_SHARE_DIRECTORY "${Ovito_BINARY_DIR}/${OVITO_RELATIVE_SHARE_DIRECTORY}")
+IF(NOT IS_ABSOLUTE "${KINK_RELATIVE_SHARE_DIRECTORY}")
+    SET(KINK_SHARE_DIRECTORY "${Kink_BINARY_DIR}/${KINK_RELATIVE_SHARE_DIRECTORY}")
 ELSE()
-    SET(OVITO_SHARE_DIRECTORY "${OVITO_RELATIVE_SHARE_DIRECTORY}")
+    SET(KINK_SHARE_DIRECTORY "${KINK_RELATIVE_SHARE_DIRECTORY}")
 ENDIF()
 
-IF(APPLE OR WIN32 OR NOT OVITO_REDISTRIBUTABLE_PACKAGE)
+IF(APPLE OR WIN32 OR NOT KINK_REDISTRIBUTABLE_PACKAGE)
     # Add the automatically determined parts of the RPATH,
     # which point to directories outside the build tree to the install RPATH.
     SET(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 ENDIF()
 
 # Select linkage type (shared or static) for plugin libraries.
-IF(OVITO_BUILD_MONOLITHIC)
+IF(KINK_BUILD_MONOLITHIC)
     SET(BUILD_SHARED_LIBS OFF)
-    SET(OVITO_PLUGIN_LIBRARY_SUFFIX "${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    SET(KINK_PLUGIN_LIBRARY_SUFFIX "${CMAKE_STATIC_LIBRARY_SUFFIX}")
 ELSE()
     SET(BUILD_SHARED_LIBS ON)
     # Define name suffix used for generating plugin libraries.
     IF(APPLE)
         # On macOS, we use the .so extension instead of the standard .dylib to be compatible
         # with the Python interpreter, which only finds modules having a .so suffix.
-        SET(OVITO_PLUGIN_LIBRARY_SUFFIX ".so")
+        SET(KINK_PLUGIN_LIBRARY_SUFFIX ".so")
     ELSE()
-        SET(OVITO_PLUGIN_LIBRARY_SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}")
+        SET(KINK_PLUGIN_LIBRARY_SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}")
     ENDIF()
 ENDIF()
 
 # Disable link-time optimization (LTO) on Windows when using SYCL.
 # Handles "lld-link: error: ... unknown file type"
-IF(OVITO_USE_SYCL AND WIN32)
+IF(KINK_USE_SYCL AND WIN32)
     SET(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
 ENDIF()
-IF(OVITO_USE_SYCL STREQUAL AdaptiveCpp AND NOT ADAPTIVECPP_DEBUG_LEVEL)
+IF(KINK_USE_SYCL STREQUAL AdaptiveCpp AND NOT ADAPTIVECPP_DEBUG_LEVEL)
     IF(CMAKE_BUILD_TYPE MATCHES "Debug")
         SET(ADAPTIVECPP_DEBUG_LEVEL 3 CACHE INTEGER "Choose the debug level, options are: 0 (no debug), 1 (print errors), 2 (also print warnings), 3 (also print general information)" FORCE)
     ELSE()
@@ -304,23 +304,23 @@ ENDIF()
 INCLUDE(cmake/Prerequisites.cmake)
 
 # Determine the command for running the clang-tidy tool.
-IF(OVITO_RUN_CLANG_TIDY)
+IF(KINK_RUN_CLANG_TIDY)
     FIND_PROGRAM(CLANG_TIDY_EXE NAMES "clang-tidy" DOC "Path to clang-tidy executable")
-    SET(OVITO_CLANG_TIDY_CMD "${CLANG_TIDY_EXE}") # List of checks will be read from the .clang-tidy file.
+    SET(KINK_CLANG_TIDY_CMD "${CLANG_TIDY_EXE}") # List of checks will be read from the .clang-tidy file.
 ENDIF()
 
-# Generate the build targets that are part of Ovito.
+# Generate the build targets that are part of Kink.
 ADD_SUBDIRECTORY(src)
 
 # On Windows, deploy the Qt DLLs and Qt plugins next to the program, so that the installed tree runs on its own.
 # (The public source tree defines this function but never called it.)
-IF(WIN32 AND OVITO_BUILD_APP AND NOT OVITO_BUILD_CONDA AND NOT OVITO_BUILD_PYPI)
-    OVITO_DEPLOY_QT_FRAMEWORK_FILES()
+IF(WIN32 AND KINK_BUILD_APP AND NOT KINK_BUILD_CONDA AND NOT KINK_BUILD_PYPI)
+    KINK_DEPLOY_QT_FRAMEWORK_FILES()
 ENDIF()
 
 # This allows external CMake projects to inject their customization code into the CMake project:
-IF(OVITO_CMAKE_FILE_INJECTION_PROJECT)
-    INCLUDE("${OVITO_CMAKE_FILE_INJECTION_PROJECT}")
+IF(KINK_CMAKE_FILE_INJECTION_PROJECT)
+    INCLUDE("${KINK_CMAKE_FILE_INJECTION_PROJECT}")
 ENDIF()
 
 # Generate the user manual.

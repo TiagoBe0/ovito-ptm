@@ -35,7 +35,7 @@ float literals, variables, or functions, combined with operators.
 
 .. attention::
 
-  The expression parser of OVITO is case-sensitive. This means that variable names must be spelled exactly as they appear in the list of available input variables.
+  The expression parser of Kink is case-sensitive. This means that variable names must be spelled exactly as they appear in the list of available input variables.
   Spaces in property names are simply left out in the corresponding variable names. For example, the particle property *Particle Type* is accessible as the variable
   ``ParticleType`` in the expression. Other invalid characters in property names are replaced by underscores in the variable names.
 
@@ -57,7 +57,7 @@ Operators are evaluated in the following precedence:
   ``A ? B : C``                                            Conditional (ternary) operator: If *A* differs from 0, yields *B*, else *C*
   ======================================================== ========================================================================================
 
-OVITO's expression parser supports the following functions:
+Kink's expression parser supports the following functions:
 
 .. table::
   :widths: auto
@@ -111,9 +111,9 @@ Type names in expressions
 
 .. versionadded:: 3.12.0
 
-Particle types and bond types are represented by unique numeric identifiers in OVITO, i.e., the ``ParticleType`` variable evaluates to an integer value
+Particle types and bond types are represented by unique numeric identifiers in Kink, i.e., the ``ParticleType`` variable evaluates to an integer value
 uniquely identifying the type of the current particle. The same applies to other :ref:`typed properties <scene_objects.particle_types>`
-in OVITO such as the *Structure Type* property.
+in Kink such as the *Structure Type* property.
 
 Each type may have a human-readable name associated with it, e.g., the numeric type 1 may be named *"Cu"*.
 You can use these type names in expressions, e.g., ``ParticleType == "Cu"``, where the type name is enclosed in double quotes.
@@ -203,7 +203,7 @@ to include only those with a positive charge:
 
   Selection && Charge > 0
 
-Additional selection tools in OVITO
+Additional selection tools in Kink
 """""""""""""""""""""""""""""""""""
 
 :ref:`particles.modifiers.select_particle_type` modifier:
@@ -218,15 +218,15 @@ Additional selection tools in OVITO
   in the selection process. For example, you can select particles based on whether they are surrounded by a certain number or certain kind of neighbors.
 
 `Match Molecule <https://github.com/ovito-org/MatchMolecule>`__ modifier:
-  Available as an extension for OVITO Pro, it allows you to create
+  Available as an extension for Kink Pro, it allows you to create
   selections in bonded (molecular) systems using query expressions. These selection expressions are based on a simplified version of the SMILES language
   and let you to select atoms, bonds, or sections of a molecule based on their chemical environment.
 
 :ref:`particles.modifiers.python_script` modifier:
-  Use custom Python functions in OVITO Pro to implement complex selection logic. The Python interface provides
+  Use custom Python functions in Kink Pro to implement complex selection logic. The Python interface provides
   useful spatial queries, e.g., cutoff-based neighbor searches, k-nearest neighbor searches,
   or point-in-region tests.
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.ExpressionSelectionModifier` (Python API)
+  :py:class:`kink.modifiers.ExpressionSelectionModifier` (Python API)

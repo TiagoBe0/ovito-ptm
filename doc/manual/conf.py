@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# OVITO User Manual configuration file.
+# Kink User Manual configuration file.
 #
 # This file is execfile()d with the current directory set to its
 # containing dir.
@@ -57,7 +57,7 @@ source_suffix = '.rst'
 master_doc = 'index'
 
 # General information about the project.
-project = 'OVITO User Manual'
+project = 'Kink User Manual'
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -105,15 +105,15 @@ pygments_style = 'sphinx'
 rst_prolog = """
 .. highlight:: console
 
-.. role:: ovito-pro-tag-role(raw)
+.. role:: kink-pro-tag-role(raw)
    :format: html
 
-.. |ovito-pro| replace:: :ovito-pro-tag-role:`<a class="ovito-pro-tag" href="https://www.ovito.org/#proFeatures" data-tooltip="This program feature is only available in OVITO Pro and not OVITO Basic. Click to learn more." data-tooltip-position="right">pro</a>`
+.. |kink-pro| replace:: :kink-pro-tag-role:`<a class="kink-pro-tag" href="https://www.ovito.org/#proFeatures" data-tooltip="This program feature is only available in Kink Pro and not Kink Basic. Click to learn more." data-tooltip-position="right">pro</a>`
 
-.. role:: ovito-python-tag-role(raw)
+.. role:: kink-python-tag-role(raw)
    :format: html
 
-.. |ovito-python| replace:: :ovito-python-tag-role:`<a class="ovito-py-tag" href="https://docs.ovito.org/python/" data-tooltip="This program feature is part of the OVITO Python module." data-tooltip-position="right">py</a>`
+.. |kink-python| replace:: :kink-python-tag-role:`<a class="kink-py-tag" href="https://docs.ovito.org/python/" data-tooltip="This program feature is part of the Kink Python module." data-tooltip-position="right">py</a>`
 
 .. |br| raw:: html
 
@@ -135,8 +135,8 @@ nitpick_ignore = [
 ]
 
 # Locations and names of other projects that should be linked to in this documentation.
-if os.getenv("OVITO_PYDOC_INTERSPHINX_LOCATION"):
-    intersphinx_mapping = { 'pydoc': ('python/', os.getenv("OVITO_PYDOC_INTERSPHINX_LOCATION")) }
+if os.getenv("KINK_PYDOC_INTERSPHINX_LOCATION"):
+    intersphinx_mapping = { 'pydoc': ('python/', os.getenv("KINK_PYDOC_INTERSPHINX_LOCATION")) }
 else:
     intersphinx_mapping = { 'pydoc': ('https://ovito.org/docs/current/python/', None) }
 
@@ -335,11 +335,11 @@ class PreferSectionTarget(Transform):
             node["ids"].remove(refid)
             node["ids"].insert(0, refid)
 
-# This hook replaces {{OVITO_VERSION_STRING}} in codeblocks and other contexts with the current OVITO release number.
+# This hook replaces {{KINK_VERSION_STRING}} in codeblocks and other contexts with the current Kink release number.
 # See https://stackoverflow.com/a/56328457
-def ovitoVersionReplace(app, docname, source):
-    source[0] = source[0].replace("{{OVITO_VERSION_STRING}}", app.config.release)
+def kinkVersionReplace(app, docname, source):
+    source[0] = source[0].replace("{{KINK_VERSION_STRING}}", app.config.release)
 
 def setup(app):
-    app.connect('source-read', ovitoVersionReplace)
+    app.connect('source-read', kinkVersionReplace)
     app.add_transform(PreferSectionTarget)

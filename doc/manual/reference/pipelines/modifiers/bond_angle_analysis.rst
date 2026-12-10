@@ -15,8 +15,8 @@ to each particle having a local environment that matches one of the known struct
 .. caution::
 
   The Ackland-Jones method tends to produce a lot of false positive identifications when being applied to strongly distorted or amorphous structures. 
-  Please consider using one of the more robust and well-defined identification methods available in OVITO instead, e.g. :ref:`particles.modifiers.polyhedral_template_matching`
-  or :ref:`particles.modifiers.common_neighbor_analysis`. The Ackland-Jones modifier has only been implemented in OVITO for the sake of completeness, 
+  Please consider using one of the more robust and well-defined identification methods available in Kink instead, e.g. :ref:`particles.modifiers.polyhedral_template_matching`
+  or :ref:`particles.modifiers.common_neighbor_analysis`. The Ackland-Jones modifier has only been implemented in Kink for the sake of completeness, 
   not because it is a good structure identification algorithm. 
 
 Modifier outputs
@@ -40,7 +40,7 @@ can be customized by double-clicking the corresponding entry in the table or, pe
 
 Furthermore, the modifier emits global attributes to the data pipeline reporting the total number of particles matching
 each of the supported structural types. These attributes are named ``AcklandJones.counts.XXX``, where `XXX`
-stands for the name of a structure. These analysis statistics may be exported using OVITO's :ref:`data export function <usage.export>`
+stands for the name of a structure. These analysis statistics may be exported using Kink's :ref:`data export function <usage.export>`
 or displayed as live information in the viewports using a :ref:`text label <viewport_layers.text_label>`.
 
 .. note::
@@ -57,7 +57,7 @@ not directly supported by the bond-angle analysis algorithm but having a sub-lat
 Alternatives
 """"""""""""
 
-OVITO provides implementations of other structure identification methods, for instance the
+Kink provides implementations of other structure identification methods, for instance the
 :ref:`particles.modifiers.common_neighbor_analysis`,
 :ref:`particles.modifiers.identify_diamond_structure` or
 :ref:`particles.modifiers.polyhedral_template_matching` modifiers.
@@ -65,4 +65,4 @@ Furthermore, the :ref:`particles.modifiers.centrosymmetry` modifier can be used 
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.AcklandJonesModifier` (Python API)
+  :py:class:`kink.modifiers.AcklandJonesModifier` (Python API)

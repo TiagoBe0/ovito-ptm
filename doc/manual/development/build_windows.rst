@@ -1,11 +1,11 @@
 .. _development.build_windows:
 
-Building OVITO on Windows
+Building Kink on Windows
 ===============================
 
 The required steps are quite involved, particularly those for building/installing the prerequisites,
 and the available instructions may be insufficient. Please get in touch with the developers if you want to
-build OVITO on the Windows platform.
+build Kink on the Windows platform.
 
 You are going to need at least the following prerequisites:
 
@@ -22,7 +22,7 @@ You are going to need at least the following prerequisites:
 Downloading the source code
 ---------------------------
 
-To download OVITO's source code into a new subdirectory named :file:`ovito/`, install `Git <https://git-scm.com>`_ and run::
+To download Kink's source code into a new subdirectory named :file:`kink/`, install `Git <https://git-scm.com>`_ and run::
 
   git clone --recursive https://gitlab.com/stuko/ovito.git
 

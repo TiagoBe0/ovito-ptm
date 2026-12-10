@@ -616,3 +616,10 @@ En estos controles el clasificador evita atribuir volumen amorfo a superficies y
 ## Identidad visual Kink · 10 de diciembre de 2026
 
 Codex reemplazó los iconos de ventana y los recursos ICO/ICNS por versiones de `kink_logo.png`, y actualizó textos de interfaz del agente y del menú. Se conservaron atribuciones, nombres internos y compatibilidad según el acuerdo de rebrand. Pendiente: auditar el resto de textos visibles, empaquetado y manual; verificar visualmente una compilación.
+
+## 2026-12-10 — Renombrado OVITO → Kink (rama feature/kink-rename, worktree .worktrees/kink-rename)
+
+- **Hecho:** script `research/rebrand/rename_to_kink.py` (idempotente) sobre src/, cmake/, doc/, CI; `src/ovito` → `src/kink`, `OVITO_*` → `KINK_*`, `.ovito` → `.kink`, binario `kink`. Logo nuevo (`kink_logo.png`) en iconos de ventana, .ico/.icns y docs. Entorno nuevo: `build/` (Ninja, Release, -j4).
+- **Errores propios hallados y corregidos** (revisión propia + verifier): cabeceras de licencia "OVITO is free software" cambiadas; atribuciones falsas "Kink Basic distributed by OVITO GmbH"; variables `${OVITO_COPYRIGHT_NOTICE}` sin renombrar (el About quedaba con el aviso vacío en el binario); URLs upstream alteradas (`?ovito=`, matsci.org, pypi, docs.ovito.org); dos archivos vendorizados de ptm tocados (revertidos); directorio `src/ovito` vacío; lanzador de Windows apuntaba a `ovito.exe`.
+- **Pruebas:** compila completo; ctest 29/29; `research/rebrand/test_rename_invariants.py build` pasa (observado en rojo antes del arreglo del aviso de copyright).
+- **Abierto:** (1) sin commitear; (2) los cambios sin commitear de feature/ptm-dxa se copiaron al worktree: commitearlos allí y reaplicar el script tras el merge; (3) `UpdateNotificationDialog` sigue consultando ovito.org/appnews (anuncia versiones de OVITO a usuarios de Kink) y el texto de privacidad lo menciona; decidir si se elimina; (4) la doc del manual describe un paquete Python `kink` (`pip install kink`) que no existe; (5) las sesiones `.ovito` viejas no se abren; (6) no se probó el build de Windows/macOS ni la doc; (7) `research/` sin renombrar a propósito (usa el paquete pip `ovito`).

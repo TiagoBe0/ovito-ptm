@@ -1,6 +1,6 @@
 .. _viewport_layers.python_script:
 
-Python script viewport layer |ovito-pro|
+Python script viewport layer |kink-pro|
 ----------------------------------------
 
 .. image:: /images/viewport_layers/python_script_overlay_panel.*
@@ -8,7 +8,7 @@ Python script viewport layer |ovito-pro|
   :align: right
 
 This type of :ref:`viewport layer <viewport_layers>` lets you write your own Python script function to paint arbitrary
-text or graphics on top of 3d visualizations rendered by OVITO. This makes it possible to enrich figures or movies with
+text or graphics on top of 3d visualizations rendered by Kink. This makes it possible to enrich figures or movies with
 additional information, e.g., scale bars, data plots, or diagrams.
 
 .. image:: /images/viewport_layers/python_script_overlay_code_editor.*
@@ -16,13 +16,13 @@ additional information, e.g., scale bars, data plots, or diagrams.
   :align: right
 
 The :guilabel:`Edit code...` button opens a code editor, where you enter the source code for the user-defined viewport layer.
-It will be invoked by OVITO each time the viewport is repainted or
-whenever an image or movie frame is being rendered. Your Python script has full access to OVITO's data model and can access viewport properties,
+It will be invoked by Kink each time the viewport is repainted or
+whenever an image or movie frame is being rendered. Your Python script has full access to Kink's data model and can access viewport properties,
 camera and animation settings, and the data pipeline results to dynamically produce annotations or graphics.
 
 The :guilabel:`Python settings...` button opens the :ref:`python_settings_dialog`.
 
-For more information, please see :ref:`writing_custom_viewport_overlays` in the OVITO Python documentation.
+For more information, please see :ref:`writing_custom_viewport_overlays` in the Kink Python documentation.
 
 Examples
 """"""""
@@ -36,5 +36,5 @@ Examples
 .. seealso::
 
   * :ref:`writing_custom_viewport_overlays`
-  * :py:class:`ovito.vis.ViewportOverlayInterface` (Python API)
-  * :py:class:`ovito.vis.PythonViewportOverlay` (Python API)
+  * :py:class:`kink.vis.ViewportOverlayInterface` (Python API)
+  * :py:class:`kink.vis.PythonViewportOverlay` (Python API)

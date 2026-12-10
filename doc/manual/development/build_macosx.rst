@@ -1,19 +1,19 @@
 .. _development.build_macosx:
 
-Building OVITO on macOS
+Building Kink on macOS
 =======================
 
 Installing dependencies
 -----------------------
 
-See the :ref:`list of requirements <development.requirements>` and install the required build tools and third-party libraries. OVITO should be compiled with
+See the :ref:`list of requirements <development.requirements>` and install the required build tools and third-party libraries. Kink should be compiled with
 Apple's clang C++ compiler shipping with Xcode. It's easiest to use `MacPorts <https://www.macports.org/>`_ for installing many of the required dependencies.
 
 After setting up MacPorts, run::
 
   sudo port install netcdf pzlib libssh boost cmake yasm
 
-from the terminal to install the required dependencies of OVITO.
+from the terminal to install the required dependencies of Kink.
 
 Next, download and install `Qt 6 for Mac <https://www.qt.io/download/>`_.
 
@@ -35,16 +35,16 @@ Next, download the source code and build the shared version of the `ffmpeg <http
 Downloading the source code
 ---------------------------
 
-To download OVITO's source code into a new directory named :file:`ovito/` run::
+To download Kink's source code into a new directory named :file:`kink/` run::
 
   git clone --recursive https://gitlab.com/stuko/ovito.git
 
-Compiling OVITO
+Compiling Kink
 ---------------
 
 Within the source directory, create a build sub-directory and let CMake generate the Makefile::
 
-  cd ovito
+  cd kink
   mkdir build
   cd build
   cmake -DCMAKE_BUILD_TYPE=Release \
@@ -55,10 +55,10 @@ Within the source directory, create a build sub-directory and let CMake generate
       ..
 
 Adjust the paths in the command above as needed.
-If this step fails, or if you want to disable individual components of OVITO, you can now run :command:`ccmake .` to
+If this step fails, or if you want to disable individual components of Kink, you can now run :command:`ccmake .` to
 open the CMake configuration program and make changes to the build settings.
-Once you are done, build OVITO by running ::
+Once you are done, build Kink by running ::
 
   cmake --build . --parallel
 
-If this step succeeds, you can run :command:`cmake install .` to generate an app bundle in the :file:`ovito/install/` directory.
+If this step succeeds, you can run :command:`cmake install .` to generate an app bundle in the :file:`kink/install/` directory.

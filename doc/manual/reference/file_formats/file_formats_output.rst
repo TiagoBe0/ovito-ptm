@@ -9,7 +9,7 @@ Output file formats
   output/gltf
   output/ase_trajectory
 
-OVITO can export data in the following file formats:
+Kink can export data in the following file formats:
 
 .. list-table::
   :widths: 20 45 22 10
@@ -63,7 +63,7 @@ OVITO can export data in the following file formats:
     -
 
   * - Table of Global Attributes
-    - A simple tabular text file with scalar quantities computed by OVITO's data pipeline.
+    - A simple tabular text file with scalar quantities computed by Kink's data pipeline.
     - :ref:`global attributes <usage.global_attributes>`
     -
 
@@ -72,7 +72,7 @@ OVITO can export data in the following file formats:
     - :ref:`surface meshes <scene_objects.surface_mesh>`, :ref:`voxel grids <scene_objects.voxel_grid>`, :ref:`dislocations <scene_objects.dislocations>`
     -
 
-  * - glTF |ovito-pro|
+  * - glTF |kink-pro|
     - Exports the entire scene to a 3d model file in the `glTF <https://www.khronos.org/gltf/>`__ format, which can be imported by other
       applications such as Blender or PowerPoint.
     - :ref:`whole scene <scene_objects>`
@@ -89,11 +89,11 @@ OVITO can export data in the following file formats:
     - :ref:`dislocations <scene_objects.dislocations>`, :ref:`surface meshes <scene_objects.surface_mesh>`
     -
 
-  * - ASE trajectory |ovito-pro|
+  * - ASE trajectory |kink-pro|
     - `Simulation trajectory files reaf by the Atomic Simulation Environment (ASE) <https://wiki.fysik.dtu.dk/ase/ase/io/trajectory.html>`__
     - :ref:`particles <scene_objects.particles>`
     - :ref:`Details <file_formats.output.ase_trajectory>`
 
-:ref:`OVITO Pro <credits.ovito_pro>` provides the option for you to write a :ref:`custom file exporter in Python <writing_custom_file_writers>`.
+:ref:`Kink Pro <credits.kink_pro>` provides the option for you to write a :ref:`custom file exporter in Python <writing_custom_file_writers>`.
 
-.. seealso:: :py:func:`ovito.io.export_file` (Python API)
+.. seealso:: :py:func:`kink.io.export_file` (Python API)

@@ -1,6 +1,6 @@
 .. _particles.modifiers.bin_and_reduce:
 
-Spatial binning |ovito-pro|
+Spatial binning |kink-pro|
 ---------------------------
 
 .. image:: /images/modifiers/bin_and_reduce_panel.png
@@ -56,7 +56,7 @@ Data output options
 - For 3D binning, the output is stored as a :ref:`voxel grid <scene_objects.voxel_grid>`, which can be visualized using :ref:`3d volume rendering <visual_elements.voxel_grid>` or
   the :ref:`particles.modifiers.create_isosurface` and :ref:`particles.modifiers.slice` modifiers.
 
-- 2D and 3D grid data can also be exported using OVITO's :ref:`file export <usage.export>` function. Use the `VTK Voxel Grid` :ref:`output format <file_formats.output>`.
+- 2D and 3D grid data can also be exported using Kink's :ref:`file export <usage.export>` function. Use the `VTK Voxel Grid` :ref:`output format <file_formats.output>`.
 
 Parameters
 """"""""""
@@ -139,4 +139,4 @@ You can now compute derived quantities, such as local species concentrations, by
 
 .. seealso::
 
-  :py:class:`ovito.modifiers.SpatialBinningModifier` (Python API)
+  :py:class:`kink.modifiers.SpatialBinningModifier` (Python API)

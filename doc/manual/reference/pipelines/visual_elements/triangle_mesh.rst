@@ -13,7 +13,7 @@ Triangle mesh
 
 This :ref:`visual element <visual_elements>` controls the appearance of triangle meshes,
 which are general polyhedral objects made of vertices and triangular faces connecting those vertices.
-Typically, :ref:`triangle meshes <scene_objects.triangle_mesh>` are imported into OVITO from an external
+Typically, :ref:`triangle meshes <scene_objects.triangle_mesh>` are imported into Kink from an external
 data file, for example an STL or an OBJ file. See the :ref:`list of supported file formats <file_formats.input>`.
 
 The faces or the vertices of a triangle mesh may be associated with color information loaded from the imported geometry file. 
@@ -34,4 +34,4 @@ Highlight edges
 
 .. seealso::
   
-  :py:class:`ovito.vis.TriangleMeshVis` (Python API)
+  :py:class:`kink.vis.TriangleMeshVis` (Python API)

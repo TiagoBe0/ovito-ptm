@@ -13,10 +13,10 @@ or loaded from a discrete dislocation dynamics simulation file. The visual eleme
 the graphical representation of the dislocation lines stored in a :ref:`dislocations data object <scene_objects.dislocations>`.
 
 The parameters of the visualization element provide control over the appearance of the dislocation lines.
-OVITO provides options to indicate the line sense and Burgers vector of each dislocation line segment.
+Kink provides options to indicate the line sense and Burgers vector of each dislocation line segment.
 Different coloring schemes allow to visualize other local properties of the dislocation defects such as
 as the Burgers vector family or the screw/edge character (i.e. the angle between local line tangent and Burgers vector).
 
 .. seealso::
   
-  :py:class:`ovito.vis.DislocationVis` (Python API)
+  :py:class:`kink.vis.DislocationVis` (Python API)

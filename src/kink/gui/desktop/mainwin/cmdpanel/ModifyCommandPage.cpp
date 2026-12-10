@@ -1,0 +1,319 @@
+////////////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright 2025 OVITO GmbH, Germany
+//
+//  This file is part of OVITO (Open Visualization Tool).
+//
+//  OVITO is free software; you can redistribute it and/or modify it either under the
+//  terms of the GNU General Public License version 3 as published by the Free Software
+//  Foundation (the "GPL") or, at your option, under the terms of the MIT License.
+//  If you do not alter this notice, a recipient may use your version of this
+//  file under either the GPL or the MIT License.
+//
+//  You should have received a copy of the GPL along with this program in a
+//  file LICENSE.GPL.txt.  You should have received a copy of the MIT License along
+//  with this program in a file LICENSE.MIT.txt
+//
+//  This software is distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND,
+//  either express or implied. See the GPL or the MIT License for the specific language
+//  governing rights and limitations.
+//
+////////////////////////////////////////////////////////////////////////////////////////
+
+#include <kink/gui/desktop/GUI.h>
+#include <kink/core/dataset/pipeline/ModificationNode.h>
+#include <kink/core/dataset/pipeline/Modifier.h>
+#include <kink/core/dataset/scene/Pipeline.h>
+#include <kink/core/dataset/scene/SelectionSet.h>
+#include <kink/core/viewport/ViewportConfiguration.h>
+#include <kink/core/app/undo/UndoableOperation.h>
+#include <kink/core/dataset/DataSetContainer.h>
+#include <kink/core/app/Application.h>
+#include <kink/core/oo/CloneHelper.h>
+#include <kink/gui/base/actions/ActionManager.h>
+#include <kink/gui/base/mainwin/PipelineListModel.h>
+#include <kink/gui/base/mainwin/templates/ModifierTemplates.h>
+#include <kink/gui/desktop/app/GuiApplication.h>
+#include <kink/gui/desktop/mainwin/MainWindowUI.h>
+#include <kink/gui/desktop/dialogs/ModifierTemplatesPage.h>
+#include <kink/gui/desktop/dialogs/CopyPipelineItemDialog.h>
+#include "CommandPanel.h"
+#include "ModifyCommandPage.h"
+#include "ModifierQuickBar.h"
+
+namespace Kink {
+
+/******************************************************************************
+* Initializes the command panel tab.
+******************************************************************************/
+ModifyCommandPage::ModifyCommandPage(MainWindowUI& ui, QWidget* parent) : QWidget(parent), UserInterfaceComponent<MainWindowUI>(ui)
+{
+    QGridLayout* layout = new QGridLayout(this);
+    layout->setContentsMargins(2,2,2,2);
+    layout->setSpacing(4);
+    layout->setColumnStretch(0,1);
+
+    _pipelineListModel = new PipelineListModel(ui, this);
+    class ModifierListBox : public QComboBox {
+    public:
+        using QComboBox::QComboBox;
+        virtual void showPopup() override {
+            static_cast<AvailableModifiersModel*>(model())->updateActionState();
+            QComboBox::showPopup();
+        }
+    };
+    _modifierSelector = new ModifierListBox(this);
+    layout->addWidget(_modifierSelector, 1, 0, 1, 1);
+    _modifierSelector->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    _modifierSelector->setModel(new AvailableModifiersModel(this, ui, _pipelineListModel));
+    _modifierSelector->setMaxVisibleItems(0xFFFF);
+    connect(_modifierSelector, qOverload<int>(&QComboBox::activated), this, &ModifyCommandPage::onInsertNewModifier);
+
+    // Pinned analysis modifiers, selection and editing modifiers and the modifier search, above the full list.
+    layout->addWidget(new ModifierQuickBar(actionManager(), availableModifiersModel(), _pipelineListModel, this), 0, 0, 1, 2);
+
+    class PipelineListView : public QListView {
+    public:
+        using QListView::QListView;
+        virtual QSize sizeHint() const override { return QSize(256, 260); }
+    protected:
+        virtual bool edit(const QModelIndex& index, QAbstractItemView::EditTrigger trigger, QEvent* event) override {
+            if(trigger == QAbstractItemView::SelectedClicked && event->type() == QEvent::MouseButtonRelease) {
+                // Avoid triggering edit mode when user clicks the check box next to a list item.
+                QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+                int origin = visualRect(index).left();
+#ifndef Q_OS_MACOS
+                if(mouseEvent->pos().x() < origin + 50)
+#else
+                if(mouseEvent->pos().x() < origin + 60)
+#endif
+                    trigger = QAbstractItemView::NoEditTriggers;
+            }
+            if((trigger == QAbstractItemView::SelectedClicked || trigger == QAbstractItemView::NoEditTriggers) && event->type() == QEvent::MouseButtonRelease) {
+                // Detect when user clicks on the collapsable part of a group item.
+                if(index.data(PipelineListModel::ItemTypeRole) == PipelineListItem::ModifierGroup) {
+                    QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+                    int origin = visualRect(index).left();
+#ifndef Q_OS_MACOS
+                    if(mouseEvent->pos().x() >= origin + 25 && mouseEvent->pos().x() < origin + 50) {
+#else
+                    if(mouseEvent->pos().x() >= origin + 30 && mouseEvent->pos().x() < origin + 60) {
+#endif
+                        trigger = QAbstractItemView::NoEditTriggers;
+                        // Toggle the collapsed state of the group.
+                        bool isCollapsed = index.data(PipelineListModel::IsCollapsedRole).toBool();
+                        const_cast<QAbstractItemModel*>(index.model())->setData(index, !isCollapsed, PipelineListModel::IsCollapsedRole);
+                    }
+                }
+            }
+            return QListView::edit(index, trigger, event);
+        }
+    };
+
+    _splitter = new QSplitter(Qt::Vertical);
+    _splitter->setChildrenCollapsible(false);
+
+    QWidget* upperContainer = new QWidget();
+    _splitter->addWidget(upperContainer);
+    QHBoxLayout* subLayout = new QHBoxLayout(upperContainer);
+    subLayout->setContentsMargins(0,0,0,0);
+    subLayout->setSpacing(2);
+
+    _pipelineWidget = new PipelineListView(upperContainer);
+    _pipelineWidget->setDragDropMode(QAbstractItemView::InternalMove);
+    _pipelineWidget->setDragEnabled(true);
+    _pipelineWidget->setAcceptDrops(true);
+    _pipelineWidget->setDragDropOverwriteMode(false);
+    _pipelineWidget->setDropIndicatorShown(true);
+    _pipelineWidget->setEditTriggers(QAbstractItemView::SelectedClicked);
+    _pipelineWidget->setModel(_pipelineListModel);
+    _pipelineWidget->setSelectionModel(_pipelineListModel->selectionModel());
+    _pipelineWidget->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    _pipelineWidget->setIconSize(_pipelineListModel->iconSize());
+    _pipelineWidget->setItemDelegate(new ExtendedListItemDelegate(_pipelineWidget, PipelineListModel::StatusInfoRole));
+    subLayout->addWidget(_pipelineWidget);
+
+    // Set up context menu.
+    _pipelineWidget->addAction(actionManager()->getAction(ACTION_PIPELINE_TOGGLE_MODIFIER_GROUP));
+    QAction* separator = new QAction(_pipelineWidget);
+    separator->setSeparator(true);
+    _pipelineWidget->addAction(separator);
+    _pipelineWidget->addAction(actionManager()->getAction(ACTION_PIPELINE_RENAME_ITEM));
+    separator = new QAction(_pipelineWidget);
+    separator->setSeparator(true);
+    _pipelineWidget->addAction(separator);
+    _pipelineWidget->addAction(actionManager()->getAction(ACTION_PIPELINE_COPY_ITEM));
+    _pipelineWidget->addAction(actionManager()->getAction(ACTION_PIPELINE_MAKE_INDEPENDENT));
+    _pipelineWidget->addAction(actionManager()->getAction(ACTION_PIPELINE_GROUP_VIS_ELEMENTS));
+    separator = new QAction(_pipelineWidget);
+    separator->setSeparator(true);
+    _pipelineWidget->addAction(separator);
+    _pipelineWidget->addAction(actionManager()->getAction(ACTION_MODIFIER_DELETE));
+    _pipelineWidget->setContextMenuPolicy(Qt::ActionsContextMenu);
+
+    // Listen to selection changes in the pipeline editor list widget.
+    connect(_pipelineListModel, &PipelineListModel::selectedItemChanged, this, &ModifyCommandPage::onSelectedItemChanged);
+
+    // Double-click on a modifier or visual element toggles the enabled state of the element.
+    connect(_pipelineWidget, &PipelineListView::doubleClicked, this, &ModifyCommandPage::onModifierStackDoubleClicked);
+
+    QToolBar* editToolbar = new QToolBar(this);
+    editToolbar->setOrientation(Qt::Vertical);
+    subLayout->addWidget(editToolbar);
+
+    // Create pipeline editor toolbar.
+    editToolbar->addAction(actionManager()->getAction(ACTION_MODIFIER_DELETE));
+    editToolbar->addSeparator();
+    editToolbar->addAction(actionManager()->getAction(ACTION_MODIFIER_MOVE_UP));
+    editToolbar->addAction(actionManager()->getAction(ACTION_MODIFIER_MOVE_DOWN));
+    editToolbar->addSeparator();
+    editToolbar->addAction(actionManager()->getAction(ACTION_PIPELINE_TOGGLE_MODIFIER_GROUP));
+
+    QAction* manageModifierTemplatesAction = actionManager()->createCommandAction(ACTION_MODIFIER_MANAGE_MODIFIER_TEMPLATES, tr("Manage Modifier Templates..."), "modify_modifier_save_preset", tr("Open the dialog that lets you manage the saved modifier templates."));
+    connect(manageModifierTemplatesAction, &QAction::triggered, this, [this]() {
+        ApplicationSettingsDialog dlg(this->ui(), &ModifierTemplatesPage::OOClass());
+        dlg.exec();
+    });
+    editToolbar->addAction(manageModifierTemplatesAction);
+
+    connect(actionManager()->getAction(ACTION_PIPELINE_RENAME_ITEM), &QAction::triggered, this, [this]() {
+        _pipelineWidget->edit(_pipelineWidget->currentIndex());
+    });
+
+    connect(actionManager()->getAction(ACTION_PIPELINE_COPY_ITEM), &QAction::triggered, this, [this]() {
+        // Collect all currently selected pipeline nodes.
+        std::vector<OORef<PipelineNode>> nodes;
+        for(RefTarget* obj : _pipelineListModel->selectedObjects()) {
+            if(PipelineNode* pnode = dynamic_object_cast<PipelineNode>(obj)) {
+                if(std::find(nodes.begin(), nodes.end(), pnode) == nodes.end())
+                    nodes.push_back(pnode);
+            }
+            else if(ModifierGroup* group = dynamic_object_cast<ModifierGroup>(obj)) {
+                for(ModificationNode* modNode : group->nodes()) {
+                    if(std::find(nodes.begin(), nodes.end(), modNode) == nodes.end())
+                        nodes.push_back(modNode);
+                }
+            }
+        }
+        if(!nodes.empty()) {
+            CopyPipelineItemDialog dlg(this->ui(), window(), _pipelineListModel->selectedPipeline(), std::move(nodes));
+            dlg.exec();
+        }
+    });
+
+    layout->addWidget(_splitter, 2, 0, 1, 2);
+    layout->setRowStretch(2, 1);
+
+    // Create the properties panel.
+    _propertiesPanel = new PropertiesPanel(ui);
+    _propertiesPanel->setFrameStyle(QFrame::NoFrame | QFrame::Plain);
+    _splitter->addWidget(_propertiesPanel);
+    _splitter->setStretchFactor(1,1);
+
+    // Initialize state.
+    onSelectedItemChanged();
+}
+
+/******************************************************************************
+* Loads the layout of the widgets from the settings store.
+******************************************************************************/
+void ModifyCommandPage::restoreLayout()
+{
+    QSettings settings;
+    settings.beginGroup("app/mainwindow/modify");
+    QVariant state = settings.value("splitter");
+    if(state.canConvert<QByteArray>())
+        _splitter->restoreState(state.toByteArray());
+}
+
+/******************************************************************************
+* Saves the layout of the widgets to the settings store.
+******************************************************************************/
+void ModifyCommandPage::saveLayout()
+{
+    QSettings settings;
+    settings.beginGroup("app/mainwindow/modify");
+    settings.setValue("splitter", _splitter->saveState());
+}
+
+/******************************************************************************
+* Is called when the user has selected a modifier from drop-down list of available modifiers.
+******************************************************************************/
+void ModifyCommandPage::onInsertNewModifier(int index)
+{
+    if(index == availableModifiersModel()->getMoreExtensionsItemIndex()) {
+        if(QAction* action = actionManager()->getAction(ACTION_SCRIPTING_EXTENSIONS_GALLERY_MODIFIERS))
+            action->trigger();
+        else
+            QDesktopServices::openUrl(QStringLiteral("https://www.ovito.org/extensions/"));
+    }
+    else {
+        availableModifiersModel()->insertModifierByIndex(index);
+    }
+    _modifierSelector->setCurrentIndex(0);
+}
+
+/******************************************************************************
+* Is called when a new modification list item has been selected, or if the currently
+* selected item has changed.
+******************************************************************************/
+void ModifyCommandPage::onSelectedItemChanged()
+{
+    RefTarget* selectedObject = pipelineListModel()->selectedObject();
+
+    _modifierSelector->setEnabled(selectedObject != nullptr);
+
+    if(selectedObject != _propertiesPanel->editObject()) {
+        _propertiesPanel->setEditObject(selectedObject);
+    }
+}
+
+/******************************************************************************
+* This called when the user double clicks on an item in the modifier stack.
+******************************************************************************/
+void ModifyCommandPage::onModifierStackDoubleClicked(const QModelIndex& index)
+{
+    PipelineListItem* item = pipelineListModel()->item(index.row());
+    KINK_CHECK_OBJECT_POINTER(item);
+
+    if(ModificationNode* modNode = dynamic_object_cast<ModificationNode>(item->object())) {
+        // Toggle enabled state of modifier.
+        performTransaction(tr("Toggle modifier state"), [modNode]() {
+            modNode->modifier()->setEnabled(!modNode->modifier()->isEnabled());
+        });
+    }
+
+    if(DataVis* vis = dynamic_object_cast<DataVis>(item->object())) {
+        // Toggle enabled state of vis element.
+        performTransaction(tr("Toggle visual element"), [vis]() {
+            vis->setEnabled(!vis->isEnabled());
+        });
+    }
+}
+
+/******************************************************************************
+* Displays the given HTML page content in the About pane.
+******************************************************************************/
+void ModifyCommandPage::showProgramNotice(const QString& htmlPage)
+{
+    QString finalText = htmlPage;
+
+#if defined(KINK_DEVELOPMENT_BUILD_DATE)
+    const QString previewNotice =
+        tr("<h4>Preview version notice</h4><p style=\"background-color: rgb(230,180,180); color: black;\">You are using an early "
+           "development build of %1, which was created on %2.</p> "
+           "<p style=\"background-color: rgb(230,180,180); color: black;\">Remember to install the final release of %1 as soon as it "
+           "becomes available on our website <a href=\"https://www.ovito.org/\">www.ovito.org</a>.</p>")
+            .arg(Application::applicationName())
+            .arg(QStringLiteral(KINK_DEVELOPMENT_BUILD_DATE));
+    finalText.replace(QStringLiteral("<p>&nbsp;</p>"), previewNotice);
+#endif
+
+    if(!_aboutRollout)
+        return;
+    QTextBrowser* aboutLabel = _aboutRollout->findChild<QTextBrowser*>("AboutLabel");
+    KINK_CHECK_POINTER(aboutLabel);
+    aboutLabel->setHtml(finalText);
+}
+
+}   // End of namespace

@@ -49,13 +49,13 @@ The modifier sets the ``Structure Type`` property for each particle, which is en
   The modifier requires just the oxygen atoms as input or molecule beads from coarse-grained water simulations, not the hydrogen atoms.
   This can be done by either deleting all hydrogen atoms first or selecting the oxygen atoms and activating the option :guilabel:`Use only selected particles` option of the Chill+ modifier.
 
-Furthermore, hexagonal ice structures can also be identified in OVITO using the :ref:`particles.modifiers.identify_diamond_structure`
+Furthermore, hexagonal ice structures can also be identified in Kink using the :ref:`particles.modifiers.identify_diamond_structure`
 and :ref:`particles.modifiers.polyhedral_template_matching` modifiers.
 
 **Credits**
 
-The original code for this modifier has been contributed to the OVITO project by Henrik Andersen Sveinsson.
+The original code for this modifier has been contributed to the Kink project by Henrik Andersen Sveinsson.
  
 .. seealso::
 
-  :py:class:`ovito.modifiers.ChillPlusModifier` (Python API)
+  :py:class:`kink.modifiers.ChillPlusModifier` (Python API)

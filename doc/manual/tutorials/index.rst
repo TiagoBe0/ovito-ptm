@@ -20,7 +20,7 @@ Tutorials
 
 This tutorial demonstrates how to highlight a group of atoms using marker colors to track their motion within
 a crystal during a molecular dynamics simulation. You will learn how to use the :ref:`particles.modifiers.freeze_property` modifier in
-OVITO to preserve the initial selection state of particles.
+Kink to preserve the initial selection state of particles.
 
 .. rubric:: :ref:`Turntable animation of a model <tutorials.turntable_animation>`
 
@@ -29,13 +29,13 @@ OVITO to preserve the initial selection state of particles.
    :align: right
 
 Learn how to create an animated movie that rotates a simulation snapshot to showcase the model from all angles.
-This tutorial covers OVITO's keyframe-based :ref:`parameter animation system <usage.animation>` and techniques
+This tutorial covers Kink's keyframe-based :ref:`parameter animation system <usage.animation>` and techniques
 for repositioning models in a 3D scene.
 
 .. rubric:: :ref:`Remote rendering tutorial <tutorials.remote_rendering>`
 
 This tutorial guides you through rendering a simulation video on a high-performance computing cluster using the
-:ref:`Render on Remote Computer <usage.remote_rendering>` feature in *OVITO Pro*.
+:ref:`Render on Remote Computer <usage.remote_rendering>` feature in *Kink Pro*.
 
 .. - Identify local chemical ordering (PTM modifier)
 .. - How to use the DXA modifier to analyze dislocations

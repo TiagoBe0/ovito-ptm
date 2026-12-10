@@ -7,7 +7,7 @@ Viewport windows
   :width: 30%
   :align: right
 
-OVITO's interactive viewport windows display the 3D visualization scene from different angles.
+Kink's interactive viewport windows display the 3D visualization scene from different angles.
 Each viewport has a text caption (top-left corner) and an axis tripod (bottom-left corner) indicating the camera's
 orientation relative to the global Cartesian coordinate system. The default 2×2 viewport layout can be
 :ref:`customized <viewport_layouts>` to suit your needs.
@@ -85,9 +85,9 @@ Click a viewport's caption (*"Perspective"*, *"Top"*, etc.) in the top-left corn
    Opens the :ref:`Adjust View dialog <viewports.adjust_view_dialog>` for precise numeric control over the camera's position and orientation.
 
 :guilabel:`Window Layout`
-   Modify the viewport window arrangement. OVITO defaults to a 2×2 grid but allows adding, removing, and resizing viewports.
+   Modify the viewport window arrangement. Kink defaults to a 2×2 grid but allows adding, removing, and resizing viewports.
    You can adjust individual viewports by dragging the separator lines between them.
-   OVITO Pro also supports rendering :ref:`multi-viewport images and animations <viewport_layouts>`.
+   Kink Pro also supports rendering :ref:`multi-viewport images and animations <viewport_layouts>`.
 
 :guilabel:`Pipeline Visibility`
    Control which :ref:`data pipelines <usage.modification_pipeline>` appear in each viewport.

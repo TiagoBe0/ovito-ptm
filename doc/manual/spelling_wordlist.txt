@@ -136,8 +136,8 @@ OpenGL
 openSUSE
 orientable
 OSPRay
-ovito
-ovitos
+kink
+kinks
 oxDNA
 parallelepiped
 parallelized
