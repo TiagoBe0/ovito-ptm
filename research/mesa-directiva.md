@@ -1,5 +1,70 @@
 # Mesa directiva de Santi, Claude y Codex
 
+## Voronoi 2D (plan) y ocultar la barra de métricas · 9 de diciembre de 2026
+
+**Pedido de Santi.** *"podemos planificar la implementacion de un checkbox para usar voronoi en 2D ? Debemos probarlo con un caso conocido que sepamos lo que da"*, después *"revisemos por si cometimos un error"* y *"dale corrijamos los erroees , queiro que la barra lateral derecha que tiene el histograma tiene la opcion de ocultr"*.
+
+**Voronoi 2D (Claude, sólo plan).** El plan está en [`odd/tasks/voronoi-2d.md`](../odd/tasks/voronoi-2d.md). Usa la celda de voro++ como un prisma de altura h. La revisión del primer borrador encontró seis errores, ya corregidos:
+- El honeycomb es degenerado, así que no sirve como caso limpio para la coordinación.
+- La periodicidad en z produce imágenes del propio átomo y un `pbcShift` erróneo, por eso las posiciones se aplanan en todo el motor.
+- El retorno temprano usa `volume3D()`.
+- El umbral de aristas actúa sobre las caras laterales, no sobre las tapas.
+- Las tapas se detectan por el id de pared (−5/−6), no por la normal.
+- Falta validar la celda cuando xz o yz no son nulos.
+
+El único caso limpio es la red triangular. Todavía no hay código.
+
+**Barra de métricas (Claude, sin commitear).** El riel lateral tiene un botón nuevo, *Metrics panel*, que oculta y muestra la barra derecha con el histograma. La elección se guarda en `kink/metrics_strip_visible`. Se probó test-first en `GuiEditorsParticlesSelfTest`: RED, porque el botón no existía; GREEN después: el botón oculta la barra, la vuelve a mostrar y guarda el estado. El suite completo pasó 28 de 28.
+
+**Voronoi 2D implementado (Claude, sin commitear).** Se agregó el checkbox *2D tessellation (xy plane)* al modificador Voronoi analysis. Una celda 2D también usa este modo. El nuevo [`VoronoiSelfTest`](../src/ovito/particles/modifier/analysis/voronoi/VoronoiAnalysisSelfTestService.cpp) compara contra respuestas conocidas:
+- Red triangular en celda 2D, en celda 3D `pp pp pp` con z dispersas, con radios uniformes, en celda inclinada y en caja abierta: área (√3/2)a², 6 vecinos, radio a/√3.
+- Red cuadrada y honeycomb, con umbral.
+- 30 puntos al azar contra `scipy.spatial.Voronoi` ([script](voronoi_2d/scipy_reference.py)): áreas con error de 1e-12. Los vecinos coinciden con y sin umbrales.
+- Rechazo de celdas inclinadas en z.
+- Regresión 3D con FCC.
+
+Pasaron 42 de 42 chequeos y 29 de 29 tests del suite. Antes de implementar, todos los casos 2D fallaban y el FCC pasaba. A mano: el resultado no cambia con h × 0,05 ni con h × 7. Sin umbral, el honeycomb da 66 de 96 celdas con 4 vecinos, por degeneración.
+
+**Revisión del verifier.** Encontró un error que bloqueaba: en 2D se ignoraba el umbral de arista. Reproducido en RED (21 celdas distintas) y arreglado. Confirmó de forma independiente la geometría, los bonds y PBC, `onlySelected`, el camino triclínico y que el 3D no cambia.
+
+**Abierto.**
+- Ninguna prueba cubre un arranque con la barra ya oculta.
+- Falta fijar la coordinación de borde en la caja abierta.
+- Dos capas con la misma proyección xy dan el error genérico de voro++, sin pista 2D.
+- Una muestra 3D multicapa con `use2D` da resultados sin aviso.
+- El checkbox no se verificó visualmente.
+
+**Paquete Linux (pedido de Santi: *"compilemos una version actualizada con estos cambios"*).** `releases/linux-x64/kink-linux-x64_2026-12-09-voronoi2d.zip` (124 MB). Se armó desde `54976d064` más los cambios sin commitear en `src/`. Se descomprimió aparte y se corrió con `env -i` y HOME vacío:
+- `--voronoi-selftest`: 42 de 42.
+- `--gui-editors-selftest particles`: todo pasó, incluido el botón de la barra de métricas.
+
+Windows queda pendiente: sólo se compila en el CI, que requiere commitear y pushear. No se probó en otra máquina.
+
+## Batería de pruebas del clasificador amorfo · 9 de diciembre de 2026
+
+**Pedido de Santi.** *"necesito que generemos unas pruebas para el modificador de deteccion de amorfo en un directorio dentro del proyecto para poder probar si esta dando algo razonable o si no"*.
+
+**Qué hay (Claude, sin commitear).** [`amorphous_detection/tests/`](amorphous_detection/tests/README.md):
+- `make_cases.py` genera en 1 s casos sintéticos con verdad conocida, sin LAMMPS: FCC con ruido de 0,10 a 0,50 Å rms, empaquetamiento aleatorio denso, esferas de vidrio de R = 6 a 20 Å y láminas de t = 6 a 20 Å. Las esferas y láminas se recortan de `glass_T0` y se embeben, sin relajar, en el FCC.
+- `run_tests.py` corre el modo batch sobre esos casos y sobre los dumps de `calib_Au`. Juzga cada caso contra expectativas fijadas antes de ver los resultados e imprime PASS/FAIL/INFO. También guarda `results/results_<fecha>.csv` y sale con código 1 si hay un FAIL.
+- Tarda unos 15 s en total.
+
+**Resultado con los parámetros por defecto: 25 PASS, 1 FAIL, 17 INFO.**
+- Negativos: cero Amorphous en los 19 casos, incluidos el FCC con ruido de 0,20 Å y todos los LAMMPS. Con ruido de 0,30 a 0,50 Å el modificador sigue dando cero, mientras que PTM llama Other a 4697, 15 435 y 16 365 de 16 384 átomos. Es un buen argumento contra "PTM Other = amorfo".
+- Empaquetamiento aleatorio: 16 381/16 384 Amorphous.
+- FAR: ningún átomo del cristal a más de 10 Å de una inclusión salió Amorphous. La precisión de las inclusiones detectadas está entre 0,96 y 1,00.
+- Detección mínima: las esferas de R ≤ 8 Å y la lámina de 6 Å no se detectan.
+- **FAIL en `glass_sphere_R20`: recall 0,42 (umbral 0,5).** No es monótono con el radio: R10 da 0,82, R12 0,35, R15 0,67 y R20 0,42. Contando sólo los átomos que ya son Amorphous en el vidrio masivo (`recall_vs_bulk`), R20 llega a 0,62 frente a 0,85 en R10.
+- Diagnóstico de R20: de los 1102 átomos amorfos en el masivo, 398 pasan a defecto puntual. La esfera arrastra 278 átomos que el clasificador ya llama cristalinos en el vidrio de origen, y sólo 45 insertados llegan a profundidad 3. La región es ese núcleo dilatado 3 saltos, así que el vidrio contiguo más lejano queda como "Point defect".
+- Es el comportamiento diseñado ("el núcleo crece hasta minDepth saltos"), no un error de código. Sí indica que, en un vidrio con islas ordenadas, la región subestima el volumen desordenado conectado.
+
+**Pruebas del propio arnés.** Se corrió la batería completa dos veces, con el mismo resultado. Se verificó el código 1 con el FAIL. No hay test del arnés en sí.
+
+**Abierto para Santi.**
+1. Decidir si la región debería crecer por todo el desorden conectado al núcleo, y no sólo hasta minDepth saltos. Eso recuperaría los 398 átomos, pero hay que vigilar que no absorba bordes de grano tocados por una inclusión.
+2. Decidir si el umbral de recall 0,5 para R ≥ 15 Å es la expectativa correcta, dado que el vidrio masivo sólo llega a 0,677.
+3. Las inclusiones no están relajadas, así que todavía falta un control positivo embebido y relajado que no recristalice.
+
 ## Paquetes de Kink para Linux y Windows · 9 de diciembre de 2026
 
 **Pedido de Santi.** *"compilemos una version para windows y linux"*.
@@ -30,6 +95,8 @@
 - `releases/linux-x64/kink-linux-x64_2026-12-09.zip`, zip portable armado en local.
 
 Ninguno se probó en otra máquina. Falta que Santi revise el visor a ojo.
+
+**Zip final de la tarde (pedido de Santi: *"generame un zip final para linux con las ultimas actualizaciones que hicimos"*).** `releases/linux-x64/kink-linux-x64_2026-12-09-final.zip` (124 MB), desde `54976d064` sin cambios en `src/`. `build-release` ya estaba al día y ninja no tuvo nada que compilar. Se descomprimió aparte y se corrió con `env -i` y HOME vacío. Pasaron `--amorphous-regions-selftest`, `--video-selftest` y `--gui-editors-selftest particles` (offscreen y sin `--nogui`, que este test rechaza). El batch sobre `glass_T0` reproduce los 11 087 amorfos. No se probó en otra máquina.
 
 **Clasificador amorfo.** El modificador está commiteado (`078c3b0ba`) con editor y self-test, pero la calibración sigue abierta: falta un control positivo embebido, el radio mínimo detectable y la calibración del umbral 0,3.
 
@@ -545,3 +612,7 @@ En estos controles el clasificador evita atribuir volumen amorfo a superficies y
 **Reproducido dos veces.** Pasaron 27 de los 28 tests del build local. Falló `ConstructSurfaceSelfTest`, también al repetirlo solo con `QT_QPA_PLATFORM=offscreen ctest --test-dir build-release -R '^ConstructSurfaceSelfTest$' --output-on-failure`. En modo de densidad gaussiana, los controles de volumen de poro dieron 20,9373 y 19,2558 frente a un límite inferior de 79,2597. Al ampliar la caja abierta en z, el incremento de volumen vacío fue 10 243 frente a 10 653,7 esperados. Los controles análogos de alpha shape pasaron.
 
 **Próxima revisión propuesta para Claude.** Reconciliar los parámetros del campo gaussiano y el volumen geométrico que presupone el [self-test](../src/ovito/particles/modifier/analysis/surface/ConstructSurfaceSelfTestService.cpp) antes de modificar el algoritmo o su tolerancia. La causa sigue abierta.
+
+## Identidad visual Kink · 10 de diciembre de 2026
+
+Codex reemplazó los iconos de ventana y los recursos ICO/ICNS por versiones de `kink_logo.png`, y actualizó textos de interfaz del agente y del menú. Se conservaron atribuciones, nombres internos y compatibilidad según el acuerdo de rebrand. Pendiente: auditar el resto de textos visibles, empaquetado y manual; verificar visualmente una compilación.

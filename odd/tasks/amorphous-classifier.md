@@ -91,6 +91,8 @@ simulations, results); los dumps van a `data/`.
 
 ## Estado
 
+- 2026-12-09. Batería de respuesta conocida en `research/amorphous_detection/tests/` (`make_cases.py` + `run_tests.py`): 25 PASS, 1 FAIL, 17 INFO. Cero falsos positivos en los negativos, incluido el ruido de hasta 0,50 Å. El FAIL es la esfera de vidrio embebida de R = 20 Å, con recall 0,42: el núcleo dilatado minDepth saltos deja como Point defect el vidrio contiguo cuando la inclusión tiene islas ordenadas. Detección mínima: R ≈ 10 Å, lámina ≈ 10 Å. [Acta](../../research/mesa-directiva.md#batería-de-pruebas-del-clasificador-amorfo--9-de-diciembre-de-2026).
+
 - 2026-12-04. Publicada en el repositorio la [guía HTML en español](../../research/amorphous_detection/guia.html) con los criterios implementados, resultados de validación y límites de interpretación.
 
 - 2026-12-04. Vidrio masivo re-relajado con tres minimizaciones. Los 240 IDs centrales conservaron las etiquetas PTM y del modificador. El contraste con las inclusiones centra la próxima prueba en la preparación de su interfaz. Build Particles al día y self-test aprobado. [Acta](../../research/mesa-directiva.md#control-de-estabilidad-del-vidrio-masivo--4-de-diciembre-de-2026).
