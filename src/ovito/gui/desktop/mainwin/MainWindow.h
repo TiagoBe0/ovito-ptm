@@ -223,6 +223,9 @@ private:
     /// The always-visible panels in the metrics strip to the right of the viewports.
     std::vector<OORef<ViewerSidePanel>> _sidePanels;
 
+    /// The scroll area holding the metrics strip, which the side rail can hide; null if no plugin provides a panel.
+    QWidget* _metricsStrip = nullptr;
+
     /// The checkable side rail actions that open the command panel pages, indexed by CommandPanelPage.
     QList<QAction*> _commandPageActions;
 

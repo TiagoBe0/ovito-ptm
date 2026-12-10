@@ -70,7 +70,7 @@ bool PtyProcess::start(const QString& program, const QStringList& arguments, con
         if(resolved.isEmpty())
             resolved = QStandardPaths::findExecutable(executable);
         if(resolved.isEmpty()) {
-            _errorString = tr("The executable '%1' could not be found. Make sure the coding agent is installed and reachable through the PATH seen by OVITO.").arg(program);
+            _errorString = tr("The executable '%1' could not be found. Make sure the coding agent is installed and reachable through the PATH seen by Kink.").arg(program);
             return false;
         }
         executable = resolved;
@@ -123,7 +123,7 @@ bool PtyProcess::start(const QString& program, const QStringList& arguments, con
             (void)::chdir(workingDirUtf8.constData());
         ::execve(executableUtf8.constData(), argv.data(), envp.data());
         // execve() only returns on failure. Report it on the terminal the parent is reading.
-        const char* msg = "\r\nOVITO: failed to launch the coding agent process.\r\n";
+        const char* msg = "\r\nKink: failed to launch the coding agent process.\r\n";
         (void)::write(STDERR_FILENO, msg, strlen(msg));
         ::_exit(127);
     }

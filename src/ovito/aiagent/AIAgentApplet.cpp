@@ -72,7 +72,7 @@ QWidget* AIAgentApplet::createWidget()
     int row = 0;
 
     QLabel* introLabel = new QLabel(tr(
-        "<p>Run an AI coding agent inside this OVITO session. The agent sees the pipelines, "
+        "<p>Run an AI coding agent inside this Kink session. The agent sees the pipelines, "
         "modifiers and viewports you are working with, and can change them while you watch.</p>"));
     introLabel->setWordWrap(true);
     formLayout->addWidget(introLabel, row++, 0, 1, 3);
@@ -216,7 +216,7 @@ QString AIAgentApplet::buildConnectionPrompt() const
     // missing. The socket path is also passed through the environment (OVITO_AGENT_SOCKET),
     // which is how the MCP server actually finds us.
     QString prompt = tr(
-        "You are connected to a running OVITO session. Its live-session bridge is listening on the "
+        "You are connected to a running Kink session. Its live-session bridge is listening on the "
         "local socket %1, which the ovito-agent MCP server reads from the OVITO_AGENT_SOCKET "
         "environment variable. Use the ovito-agent tools to inspect and modify this session: "
         "they list the pipelines in the scene, read and write modifier parameters, evaluate the "
@@ -242,7 +242,7 @@ void AIAgentApplet::startSession()
         _bridge = new AgentBridgeServer(ui(), this);
         if(!_bridge->start()) {
             _statusLabel->setText(tr("<b>The session bridge could not be started:</b> %1<br>"
-                "The agent will run without access to this OVITO session.").arg(_bridge->errorString()));
+                "The agent will run without access to this Kink session.").arg(_bridge->errorString()));
             delete _bridge;
             _bridge = nullptr;
         }
@@ -265,7 +265,7 @@ void AIAgentApplet::startSession()
     }
     if(!commandLine.contains(QStringLiteral("<PROMPT>"))) {
         _statusLabel->setText(tr("<b>The command line must contain the placeholder &lt;PROMPT&gt;</b>, "
-            "which OVITO replaces with the connection prompt for the agent."));
+            "which Kink replaces with the connection prompt for the agent."));
         return;
     }
 

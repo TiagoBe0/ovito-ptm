@@ -151,7 +151,9 @@ void MainWindow::initializeWindow()
         metricsStrip->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         metricsStrip->setFrameShape(QFrame::NoFrame);
         metricsStrip->setFixedWidth(240);
+        metricsStrip->setVisible(QSettings().value(QStringLiteral("kink/metrics_strip_visible"), true).toBool());
         centralLayout->addWidget(metricsStrip);
+        _metricsStrip = metricsStrip;
         connect(_dataInspector, &DataInspectorPanel::pipelineOutputUpdated, this, [this]() {
             for(const OORef<ViewerSidePanel>& panel : _sidePanels)
                 panel->updateDisplay(_dataInspector->pipelineOutput());
@@ -469,6 +471,20 @@ void MainWindow::createMainToolbar()
     connect(inspectorAction, &QAction::triggered, _inspectorDrawer, &OverlayDrawer::setOpen);
     connect(_inspectorDrawer, &OverlayDrawer::openChanged, inspectorAction, &QAction::setChecked);
     _mainToolbar->addAction(inspectorAction);
+
+    // Button that hides and shows the metrics strip to the right of the viewports. The choice is remembered.
+    if(_metricsStrip) {
+        QAction* metricsAction = new QAction(QIcon::fromTheme(QStringLiteral("inspector_view_chart")), tr("Metrics panel"), this);
+        metricsAction->setObjectName(QStringLiteral("KinkMetricsStripToggle"));
+        metricsAction->setCheckable(true);
+        metricsAction->setChecked(_metricsStrip->isVisibleTo(this));
+        metricsAction->setToolTip(tr("Show or hide the metrics panel"));
+        connect(metricsAction, &QAction::toggled, this, [this](bool visible) {
+            _metricsStrip->setVisible(visible);
+            QSettings().setValue(QStringLiteral("kink/metrics_strip_visible"), visible);
+        });
+        _mainToolbar->addAction(metricsAction);
+    }
 
     QWidget* spacer = new QWidget();
     spacer->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
