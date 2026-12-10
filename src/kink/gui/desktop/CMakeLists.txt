@@ -69,7 +69,6 @@ KINK_STANDARD_PLUGIN(Gui
         dialogs/CopyPipelineItemDialog.cpp
         dialogs/FontSelectionDialog.cpp
         dialogs/ModalPropertiesEditorDialog.cpp
-        dialogs/UpdateNotificationDialog.cpp
         dialogs/SystemInformationDialog.cpp
         actions/WidgetActionManager.cpp
         actions/FileActions.cpp

@@ -97,21 +97,6 @@ void GeneralSettingsPage::insertSettingsDialogPage(QTabWidget* tabWidget)
     asSeparateObjectsBtn->setText(asSeparateObjectsBtn->text() + tr(" (requires Kink Pro)"));
 #endif
 
-    // Group "Program updates" (Kink has no update server, see UpdateNotificationService):
-#if 0
-    QGroupBox* updateGroupBox = new QGroupBox(tr("Program updates"), page);
-    layout1->addWidget(updateGroupBox);
-    layout2 = new QGridLayout(updateGroupBox);
-
-    _enableUpdateChecks = new QCheckBox(tr("Periodically check ovito.org website for program updates (and display notice when available)"), updateGroupBox);
-    _enableUpdateChecks->setToolTip(tr(
-            "<p>The news page is fetched from <i>www.ovito.org</i> on each program startup. "
-            "It displays information about new program releases as soon as they become available.</p>"));
-    layout2->addWidget(_enableUpdateChecks, 0, 0);
-
-    _enableUpdateChecks->setChecked(settings.value("updates/check_for_updates", true).toBool());
-#endif
-
     layout1->addStretch();
 }
 
@@ -131,12 +116,6 @@ void GeneralSettingsPage::saveValues(QTabWidget* tabWidget)
 #endif
 #ifndef KINK_BUILD_BASIC
     ImportFileDialog::setMultiFileImportMode(static_cast<FileImporter::MultiFileImportMode>(_importMultipleFilesBehavior->checkedId()));
-#endif
-
-#if !defined(KINK_BUILD_APPSTORE_VERSION)
-#if 0
-    settings.setValue("updates/check_for_updates", _enableUpdateChecks->isChecked());
-#endif
 #endif
 }
 

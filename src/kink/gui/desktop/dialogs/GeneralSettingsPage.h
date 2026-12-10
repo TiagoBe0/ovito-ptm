@@ -55,9 +55,6 @@ private:
     QCheckBox* _sortModifiersByCategory;
     QCheckBox* _enableAutomaticDarkMode;
     QButtonGroup* _importMultipleFilesBehavior;
-#if !defined(KINK_BUILD_APPSTORE_VERSION)
-    QCheckBox* _enableUpdateChecks;
-#endif
 };
 
 }   // End of namespace
