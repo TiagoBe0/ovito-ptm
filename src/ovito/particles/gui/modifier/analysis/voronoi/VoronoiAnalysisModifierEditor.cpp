@@ -63,6 +63,13 @@ void VoronoiAnalysisModifierEditor::createUI(const RolloutInsertionParameters& r
     BooleanParameterUI* onlySelectedPUI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(VoronoiAnalysisModifier::onlySelected));
     sublayout->addWidget(onlySelectedPUI->checkBox(), row++, 0, 1, 2);
 
+    // 2D tessellation in the xy plane.
+    BooleanParameterUI* use2DPUI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(VoronoiAnalysisModifier::use2D));
+    use2DPUI->checkBox()->setToolTip(tr("Tessellate the xy plane, ignoring z, even if the simulation cell is 3D (e.g. a LAMMPS 2D run read with a z column). "
+        "A 2D simulation cell always gets the 2D tessellation. Atomic Volume then holds the cell area, the face area and edge length thresholds apply to the side lengths, "
+        "and Voronoi indices and polyhedra are not computed."));
+    sublayout->addWidget(use2DPUI->checkBox(), row++, 0, 1, 2);
+
     // Output group.
     QGroupBox* outputOptionsGroup = new QGroupBox(tr("Output"));
     sublayout = new QGridLayout(outputOptionsGroup);

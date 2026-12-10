@@ -46,6 +46,7 @@ DEFINE_PROPERTY_FIELD(VoronoiAnalysisModifier, computePolyhedra);
 DEFINE_PROPERTY_FIELD(VoronoiAnalysisModifier, edgeThreshold);
 DEFINE_PROPERTY_FIELD(VoronoiAnalysisModifier, faceThreshold);
 DEFINE_PROPERTY_FIELD(VoronoiAnalysisModifier, relativeFaceThreshold);
+DEFINE_PROPERTY_FIELD(VoronoiAnalysisModifier, use2D);
 DEFINE_REFERENCE_FIELD(VoronoiAnalysisModifier, bondsVis);
 DEFINE_REFERENCE_FIELD(VoronoiAnalysisModifier, polyhedraVis);
 SET_PROPERTY_FIELD_LABEL(VoronoiAnalysisModifier, onlySelected, "Use only selected particles");
@@ -56,6 +57,7 @@ SET_PROPERTY_FIELD_LABEL(VoronoiAnalysisModifier, computePolyhedra, "Voronoi pol
 SET_PROPERTY_FIELD_LABEL(VoronoiAnalysisModifier, edgeThreshold, "Edge length threshold");
 SET_PROPERTY_FIELD_LABEL(VoronoiAnalysisModifier, faceThreshold, "Absolute face area threshold");
 SET_PROPERTY_FIELD_LABEL(VoronoiAnalysisModifier, relativeFaceThreshold, "Relative face area threshold");
+SET_PROPERTY_FIELD_LABEL(VoronoiAnalysisModifier, use2D, "2D tessellation (xy plane)");
 SET_PROPERTY_FIELD_UNITS_AND_MINIMUM(VoronoiAnalysisModifier, edgeThreshold, WorldParameterUnit, 0);
 SET_PROPERTY_FIELD_UNITS_AND_MINIMUM(VoronoiAnalysisModifier, faceThreshold, FloatParameterUnit, 0);
 SET_PROPERTY_FIELD_UNITS_AND_RANGE(VoronoiAnalysisModifier, relativeFaceThreshold, PercentParameterUnit, 0, 1);
@@ -183,8 +185,37 @@ Future<PipelineFlowState> VoronoiAnalysisModifier::evaluateModifier(const Modifi
     const SimulationCell* inputCell = state.getObject<SimulationCell>();
     if(!inputCell)
         throw Exception(tr("The Voronoi analysis modifier requires a simulation cell to be defined."));
-    if(inputCell->is2D())
-        throw Exception(tr("The Voronoi modifier does not support 2d simulation cells."));
+
+    // The 2D tessellation in the xy plane is computed with voro++ as prisms of height h: the positions are flattened
+    // to z = 0 and the cell is replaced by one that is non-periodic along z and bounded by the caps at z = +-h/2.
+    const bool twoD = use2D() || inputCell->is2D();
+    FloatType prismHeight = 0;
+    DataOORef<SimulationCell> prismCell;
+    DataOORef<Property> flatPositions;
+    if(twoD) {
+        const AffineTransformation& m = inputCell->cellMatrix();
+        // Tolerate the round-off that transformations leave in the cell matrix.
+        const FloatType tiltTolerance = FLOATTYPE_EPSILON * std::max({m.column(0).length(), m.column(1).length(), m.column(2).length()});
+        if(std::abs(m(2,0)) > tiltTolerance || std::abs(m(2,1)) > tiltTolerance || std::abs(m(0,2)) > tiltTolerance || std::abs(m(1,2)) > tiltTolerance)
+            throw Exception(tr("The 2D Voronoi tessellation requires a simulation cell whose first two vectors lie in the xy plane "
+                "and whose third vector is not tilted (xz = yz = 0). This cell is tilted along z."));
+        const FloatType area = inputCell->volume2D();
+        if(area <= FLOATTYPE_EPSILON)
+            throw Exception(tr("The 2D Voronoi tessellation requires a simulation cell with a non-zero area in the xy plane."));
+        // Any height gives the same tessellation; the mean particle spacing keeps the prisms well-proportioned for voro++.
+        prismHeight = std::sqrt(area / std::max<size_t>(particles->elementCount(), 1));
+        AffineTransformation prismMatrix = m;
+        prismMatrix.column(2) = Vector3(0, 0, prismHeight);
+        prismMatrix(2,3) = -prismHeight / 2;
+        prismCell = DataOORef<SimulationCell>::makeCopy(inputCell);
+        prismCell->setCellMatrix(prismMatrix);
+        prismCell->setPbcZ(false);
+        prismCell->setIs2D(false);
+        flatPositions = DataOORef<Property>::makeCopy(posProperty);
+        for(Point3& p : BufferWriteAccess<Point3, access_mode::read_write>(flatPositions))
+            p.z() = 0;
+        posProperty = flatPositions.get();
+    }
 
     // Get selection particle property.
     const Property* selectionProperty = onlySelected() ? particles->expectProperty(Particles::SelectionProperty) : nullptr;
@@ -199,7 +230,7 @@ Future<PipelineFlowState> VoronoiAnalysisModifier::evaluateModifier(const Modifi
         throw Exception(tr("Voronoi analysis modifier is limited to a maximum of %1 particles in the current program version.").arg(std::numeric_limits<int>::max()));
 
     SurfaceMesh* polyhedraMesh = nullptr;
-    if(computePolyhedra()) {
+    if(computePolyhedra() && !twoD) {
         // Output the surface mesh representing the computed Voronoi polyhedra.
         polyhedraMesh = state.createObjectWithVis<SurfaceMesh>(QStringLiteral("voronoi-polyhedra"), request.modificationNode(), polyhedraVis(), tr("Voronoi polyhedra"));
         polyhedraMesh->setDomain(inputCell);
@@ -213,22 +244,28 @@ Future<PipelineFlowState> VoronoiAnalysisModifier::evaluateModifier(const Modifi
             selectionProperty,
             particles->getProperty(Particles::IdentifierProperty),
             std::move(radii),
-            inputCell,
+            twoD ? prismCell.get() : inputCell,
             polyhedraMesh,
-            computeIndices(),
+            computeIndices() && !twoD,
             computeBonds(),
             edgeThreshold(),
             faceThreshold(),
             relativeFaceThreshold(),
+            prismHeight,
             bondsVis());
+    const bool skippedIn2D = twoD && (computeIndices() || computePolyhedra());
 
     // Perform the calculation in a separate thread.
     return asyncLaunch([
             state = std::move(state),
-            engine = std::move(engine)]() mutable
+            engine = std::move(engine),
+            skippedIn2D]() mutable
     {
         engine->perform();
         engine->applyResults(state);
+        if(skippedIn2D && state.status().type() == PipelineStatus::Success)
+            state.setStatus(PipelineStatus(PipelineStatus::Warning,
+                tr("Voronoi indices and polyhedra are not computed by the 2D tessellation. In 2D the number of cell sides is the coordination number.")));
         return std::move(state);
     });
 }
@@ -348,13 +385,15 @@ void VoronoiAnalysisModifier::VoronoiAnalysisEngine::perform()
     auto processCell = [&](voro::voronoicell_neighbor& v, size_t index,
         std::vector<int>& voronoiBuffer, std::vector<size_t>& voronoiBufferIndex, QMutex* bondMutex)
     {
-        // Compute cell volume.
+        // Compute cell volume. In 2D the cell is a prism of height h, whose volume divided by h is the polygon area.
         double vol = v.volume();
-        atomicVolumesArray[index] = (FloatType)vol;
+        atomicVolumesArray[index] = (FloatType)(_prismHeight > 0 ? vol / _prismHeight : vol);
 
-        // Compute cell max radius.
-        double maxRad = 0.5 * std::sqrt(v.max_radius_squared());
-        cavityRadiiArray[index] = (FloatType)maxRad;
+        // Compute cell max radius. In 2D the farthest vertices lie on the caps at z = +-h/2.
+        double maxRadSq = 0.25 * v.max_radius_squared();
+        if(_prismHeight > 0)
+            maxRadSq = std::max(0.0, maxRadSq - 0.25 * _prismHeight * _prismHeight);
+        cavityRadiiArray[index] = (FloatType)std::sqrt(maxRadSq);
 
         // Accumulate total volume of Voronoi cells.
         // Loop is for lock-free write access to shared max counter.
@@ -364,8 +403,14 @@ void VoronoiAnalysisModifier::VoronoiAnalysisEngine::perform()
         // Compute total surface area of Voronoi cell when relative area threshold is used to
         // filter out small faces.
         double faceAreaThreshold = _faceThreshold;
-        if(_relativeFaceThreshold > 0)
-            faceAreaThreshold = std::max(v.surface_area() * _relativeFaceThreshold, faceAreaThreshold);
+        // In 2D the 'faces' are the polygon sides: their length is compared with the thresholds, and the relative
+        // threshold refers to the perimeter (prism surface minus the two caps, divided by h).
+        if(_relativeFaceThreshold > 0) {
+            double totalArea = v.surface_area();
+            if(_prismHeight > 0)
+                totalArea = (totalArea - 2 * vol / _prismHeight) / _prismHeight;
+            faceAreaThreshold = std::max(totalArea * _relativeFaceThreshold, faceAreaThreshold);
+        }
 
         int localMaxFaceOrder = 0;
         int localVoronoiIndex[FaceOrderStorageLimit] = {0};
@@ -432,7 +477,7 @@ void VoronoiAnalysisModifier::VoronoiAnalysisEngine::perform()
                                 faceOrder++;
                         }
                         else faceOrder++;
-                        if(faceAreaThreshold != 0 || _polyhedraMesh || _computeBonds) {
+                        if(faceAreaThreshold != 0 || _polyhedraMesh || _computeBonds || (_prismHeight > 0 && _edgeThreshold != 0)) {
                             Vector3 w(v.pts[3*m] - v.pts[3*i], v.pts[3*m+1] - v.pts[3*i+1], v.pts[3*m+2] - v.pts[3*i+2]);
                             Vector3 n = d.cross(w);
                             normal += n;
@@ -453,9 +498,17 @@ void VoronoiAnalysisModifier::VoronoiAnalysisEngine::perform()
                         BufferWriteAccess<int32_t, access_mode::write>{faceOrderProperty, firstAccessMode}[meshFace] = faceOrder;
                     }
 
-                    if((faceAreaThreshold == 0 || area > faceAreaThreshold) && faceOrder >= 3) {
+                    // In 2D the caps of the prism (walls -5 and -6) are no neighbors, and a side counts by its
+                    // length (face area / h): the two vertical edges of height h make its edge count meaningless.
+                    // A polygon side is a Voronoi edge, so the edge length threshold applies to it as well.
+                    const bool counted = (_prismHeight > 0)
+                        ? (neighbor_id != -5 && neighbor_id != -6
+                            && (faceAreaThreshold == 0 || area / _prismHeight > faceAreaThreshold)
+                            && area / _prismHeight >= _edgeThreshold)
+                        : ((faceAreaThreshold == 0 || area > faceAreaThreshold) && faceOrder >= 3);
+                    if(counted) {
                         coordNumber++;
-                        if(faceOrder > localMaxFaceOrder)
+                        if(faceOrder > localMaxFaceOrder && _prismHeight == 0)
                             localMaxFaceOrder = faceOrder;
                         int faceOrderIndex = faceOrder - 1;
                         if(maxFaceOrders() && faceOrderIndex < FaceOrderStorageLimit)
@@ -653,12 +706,14 @@ void VoronoiAnalysisModifier::VoronoiAnalysisEngine::perform()
                 for(size_t dim = 0; dim < 3; dim++) {
                     if(!simCell().hasPbc(dim)) {
                         double r;
+                        // In 2D the z planes are the caps of the prism; they get the ids voro++ gives them (-5 and -6).
+                        const bool cap = (_prismHeight > 0 && dim == 2);
                         r = 2 * planeNormals[dim].dot(corner2 - positionsArray[index]);
                         if(r <= 0) skipParticle = true;
-                        v.nplane(planeNormals[dim].x() * r, planeNormals[dim].y() * r, planeNormals[dim].z() * r, r*r, -1);
+                        v.nplane(planeNormals[dim].x() * r, planeNormals[dim].y() * r, planeNormals[dim].z() * r, r*r, cap ? -6 : -1);
                         r = 2 * planeNormals[dim].dot(positionsArray[index] - corner1);
                         if(r <= 0) skipParticle = true;
-                        v.nplane(-planeNormals[dim].x() * r, -planeNormals[dim].y() * r, -planeNormals[dim].z() * r, r*r, -1);
+                        v.nplane(-planeNormals[dim].x() * r, -planeNormals[dim].y() * r, -planeNormals[dim].z() * r, r*r, cap ? -5 : -1);
                     }
                 }
                 // Skip particles that are located outside of non-periodic box boundaries.
@@ -928,13 +983,15 @@ void VoronoiAnalysisModifier::VoronoiAnalysisEngine::applyResults(PipelineFlowSt
                         "This may be a result of particles being located outside of the simulation box boundaries. "
                         "See user manual for more information.\n"
                         "Simulation box volume: %1\n"
-                        "Voronoi cell volume sum: %2").arg(_simulationBoxVolume).arg(voronoiVolumeSum().load())));
+                        "Voronoi cell volume sum: %2").arg(_prismHeight > 0 ? _simulationBoxVolume / _prismHeight : _simulationBoxVolume)
+                        .arg(_prismHeight > 0 ? voronoiVolumeSum().load() / _prismHeight : voronoiVolumeSum().load())));
     }
 
     if(_computeBonds) {
         // Insert output object into the pipeline.
         std::vector<PropertyPtr> bondProperties;
-        if(_bondVoronoiOrder)
+        // In 2D every side face of the prism is a rectangle: its edge count says nothing about the bond.
+        if(_bondVoronoiOrder && _prismHeight == 0)
             bondProperties.push_back(_bondVoronoiOrder);
         particles->addBonds(bonds(), _bondsVis, bondProperties);
     }

@@ -82,7 +82,7 @@ private:
         /// Constructor.
         VoronoiAnalysisEngine(OOWeakRef<const PipelineNode> createdByNode, size_t particleCount, ConstPropertyPtr positions, ConstPropertyPtr selection, ConstPropertyPtr particleIdentifiers, ConstPropertyPtr radii,
                             const SimulationCell* simCell, SurfaceMesh* polyhedraMesh,
-                            bool computeIndices, bool computeBonds, FloatType edgeThreshold, FloatType faceThreshold, FloatType relativeFaceThreshold, OORef<BondsVis> bondsVis) :
+                            bool computeIndices, bool computeBonds, FloatType edgeThreshold, FloatType faceThreshold, FloatType relativeFaceThreshold, FloatType prismHeight, OORef<BondsVis> bondsVis) :
             _createdByNode(createdByNode),
             _positions(positions),
             _selection(std::move(selection)),
@@ -92,6 +92,7 @@ private:
             _edgeThreshold(edgeThreshold),
             _faceThreshold(faceThreshold),
             _relativeFaceThreshold(relativeFaceThreshold),
+            _prismHeight(prismHeight),
             _computeBonds(computeBonds),
             _coordinationNumbers(Particles::OOClass().createStandardProperty(DataBuffer::Initialized, particleCount, Particles::CoordinationProperty)),
             _atomicVolumes(Particles::OOClass().createUserProperty(DataBuffer::Initialized, particleCount, Property::FloatDefault, 1, QStringLiteral("Atomic Volume"))),
@@ -140,6 +141,8 @@ private:
         const FloatType _edgeThreshold;
         const FloatType _faceThreshold;
         const FloatType _relativeFaceThreshold;
+        /// Height of the prism cells of the 2D tessellation (positions flattened to z = 0, caps at z = +-h/2); 0 in 3D.
+        const FloatType _prismHeight;
         const SimulationCellData _simCell;
         ConstPropertyPtr _radii;
         ConstPropertyPtr _positions;
@@ -196,6 +199,10 @@ private:
 
     /// Controls whether the modifier outputs Voronoi polyhedra.
     DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, computePolyhedra, setComputePolyhedra);
+
+    /// Controls whether the modifier computes a two-dimensional tessellation in the xy plane,
+    /// even if the simulation cell is three-dimensional. A 2D simulation cell always gets one.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, use2D, setUse2D);
 
     /// The vis element for rendering the bonds.
     DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<BondsVis>, bondsVis, setBondsVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_MEMORIZE);

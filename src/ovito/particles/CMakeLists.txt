@@ -51,6 +51,7 @@ SET(SourceFiles
     modifier/analysis/strain/AtomicStrainModifier.cpp
     modifier/analysis/diamond/IdentifyDiamondModifier.cpp
     modifier/analysis/voronoi/VoronoiAnalysisModifier.cpp
+    modifier/analysis/voronoi/VoronoiAnalysisSelfTestService.cpp
     modifier/analysis/cluster/ClusterAnalysisModifier.cpp
     modifier/analysis/amorphous_carbon/AmorphousCarbonModifier.cpp
     modifier/analysis/amorphous_carbon/AmorphousCarbonTrackingModifier.cpp

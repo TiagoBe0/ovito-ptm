@@ -348,6 +348,29 @@ void GuiEditorsSelfTestService::tick()
         else {
             qInfo().noquote() << "  PASS metrics strip shows" << _expectedParticleCount << "particles and the histogram:" << stats->text();
         }
+        // The side rail button hides and shows the metrics strip, and the choice is remembered.
+        if(strip) {
+            QAction* toggle = _ui->mainWindow()->findChild<QAction*>(QStringLiteral("KinkMetricsStripToggle"));
+            bool startsShown = toggle && toggle->isChecked();
+            bool hidden = false, hiddenStored = false, reshown = false, shownStored = false;
+            if(toggle) {
+                toggle->trigger();
+                hidden = !toggle->isChecked() && !strip->isVisibleTo(_ui->mainWindow());
+                hiddenStored = !QSettings().value(QStringLiteral("kink/metrics_strip_visible"), true).toBool();
+                toggle->trigger();
+                reshown = toggle->isChecked() && strip->isVisibleTo(_ui->mainWindow());
+                shownStored = QSettings().value(QStringLiteral("kink/metrics_strip_visible"), false).toBool();
+            }
+            if(!startsShown || !hidden || !hiddenStored || !reshown || !shownStored) {
+                _failures++;
+                _report << QStringLiteral("  FAIL  metrics strip toggle: button found and checked %1, hidden %2 (stored %3), shown again %4 (stored %5)")
+                    .arg(startsShown).arg(hidden).arg(hiddenStored).arg(reshown).arg(shownStored);
+                qCritical().noquote() << _report.back();
+            }
+            else {
+                qInfo().noquote() << "  PASS metrics strip toggle hides and shows the strip and remembers the choice";
+            }
+        }
         // The bundled typefaces resolve: IBM Plex Sans for the interface, IBM Plex Mono for numeric read-outs.
         if(stats) {
             const QString uiFamily = QFontInfo(summary->font()).family();
