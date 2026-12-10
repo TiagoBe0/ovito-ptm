@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds a single-file KINK AppImage from an already compiled build directory.
+# Builds a single-file Kink AppImage from an already compiled build directory.
 #
 #   bash research/linux_build/build_appimage.sh <build dir> <output dir>
 #
 # Run from the repository root. Needs patchelf. cmake --install lays out usr/{bin,lib/kink,share/kink} with
-# RUNPATHs relative to $ORIGIN, so KINK's own libraries keep finding each other; linuxdeploy then copies the system
+# RUNPATHs relative to $ORIGIN, so Kink's own libraries keep finding each other; linuxdeploy then copies the system
 # libraries to usr/lib and the Qt plugins to usr/plugins. The plugin .so files are loaded with dlopen, so they must
 # be passed with --deploy-deps-only or their dependencies would not be bundled.
 #
@@ -40,10 +40,10 @@ export APPIMAGE_EXTRACT_AND_RUN=1 NO_STRIP=1
 export QMAKE="${QMAKE:-$(command -v qmake6 || echo /usr/lib/qt6/bin/qmake6)}"
 # The offscreen platform serves headless runs (tests, --nogui scripts that render).
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"
-export LDAI_OUTPUT="$OUT_DIR/KINK-x86_64.AppImage"
+export LDAI_OUTPUT="$OUT_DIR/Kink-x86_64.AppImage"
 
 # linuxdeploy replaces the RUNPATH of every ELF file it touches with one that points to usr/lib only, which would
-# cut KINK's plugins off from each other. Record the $ORIGIN-relative entries and put them back in front afterwards.
+# cut Kink's plugins off from each other. Record the $ORIGIN-relative entries and put them back in front afterwards.
 # Absolute entries (e.g. the HDF5 directory of the build machine) are dropped so that the bundled copy wins.
 declare -A RUNPATHS
 while IFS= read -r -d '' elf; do
@@ -51,11 +51,11 @@ while IFS= read -r -d '' elf; do
     if [ -n "$rp" ]; then RUNPATHS["$elf"]=$rp; fi
 done < <(find "$APPDIR/usr/bin" "$APPDIR/usr/lib/kink" -type f -print0)
 
-# Some of KINK's libraries (libkink_netcdf.so) link to Core.so without a RUNPATH to it; at run time it is already
+# Some of Kink's libraries (libkink_netcdf.so) link to Core.so without a RUNPATH to it; at run time it is already
 # loaded, but linuxdeploy resolves every file on its own.
 export LD_LIBRARY_PATH="$APPDIR/usr/lib/kink:$APPDIR/usr/lib/kink/plugins${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-# All of KINK's theme icons are SVG files, and Qt's theme icon loader only considers SVG files when the SVG icon
+# All of Kink's theme icons are SVG files, and Qt's theme icon loader only considers SVG files when the SVG icon
 # engine plugin is present. linuxdeploy-plugin-qt deploys the SVG image format plugin but not the icon engine, which
 # left every icon-only button (command panel tabs, viewport maximize) blank.
 QT_PLUGIN_DIR=$("$QMAKE" -query QT_INSTALL_PLUGINS)

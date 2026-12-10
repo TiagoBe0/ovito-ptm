@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a portable KINK folder + zip from an already compiled build directory, without linuxdeploy.
+# Builds a portable Kink folder + zip from an already compiled build directory, without linuxdeploy.
 #
 #   bash research/linux_build/build_portable_zip.sh <build dir> <output dir> <name>
 #
