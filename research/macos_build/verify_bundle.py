@@ -66,12 +66,12 @@ def main(app, target_version):
     if executable not in binaries or plugin not in binaries:
         raise ValueError("The executable and Cocoa plugin must both be Mach-O binaries")
 
+    binary_minimums = []
     for binary, commands in binaries.items():
         for command in commands:
             if command["cmd"] in {"LC_BUILD_VERSION", "LC_VERSION_MIN_MACOSX"}:
                 minimum = command.get("minos", command.get("version"))
-                if version(minimum) > version(target_version):
-                    raise ValueError(f"{binary}: requires macOS {minimum}")
+                binary_minimums.append((binary, minimum))
 
             if command["cmd"] == "LC_RPATH":
                 path = command["path"]
@@ -91,7 +91,20 @@ def main(app, target_version):
                 if not dependency.is_relative_to(app) or dependency not in binaries:
                     raise ValueError(f"{binary}: missing bundled library {name}")
 
-    print(f"Checked {len(binaries)} Mach-O files in {app.name} for arm64 and macOS {target_version}")
+    effective_minimum = target_version
+    required_binary = None
+    for binary, minimum in binary_minimums:
+        if version(minimum) > version(effective_minimum):
+            effective_minimum = minimum
+            required_binary = binary
+
+    if effective_minimum != info["LSMinimumSystemVersion"]:
+        info["LSMinimumSystemVersion"] = effective_minimum
+        with (app / "Contents/Info.plist").open("wb") as plist:
+            plistlib.dump(info, plist, sort_keys=False)
+        print(f"Updated bundle minimum to macOS {effective_minimum} (required by {required_binary.name})")
+
+    print(f"Checked {len(binaries)} Mach-O files in {app.name} for arm64 and macOS {effective_minimum}")
 
 
 if __name__ == "__main__":

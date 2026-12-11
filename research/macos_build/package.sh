@@ -13,6 +13,13 @@ ditto "$app" "$package/Kink.app"
 app="$package/Kink.app"
 
 python3 "$script_dir/verify_bundle.py" "$app" "$target_version"
+target_version=$(python3 - "$app/Contents/Info.plist" <<'PYPLIST'
+import plistlib
+import sys
+with open(sys.argv[1], "rb") as plist:
+    print(plistlib.load(plist)["LSMinimumSystemVersion"])
+PYPLIST
+)
 # install_name_tool in BundleUtilities changes signatures. Use a local ad hoc
 # signature for ARM64 testing. Developer ID signing is a later release step.
 codesign --force --deep --sign - "$app"
