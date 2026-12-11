@@ -20,6 +20,17 @@
 #
 #######################################################################################
 
+# Homebrew installs FFmpeg's transitive libraries in sibling opt prefixes (for
+# example jpeg-xl, Brotli, and WebP). Add those directories to BundleUtilities'
+# search path so it can resolve @rpath references while copying only dependencies
+# that the bundle actually uses.
+SET(_macos_bundle_dependency_dirs)
+IF(FFMPEG_LIBRARY_DIR)
+    GET_FILENAME_COMPONENT(_homebrew_ffmpeg_prefix "${FFMPEG_LIBRARY_DIR}" DIRECTORY)
+    GET_FILENAME_COMPONENT(_homebrew_opt_prefix "${_homebrew_ffmpeg_prefix}" DIRECTORY)
+    FILE(GLOB _macos_bundle_dependency_dirs LIST_DIRECTORIES TRUE "${_homebrew_opt_prefix}/*/lib")
+ENDIF()
+
 # Determine the main Qt installation directory, which contains the Qt plugin libraries to be shipped with Kink.
 FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
 GET_TARGET_PROPERTY(_qmake Qt6::qmake LOCATION)
@@ -72,6 +83,7 @@ INSTALL(CODE "
     SET(DIRS
         ${QT_LIBRARY_DIRS}
         ${FFMPEG_LIBRARY_DIR}
+        ${_macos_bundle_dependency_dirs}
         \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_PLUGINS_DIRECTORY}\"
         \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks\"
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/imageformats\"
@@ -81,17 +93,6 @@ INSTALL(CODE "
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/styles\"
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/tls\"
         /opt/local/lib)
-
-    # Homebrew FFmpeg dependencies (such as jpeg-xl, Brotli, and WebP) are
-    # installed in separate opt prefixes. Search their lib directories so
-    # BundleUtilities can resolve transitive @rpath references and copy only
-    # the libraries actually needed by the bundle.
-    IF(FFMPEG_LIBRARY_DIR)
-        GET_FILENAME_COMPONENT(_homebrew_ffmpeg_prefix "${FFMPEG_LIBRARY_DIR}" DIRECTORY)
-        GET_FILENAME_COMPONENT(_homebrew_opt_prefix "${_homebrew_ffmpeg_prefix}" DIRECTORY)
-        FILE(GLOB _homebrew_dependency_lib_dirs LIST_DIRECTORIES TRUE "${_homebrew_opt_prefix}/*/lib")
-        LIST(APPEND DIRS ${_homebrew_dependency_lib_dirs})
-    ENDIF()
 
     # Returns the path that others should refer to the item by when the item is embedded inside a bundle.
     # This ensures that all plugin libraries go into the PlugIns/ directory of the bundle.
