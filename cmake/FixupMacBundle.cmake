@@ -71,6 +71,7 @@ INSTALL(CODE "
     # Directories to look for dependencies:
     SET(DIRS
         ${QT_LIBRARY_DIRS}
+        ${FFMPEG_LIBRARY_DIR}
         \"\${CMAKE_INSTALL_PREFIX}/${KINK_RELATIVE_PLUGINS_DIRECTORY}\"
         \"\${CMAKE_INSTALL_PREFIX}/${MACOSX_BUNDLE_NAME}.app/Contents/Frameworks\"
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/imageformats\"
@@ -80,6 +81,17 @@ INSTALL(CODE "
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/styles\"
         \"\${CMAKE_INSTALL_PREFIX}/${_qtplugins_dest_dir}/tls\"
         /opt/local/lib)
+
+    # Homebrew FFmpeg dependencies (such as jpeg-xl, Brotli, and WebP) are
+    # installed in separate opt prefixes. Search their lib directories so
+    # BundleUtilities can resolve transitive @rpath references and copy only
+    # the libraries actually needed by the bundle.
+    IF(FFMPEG_LIBRARY_DIR)
+        GET_FILENAME_COMPONENT(_homebrew_ffmpeg_prefix "${FFMPEG_LIBRARY_DIR}" DIRECTORY)
+        GET_FILENAME_COMPONENT(_homebrew_opt_prefix "${_homebrew_ffmpeg_prefix}" DIRECTORY)
+        FILE(GLOB _homebrew_dependency_lib_dirs LIST_DIRECTORIES TRUE "${_homebrew_opt_prefix}/*/lib")
+        LIST(APPEND DIRS ${_homebrew_dependency_lib_dirs})
+    ENDIF()
 
     # Returns the path that others should refer to the item by when the item is embedded inside a bundle.
     # This ensures that all plugin libraries go into the PlugIns/ directory of the bundle.
@@ -149,7 +161,7 @@ INSTALL(CODE "
     FIXUP_BUNDLE(\"\${APPS}\" \"\${BUNDLE_LIBS}\" \"\${DIRS}\" IGNORE_ITEM \${IGNORE_ITEM_LIST})
 
     # Extend rpath information of the PySide/Shiboken libraries, such that they will be found an runtime.
-    SET(QT_LIB_INSTALL_PATH \"${_qt_source_dir}/lib\")
+    SET(QT_LIB_INSTALL_PATH \"${QT_LIBRARY_DIRS}\")
     FOREACH(lib \${PYSIDE_DYNLIBS} \${PYSIDE_SOLIBS} \${SHIBOKEN_DYNLIBS} \${SHIBOKEN_SOLIBS})
         MESSAGE(\"-- Extending rpaths of \${lib}\")
         # Before we can do a -add_rpath, we need to remove any existing rpath entries. Otherwise, install_name_tool may fail with an error due to duplicate rpaths.
