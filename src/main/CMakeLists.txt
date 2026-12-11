@@ -81,7 +81,12 @@ ELSE()
 ENDIF()
 
 # Set name of executable.
-SET_TARGET_PROPERTIES(Kink PROPERTIES OUTPUT_NAME "kink")
+IF(APPLE AND NOT KINK_BUILD_CONDA)
+    SET(KINK_MACOS_EXECUTABLE "${MACOSX_BUNDLE_NAME}")
+    SET_TARGET_PROPERTIES(Kink PROPERTIES OUTPUT_NAME "${KINK_MACOS_EXECUTABLE}")
+ELSE()
+    SET_TARGET_PROPERTIES(Kink PROPERTIES OUTPUT_NAME "kink")
+ENDIF()
 
 # Copy in HTML/JS launch files.
 IF(EMSCRIPTEN)
@@ -176,9 +181,15 @@ ELSEIF(WIN32 AND NOT KINK_BUILD_CONDA)
 
 ELSEIF(APPLE AND NOT KINK_BUILD_CONDA)
 
-    # Install the Info.plist file in the app bundle.
-    CONFIGURE_FILE("resources/Info.plist" "${Kink_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
-    SET_TARGET_PROPERTIES(Kink PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${Kink_BINARY_DIR}/${MACOSX_BUNDLE_NAME}.app/Contents/Info.plist")
+    IF(CMAKE_OSX_DEPLOYMENT_TARGET)
+        SET(KINK_MACOS_MINIMUM_VERSION "${CMAKE_OSX_DEPLOYMENT_TARGET}")
+    ELSE()
+        SET(KINK_MACOS_MINIMUM_VERSION "10.15")
+    ENDIF()
+
+    # Configure the template outside the bundle so generated files never become install inputs.
+    CONFIGURE_FILE("resources/Info.plist" "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
+    SET_TARGET_PROPERTIES(Kink PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
 
     # Copy the application icon into the resource directory.
     INSTALL(FILES "resources/kink.icns" DESTINATION "${KINK_RELATIVE_SHARE_DIRECTORY}")

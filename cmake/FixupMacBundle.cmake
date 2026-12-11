@@ -22,12 +22,11 @@
 
 # Determine the main Qt installation directory, which contains the Qt plugin libraries to be shipped with Kink.
 FIND_PACKAGE(Qt6 ${KINK_MINIMUM_REQUIRED_QT_VERSION} COMPONENTS Core REQUIRED)
-SET(_qt_source_dir "${_qt_import_prefix}")
-GET_FILENAME_COMPONENT(_qt_source_dir "${_qt_source_dir}" PATH)
-GET_FILENAME_COMPONENT(_qt_source_dir "${_qt_source_dir}" PATH)
-GET_FILENAME_COMPONENT(_qt_source_dir "${_qt_source_dir}" PATH)
-SET(_qtplugins_source_dir "${_qt_source_dir}/plugins")
-SET(QT_LIBRARY_DIRS "${_qt_source_dir}/lib")
+GET_TARGET_PROPERTY(_qmake Qt6::qmake LOCATION)
+EXECUTE_PROCESS(COMMAND "${_qmake}" -query QT_INSTALL_PLUGINS
+    OUTPUT_VARIABLE _qtplugins_source_dir OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+EXECUTE_PROCESS(COMMAND "${_qmake}" -query QT_INSTALL_LIBS
+    OUTPUT_VARIABLE QT_LIBRARY_DIRS OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
 
 # Install needed Qt plugins by copying directories from the Qt installation
 SET(_qtplugins_dest_dir "${MACOSX_BUNDLE_NAME}.app/Contents/PlugIns")
@@ -183,6 +182,8 @@ IF(KINK_BUILD_PLUGIN_PYSCRIPT AND NOT KINK_BUILD_BASIC)
         EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../Resources\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Resources\")
         EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../Frameworks\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Frameworks\")
         EXECUTE_PROCESS(COMMAND \"\${CMAKE_COMMAND}\" -E create_symlink \"../../../PlugIns\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/PlugIns\")
+        SET(KINK_MACOS_EXECUTABLE \"kinks\")
+        SET(KINK_MACOS_MINIMUM_VERSION \"${KINK_MACOS_MINIMUM_VERSION}\")
         CONFIGURE_FILE(\"${Kink_SOURCE_DIR}/src/main/resources/Info.plist\" \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Info.plist\")
         EXECUTE_PROCESS(COMMAND defaults write \"\${BundlePath}/Contents/MacOS/Kink.app/Contents/Info\" LSUIElement 1)
         FILE(GLOB DylibsToSymlink \"\${BundlePath}/Contents/MacOS/*.dylib\")

@@ -1,0 +1,98 @@
+name: macOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/macos-packaging]
+
+permissions:
+  contents: read
+
+jobs:
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    env:
+      MACOS_DEPLOYMENT_TARGET: '15.0'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: clang_64
+          modules: qtimageformats
+          cache: true
+
+      - name: Install build dependencies
+        run: |
+          test "$(uname -m)" = arm64
+          brew install boost ffmpeg@7 ninja zstd
+          ffmpeg_prefix=$(brew --prefix ffmpeg@7)
+          "$ffmpeg_prefix/bin/ffmpeg" -hide_banner -encoders > ffmpeg-encoders.log
+          grep -w libx264 ffmpeg-encoders.log
+          brew list --versions > homebrew-versions.log
+          xcodebuild -version
+
+      - name: Configure
+        run: |
+          ffmpeg_prefix=$(brew --prefix ffmpeg@7)
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_DEPLOYMENT_TARGET" \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$(brew --prefix boost);$(brew --prefix zstd)" \
+            -DFFMPEG_INCLUDE_DIR="$ffmpeg_prefix/include" \
+            -DFFMPEG_LIBRARY_DIR="$ffmpeg_prefix/lib" \
+            -DKINK_REDISTRIBUTABLE_PACKAGE=ON \
+            -DKINK_BUILD_PLUGIN_NETCDFPLUGIN=OFF \
+            -DKINK_BUILD_PLUGIN_AIAGENT=OFF \
+            -DKINK_BUILD_PLUGIN_ML=OFF \
+            -DKINK_BUILD_PLUGIN_MLTRAINING=OFF \
+            -DKINK_BUILD_SSH_CLIENT=OFF \
+            2>&1 | tee configure.log
+
+      - name: Build
+        run: cmake --build build --parallel 2 2>&1 | tee build.log
+
+      - name: Run CTest
+        id: ctest
+        continue-on-error: true
+        run: ctest --test-dir build --output-on-failure --timeout 600 --no-tests=error 2>&1 | tee ctest.log
+
+      - name: Install bundle and build ZIP
+        run: |
+          cmake --install build --prefix "$RUNNER_TEMP/kink-stage" 2>&1 | tee install.log
+          bash research/macos_build/package.sh "$RUNNER_TEMP/kink-stage/Kink.app" "$MACOS_DEPLOYMENT_TARGET" 2>&1 | tee package.log
+
+      - name: Upload verified internal ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kink-macos-arm64-internal
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+      # Report the full test suite separately from the tests required to upload an internal ZIP.
+      - name: Report CTest result
+        if: steps.ctest.outcome == 'failure'
+        run: |
+          echo "::error::CTest failed. See ctest.log in the build logs."
+          exit 1
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64-logs
+          path: '*.log'

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
 	<key>CFBundleExecutable</key>
-	<string>kink</string>
+	<string>${KINK_MACOS_EXECUTABLE}</string>
 	<key>CFBundleGetInfoString</key>
 	<string></string>
 	<key>CFBundleIconFile</key>
@@ -29,7 +29,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright (C) ${KINK_CURRENT_YEAR} OVITO GmbH, Germany</string>
 	<key>LSMinimumSystemVersion</key>
-	<string>10.15</string>
+	<string>${KINK_MACOS_MINIMUM_VERSION}</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSHighResolutionCapable</key>
