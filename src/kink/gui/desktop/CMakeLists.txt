@@ -167,8 +167,9 @@ ENDIF()
 
 # Bundled IBM Plex typefaces (SIL Open Font License, see resources/fonts/OFL.txt). With GCC they are embedded as
 # binary data instead of a generated C++ array, which would take the compiler gigabytes of memory. MSVC compiles the
-# array without trouble, and rcc's second pass cannot patch MSVC object files ("No data signature found").
-IF(MSVC)
+# array without trouble. Use that mode on macOS too: rcc's second pass cannot patch the
+# AppleClang object produced with LTO ("No data signature found").
+IF(MSVC OR APPLE)
     SET(KINK_FONTS_BIG_RESOURCES "")
 ELSE()
     SET(KINK_FONTS_BIG_RESOURCES BIG_RESOURCES)
