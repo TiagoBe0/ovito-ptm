@@ -21,9 +21,14 @@
 ////////////////////////////////////////////////////////////////////////////////////////
 
 #include <kink/particles/Particles.h>
+#include <kink/particles/modifier/analysis/ptm/PTMAlgorithm.h>
 #include <kink/particles/util/NearestNeighborFinder.h>
 #include <kink/particles/util/CutoffNeighborFinder.h>
 #include <kink/particles/objects/Particles.h>
+#include <kink/particles/objects/ParticlesVis.h>
+#include <kink/mesh/surface/SurfaceMesh.h>
+#include <kink/mesh/surface/SurfaceMeshBuilder.h>
+#include <kink/mesh/surface/SurfaceMeshVis.h>
 #include <kink/stdobj/simcell/SimulationCell.h>
 #include <kink/stdobj/table/DataTable.h>
 #include <kink/delaunay/DelaunayTessellation.h>
@@ -32,8 +37,11 @@
 #include "DelaunayVacancyModifier.h"
 
 #include <array>
+#include <map>
 #include <random>
 #include <set>
+#include <span>
+#include <tuple>
 
 namespace Kink {
 
@@ -45,11 +53,44 @@ DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, lattice);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, latticeConstant);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, refineWithLocalLattice);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, outputVacancySites);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showDelaunayMesh);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showVoidCenters);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, voidCenterMarkerRadius);
+DEFINE_REFERENCE_FIELD(DelaunayVacancyModifier, delaunayMeshVis);
+DEFINE_REFERENCE_FIELD(DelaunayVacancyModifier, voidCentersVis);
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, lattice, "Lattice");
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, latticeConstant, "Lattice constant (0 = auto)");
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, refineWithLocalLattice, "Separate vacancy clusters (local lattice fit)");
-SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, outputVacancySites, "Output vacancy sites");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, outputVacancySites, "Replace atoms with detected sites");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, showDelaunayMesh, "Show Delaunay tetrahedral mesh");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, showVoidCenters, "Show empty-sphere centers");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, voidCenterMarkerRadius, "Void-center marker radius");
 SET_PROPERTY_FIELD_UNITS_AND_MINIMUM(DelaunayVacancyModifier, latticeConstant, WorldParameterUnit, 0);
+SET_PROPERTY_FIELD_UNITS_AND_MINIMUM(DelaunayVacancyModifier, voidCenterMarkerRadius, WorldParameterUnit, 0);
+
+void DelaunayVacancyModifier::initializeObject(ObjectInitializationFlags flags)
+{
+    Modifier::initializeObject(flags);
+    if(!flags.testFlag(ObjectInitializationFlag::DontInitializeObject)) {
+        setDelaunayMeshVis(OORef<SurfaceMeshVis>::create(flags));
+        delaunayMeshVis()->setShowCap(false);
+        delaunayMeshVis()->setSurfaceIsClosed(false);
+        delaunayMeshVis()->setSmoothShading(false);
+        delaunayMeshVis()->setSurfaceTransparency(FloatType(0.82));
+        delaunayMeshVis()->setHighlightEdges(true);
+        delaunayMeshVis()->setObjectTitle(tr("Delaunay tetrahedral mesh"));
+        setVoidCentersVis(OORef<ParticlesVis>::create(flags));
+        voidCentersVis()->setDefaultParticleRadius(FloatType(0.25));
+    }
+}
+
+void DelaunayVacancyModifier::replaceVisualElement(DataVis* visElement, const std::function<OORef<DataVis>(const QString&)>& getReplacement)
+{
+    if(delaunayMeshVis() == visElement)
+        setDelaunayMeshVis(static_object_cast<SurfaceMeshVis>(getReplacement(tr("Delaunay tetrahedral mesh"))));
+    if(voidCentersVis() == visElement)
+        setVoidCentersVis(static_object_cast<ParticlesVis>(getReplacement(tr("Delaunay void centers"))));
+}
 
 namespace {
 
@@ -75,11 +116,20 @@ LatticeInfo latticeInfo(DelaunayVacancyModifier::LatticeType type)
 constexpr FloatType NMS_RADIUS = 0.7;           ///< Minimum separation of two reported voids/vacancies.
 constexpr FloatType LINK_EXTRA = 0.175;         ///< Void centers closer than nn distance + this are one group.
 constexpr FloatType LOCAL_RADIUS = 2.1;         ///< Radius of atoms used to fit the local lattice.
+constexpr FloatType INITIAL_IMAGE_LAYER = 2.1; ///< Initial thickness of the periodic image layer.
 constexpr FloatType SITE_RADIUS = 1.157;        ///< Lattice sites within this distance of a group are tested.
 
 /// Validated domain of the method (ML-VAC software/mlvac/mlvac.py, validated on Fe BCC cascades).
 constexpr FloatType DOMAIN_A0_TOLERANCE = 0.02;     ///< Maximum relative deviation of the box-volume lattice constant from a0.
 constexpr FloatType DOMAIN_MIN_FRACTION = 0.80;     ///< Minimum fraction of atoms with the coordination of the perfect lattice.
+
+const QString atomCoordinationProperty = QStringLiteral("Delaunay Coordination");
+const QString voidCountProperty = QStringLiteral("Delaunay Void Count");
+const QString voidDistanceProperty = QStringLiteral("Delaunay Void Distance");
+const QString voidRadiusProperty = QStringLiteral("Delaunay Void Radius");
+const QString vacancyCountProperty = QStringLiteral("Delaunay Vacancy Count");
+const QString vacancyDistanceProperty = QStringLiteral("Delaunay Vacancy Distance");
+const QString vacancyClusterProperty = QStringLiteral("Delaunay Vacancy Cluster");
 
 struct DetectionParams
 {
@@ -91,8 +141,12 @@ struct DetectionParams
 struct DetectionResult
 {
     std::vector<Point3> sites;  ///< Detected vacancy positions (wrapped into the cell).
+    std::vector<Point3> voidCenters; ///< Circumcenters of distinct empty spheres above the lattice-dependent threshold.
+    std::vector<FloatType> voidCenterSphereRadii; ///< Circumsphere radius associated with each exported center.
+    size_t uncoveredCircumspheres = 0; ///< Candidates extending beyond the periodic image layer.
     size_t numVoids = 0;        ///< Voids after merging, before the local lattice refinement.
     FloatType a0 = 0;           ///< Lattice constant used.
+    QString a0Source;           ///< Method used to determine a0.
     std::vector<int64_t> clusterIds;    ///< 1-based cluster of each site, numbered by decreasing cluster size.
     std::vector<int64_t> clusterSizes;  ///< Number of sites of each cluster (index = cluster id - 1).
     FloatType a0Box = 0;            ///< Lattice constant implied by the cell volume and the atom count (0 if not fully periodic).
@@ -131,12 +185,61 @@ std::vector<size_t> suppressNonMaxima(const std::vector<Point3>& points, const s
     return kept;
 }
 
+/// Estimate a0 from environments matching the selected cubic template. PTM fits the scale
+/// from vectors in the local environment, and its default RMSD cutoff rejects poor matches.
+FloatType estimateLatticeConstantFromPtm(const BufferReadAccess<Point3>& positions, const SimulationCell* simCell,
+                                       const LatticeInfo& lat)
+{
+    constexpr size_t maxSamples = 4096;
+    const size_t n = positions.size();
+    const size_t stride = 1 + (n - 1) / maxSamples;
+    const size_t sampleCount = 1 + (n - 1) / stride;
+
+    PTMAlgorithm algorithm(positions, simCell);
+    const auto structure = lat.numBasis == 2 ? PTMAlgorithm::BCC : PTMAlgorithm::FCC;
+    algorithm.setStructureTypeIdentification(structure, true);
+    const auto* crystalTemplate = PTMAlgorithm::get_template(structure, 0);
+    const int templateSize = 1 + lat.coordination + (structure == PTMAlgorithm::BCC ? 6 : 0);
+    double templateMeanSquaredRadius = 0;
+    for(int i = 0; i < templateSize; ++i)
+        for(double component : crystalTemplate[i])
+            templateMeanSquaredRadius += component * component;
+    templateMeanSquaredRadius /= templateSize;
+
+    PTMAlgorithm::Kernel kernel(algorithm);
+    std::vector<uint64_t> cachedNeighbors(n);
+    std::vector<FloatType> distances;
+    distances.reserve(sampleCount);
+    // Sample each block of particle indices without favoring a repeated position within the basis.
+    std::mt19937 rng(42);
+    for(size_t start = 0; start < n; start += stride) {
+        this_task::throwIfCanceled();
+        const size_t i = start + std::uniform_int_distribution<size_t>(0, std::min(stride, n - start) - 1)(rng);
+        if(kernel.cacheNeighbors(i, &cachedNeighbors[i]) != PTM_NO_ERROR ||
+            kernel.identifyStructure(i, cachedNeighbors) != structure)
+            continue;
+        // PTM minimizes residuals in template units by scaling the observed environment.
+        // Refit the scale in the opposite direction using the same orientation and mapping.
+        // The product of the two least-squares scales is 1 - RMSD² / mean(|template point|²).
+        const double rmsd = kernel.rmsd();
+        const FloatType distance = kernel.interatomicDistance() * (1 - rmsd * rmsd / templateMeanSquaredRadius);
+        if(std::isfinite(distance) && distance > 0)
+            distances.push_back(distance);
+    }
+    // A small crystalline inclusion should not determine the scale of the entire sample.
+    if(distances.size() * 2 < sampleCount)
+        return 0;
+    const auto median = distances.begin() + distances.size() / 2;
+    std::nth_element(distances.begin(), median, distances.end());
+    return *median / lat.nnDistance;
+}
+
 /// Estimates the lattice constant from the median (over atoms) of the mean distance to the atom's first-shell neighbors
 /// (8 for BCC, 12 for FCC). The mean over the whole shell is used because the distance to the single closest neighbor
 /// is biased low by thermal noise and by the lattice distortion of alloys.
-FloatType estimateLatticeConstant(const BufferReadAccess<Point3>& positions, const SimulationCellData& cell, const LatticeInfo& lat)
+FloatType estimateLatticeConstantFromNeighbors(const BufferReadAccess<Point3>& positions, const SimulationCellData& cell, const LatticeInfo& lat)
 {
-    const int shellSize = (lat.numBasis == 2) ? 8 : 12;
+    const int shellSize = lat.coordination;
     if(positions.size() <= (size_t)shellSize)
         throw Exception(DelaunayVacancyModifier::tr("Cannot estimate the lattice constant: the system has too few particles."));
     NearestNeighborFinder finder(shellSize, positions, cell, {});
@@ -144,6 +247,7 @@ FloatType estimateLatticeConstant(const BufferReadAccess<Point3>& positions, con
     const size_t stride = std::max<size_t>(1, n / 20000);
     std::vector<FloatType> shellMean;
     for(size_t i = 0; i < n; i += stride) {
+        this_task::throwIfCanceled();
         NearestNeighborFinder::Query<32> query(finder);
         query.findNeighbors(i);
         if((int)query.results().size() < shellSize)
@@ -311,7 +415,7 @@ void clusterSites(const SimulationCellData& cell, FloatType a0, const LatticeInf
 /// Checks that the sample lies in the domain where the method was validated: a fully periodic cell (free surfaces
 /// produce spurious voids), a cell volume consistent with a0, and a crystal of the assumed lattice.
 void checkDomain(const BufferReadAccess<Point3>& positions, const ConstPropertyPtr& positionProperty, const SimulationCellData& cell,
-                 FloatType a0, const LatticeInfo& lat, DetectionResult& result)
+                 FloatType a0, const LatticeInfo& lat, DetectionResult& result, std::span<int32_t> coordination)
 {
     if(!cell.hasPbc(0) || !cell.hasPbc(1) || !cell.hasPbc(2))
         result.domainProblems.push_back(DelaunayVacancyModifier::tr("the cell is not periodic in all directions (free surfaces produce spurious voids)"));
@@ -326,9 +430,12 @@ void checkDomain(const BufferReadAccess<Point3>& positions, const ConstPropertyP
     CutoffNeighborFinder finder(FloatType(0.5) * (lat.nnDistance + 1) * a0, positionProperty, cell, {});
     size_t matching = 0;
     for(size_t i = 0; i < positions.size(); i++) {
-        int count = 0;
+        this_task::throwIfCanceled();
+        int32_t count = 0;
         for(CutoffNeighborFinder::Query q(finder, i); !q.atEnd(); q.next())
             count++;
+        if(!coordination.empty())
+            coordination[i] = count;
         if(count == lat.coordination)
             matching++;
     }
@@ -338,56 +445,267 @@ void checkDomain(const BufferReadAccess<Point3>& positions, const ConstPropertyP
             .arg(result.latticeFraction * 100, 0, 'f', 1).arg(DOMAIN_MIN_FRACTION * 100, 0, 'f', 0));
 }
 
+/// Clips a convex face against one plane in reduced cell coordinates.
+void clipFace(std::vector<Point3>& polygon, std::vector<Point3>& scratch, int dim, FloatType boundary, bool keepAbove)
+{
+    if(polygon.empty())
+        return;
+    scratch.clear();
+    Point3 previous = polygon.back();
+    for(const Point3& point : polygon) {
+        const FloatType d1 = previous[dim] - boundary;
+        const FloatType d2 = point[dim] - boundary;
+        if((d1 < 0 && d2 > 0) || (d1 > 0 && d2 < 0)) {
+            Point3 intersection = previous + (point - previous) * (d1 / (d1 - d2));
+            intersection[dim] = boundary;
+            scratch.push_back(intersection);
+        }
+        if(keepAbove ? d2 >= 0 : d2 <= 0)
+            scratch.push_back(point);
+        previous = point;
+    }
+    polygon.swap(scratch);
+}
+
+/// Exports one copy of each periodic facet, split at the boundaries into convex pieces.
+void buildDelaunayMesh(const DelaunayTessellation& tessellation, const SimulationCell* simCell, SurfaceMesh* mesh)
+{
+    SurfaceMeshBuilder meshBuilder(mesh);
+    SurfaceMeshBuilder::VertexGrower vertexGrower(meshBuilder);
+    SurfaceMeshBuilder::FaceGrower faceGrower(meshBuilder);
+    using PeriodicVertex = std::tuple<size_t, int, int, int>;
+    std::vector<PeriodicVertex> periodicVertices;
+    periodicVertices.reserve(tessellation.numberOfVertices());
+    for(DelaunayTessellation::VertexHandle vertex = 0; vertex < tessellation.numberOfVertices(); vertex++) {
+        const size_t atom = tessellation.inputPointIndex(vertex);
+        Vector3I image = Vector3I::Zero();
+        if(tessellation.isGhostVertex(vertex)) {
+            // No selection is passed to the triangulator, so the primary vertex handle is the atom index.
+            const Vector3 delta = tessellation.vertexPosition(vertex) - tessellation.vertexPosition(atom);
+            const Vector3 reducedShift = simCell->absoluteToReduced(delta);
+            for(int dim = 0; dim < 3; dim++) {
+                if(simCell->hasPbc(dim))
+                    image[dim] = (int)std::lround(reducedShift[dim]);
+            }
+        }
+        periodicVertices.emplace_back(atom, image.x(), image.y(), image.z());
+        this_task::throwIfCanceled();
+    }
+    std::map<PeriodicVertex, SurfaceMesh::vertex_index> meshVertices;
+    std::set<std::array<PeriodicVertex, 3>> meshFaces;
+    std::vector<Point3> polygon, scratch;
+    std::vector<SurfaceMesh::vertex_index> piece;
+    std::vector<int64_t> facetIds;
+    for(DelaunayTessellation::CellHandle cell : tessellation.cells()) {
+        if(!tessellation.isFiniteCell(cell) || tessellation.isGhostCell(cell))
+            continue;
+        for(int f = 0; f < 4; f++) {
+            std::array<DelaunayTessellation::VertexHandle, 3> vertices;
+            for(int v = 0; v < 3; v++)
+                vertices[v] = tessellation.cellVertex(cell, DelaunayTessellation::cellFacetVertexIndex(f, v));
+            std::array<PeriodicVertex, 3> key{
+                periodicVertices[vertices[0]], periodicVertices[vertices[1]], periodicVertices[vertices[2]]};
+            std::sort(key.begin(), key.end());
+            const int anchorX = std::get<1>(key.front());
+            const int anchorY = std::get<2>(key.front());
+            const int anchorZ = std::get<3>(key.front());
+            // Subtract one common image from the entire face, preserving relative images between its atoms.
+            for(auto& [atom, ix, iy, iz] : key) {
+                ix -= anchorX;
+                iy -= anchorY;
+                iz -= anchorZ;
+            }
+            if(!meshFaces.insert(key).second)
+                continue;
+            std::array<Point3, 3> reducedPoints;
+            Vector3I firstImage = Vector3I::Zero();
+            Vector3I lastImage = Vector3I::Zero();
+            for(size_t v = 0; v < vertices.size(); v++)
+                reducedPoints[v] = simCell->absoluteToReduced(tessellation.vertexPosition(vertices[v]));
+            for(int dim = 0; dim < 3; dim++) {
+                if(simCell->hasPbc(dim)) {
+                    const auto coord = [dim](const Point3& p) { return p[dim]; };
+                    const auto [lo, hi] = std::ranges::minmax_element(reducedPoints, {}, coord);
+                    firstImage[dim] = (int)std::floor((*lo)[dim]);
+                    // A face lying on a periodic plane is assigned to just one image.
+                    lastImage[dim] = std::max(firstImage[dim], (int)std::ceil((*hi)[dim]) - 1);
+                }
+            }
+            if(firstImage == lastImage) {
+                // Interior triangles share vertices. The clipping path only handles border pieces.
+                std::array<SurfaceMesh::vertex_index, 3> face;
+                const Vector3 shift = simCell->reducedToAbsolute(Vector3(-firstImage.x(), -firstImage.y(), -firstImage.z()));
+                for(size_t v = 0; v < vertices.size(); v++) {
+                    const auto [atom, ix, iy, iz] = periodicVertices[vertices[v]];
+                    PeriodicVertex vertexKey{atom, ix - firstImage.x(), iy - firstImage.y(), iz - firstImage.z()};
+                    auto [it, inserted] = meshVertices.try_emplace(vertexKey, SurfaceMesh::InvalidIndex);
+                    if(inserted)
+                        it->second = vertexGrower.createVertex(tessellation.vertexPosition(vertices[v]) + shift);
+                    face[v] = it->second;
+                }
+                faceGrower.createFace(face.begin(), face.end());
+                facetIds.push_back(meshFaces.size());
+            }
+            else {
+                for(int ix = firstImage.x(); ix <= lastImage.x(); ix++) {
+                    for(int iy = firstImage.y(); iy <= lastImage.y(); iy++) {
+                        for(int iz = firstImage.z(); iz <= lastImage.z(); iz++) {
+                            const Vector3 image(ix, iy, iz);
+                            polygon.assign(reducedPoints.begin(), reducedPoints.end());
+                            for(Point3& point : polygon)
+                                point -= image;
+                            for(int dim = 0; dim < 3 && polygon.size() >= 3; dim++) {
+                                if(firstImage[dim] != lastImage[dim]) {
+                                    clipFace(polygon, scratch, dim, 0, true);
+                                    clipFace(polygon, scratch, dim, 1, false);
+                                }
+                            }
+                            if(polygon.size() < 3)
+                                continue;
+                            Vector3 area = Vector3::Zero();
+                            for(size_t i = 2; i < polygon.size(); i++)
+                                area += (polygon[i - 1] - polygon[0]).cross(polygon[i] - polygon[0]);
+                            if(area.squaredLength() == 0)
+                                continue;
+                            piece.clear();
+                            for(const Point3& point : polygon)
+                                piece.push_back(vertexGrower.createVertex(simCell->reducedToAbsolute(point)));
+                            faceGrower.createFace(piece.begin(), piece.end());
+                            facetIds.push_back(meshFaces.size());
+                            this_task::throwIfCanceled();
+                        }
+                    }
+                }
+            }
+        }
+        this_task::throwIfCanceled();
+    }
+    faceGrower.reset();
+    vertexGrower.reset();
+    BufferWriteAccess<int64_t, access_mode::discard_write> facetId(
+        meshBuilder.createFaceProperty(DataBuffer::Uninitialized, QStringLiteral("Delaunay Facet"), Property::Int64));
+    std::ranges::copy(facetIds, facetId.begin());
+}
+
 /// The detection algorithm.
-DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const SimulationCell* simCell, const DetectionParams& params, const ConstPropertyPtr& positionProperty, TaskProgress& progress)
+DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const SimulationCell* simCell, const DetectionParams& params,
+                                const ConstPropertyPtr& positionProperty, SurfaceMesh* mesh,
+                                std::span<int32_t> coordination, TaskProgress& progress)
 {
     const SimulationCellData cell(simCell);
     const LatticeInfo lat = latticeInfo(params.lattice);
 
     DetectionResult result;
-    result.a0 = params.a0 > 0 ? params.a0 : estimateLatticeConstant(positions, cell, lat);
+    const bool meshOnly = mesh && params.a0 == 0 && positions.size() <= (size_t)lat.coordination;
+    if(meshOnly) {
+        result.domainProblems.push_back(DelaunayVacancyModifier::tr("too few particles to estimate a0; only the mesh was computed"));
+    }
+    else if(params.a0 > 0) {
+        result.a0 = params.a0;
+        result.a0Source = QStringLiteral("manual");
+    }
+    else {
+        if(positions.size() <= (size_t)lat.coordination)
+            throw Exception(DelaunayVacancyModifier::tr("Cannot estimate the lattice constant: the system has too few particles."));
+        progress.setText(DelaunayVacancyModifier::tr("Estimating the lattice constant"));
+        result.a0 = estimateLatticeConstantFromPtm(positions, simCell, lat);
+        result.a0Source = QStringLiteral("ptm");
+        if(!(result.a0 > 0)) {
+            result.a0 = estimateLatticeConstantFromNeighbors(positions, cell, lat);
+            result.a0Source = QStringLiteral("nearest_neighbors");
+            result.domainProblems.push_back(DelaunayVacancyModifier::tr("fewer than half of the sampled atoms match the selected PTM template; a0 was estimated from first-neighbor distances"));
+        }
+    }
     const FloatType a0 = result.a0;
-    if(!(a0 > 0) || positions.size() < 4)
+    if(!meshOnly && !(a0 > 0)) {
+        result.domainProblems.push_back(DelaunayVacancyModifier::tr("could not estimate a positive lattice constant"));
         return result;
-    checkDomain(positions, positionProperty, cell, a0, lat, result);
+    }
+    if(positions.size() < 4)
+        return result;
 
-    // Stage 1: Delaunay voids. The ghost layer must exceed the largest circumsphere of interest.
+    Vector3 cellHeights;
+    for(int dim = 0; dim < 3; dim++)
+        cellHeights[dim] = cell.cellMatrix().column(dim).dot(cell.cellNormalVector(dim));
+    FloatType minPeriodicHeight = std::numeric_limits<FloatType>::infinity();
+    for(int dim = 0; dim < 3; dim++) {
+        if(cell.hasPbc(dim))
+            minPeriodicHeight = std::min(minPeriodicHeight, cellHeights[dim]);
+    }
+    FloatType ghostLayer = meshOnly ? (cell.hasPbc() ? minPeriodicHeight : FloatType(0)) : INITIAL_IMAGE_LAYER * a0;
+    const FloatType maxGhostLayer = std::min(4 * ghostLayer, minPeriodicHeight / 2);
     const FloatType threshold = FloatType(0.5) * a0 * (lat.holeRadius + lat.nnDistance);
-    DelaunayTessellation tessellation;
-    tessellation.generateTessellation(simCell, positions.cbegin(), positions.size(), LOCAL_RADIUS * a0, false, nullptr, progress);
-
     std::vector<Point3> centers;
     std::vector<FloatType> radii;
-    for(DelaunayTessellation::CellHandle c : tessellation.cells()) {
-        this_task::throwIfCanceled();
-        if(!tessellation.isFiniteCell(c))
-            continue;
-        const Point3 p0 = tessellation.vertexPosition(tessellation.cellVertex(c, 0));
-        const Vector3 a = tessellation.vertexPosition(tessellation.cellVertex(c, 1)) - p0;
-        const Vector3 b = tessellation.vertexPosition(tessellation.cellVertex(c, 2)) - p0;
-        const Vector3 d = tessellation.vertexPosition(tessellation.cellVertex(c, 3)) - p0;
-        const Vector3 bxd = b.cross(d);
-        const FloatType det = a.dot(bxd);
-        if(std::abs(det) < 1e-6 * a0 * a0 * a0)
-            continue;   // Sliver.
-        const Vector3 offset = (a.squaredLength() * bxd + b.squaredLength() * d.cross(a) + d.squaredLength() * a.cross(b)) / (2 * det);
-        const FloatType radius = offset.length();
-        if(radius <= threshold)
-            continue;
-        const Point3 center = p0 + offset;
-        // Keep the circumcenters of the primary image only.
-        const Point3 reduced = cell.absoluteToReduced(center);
-        if(reduced.x() < 0 || reduced.x() >= 1 || reduced.y() < 0 || reduced.y() >= 1 || reduced.z() < 0 || reduced.z() >= 1)
-            continue;
-        centers.push_back(center);
-        radii.push_back(radius);
+    for(;;) {
+        DelaunayTessellation tessellation;
+        tessellation.generateTessellation(simCell, positions.cbegin(), positions.size(), ghostLayer, false, nullptr, progress);
+        if(meshOnly) {
+            buildDelaunayMesh(tessellation, simCell, mesh);
+            return result;
+        }
+
+        centers.clear();
+        radii.clear();
+        result.uncoveredCircumspheres = 0;
+        for(DelaunayTessellation::CellHandle c : tessellation.cells()) {
+            this_task::throwIfCanceled();
+            if(!tessellation.isFiniteCell(c))
+                continue;
+            const Point3 p0 = tessellation.vertexPosition(tessellation.cellVertex(c, 0));
+            const Vector3 a = tessellation.vertexPosition(tessellation.cellVertex(c, 1)) - p0;
+            const Vector3 b = tessellation.vertexPosition(tessellation.cellVertex(c, 2)) - p0;
+            const Vector3 d = tessellation.vertexPosition(tessellation.cellVertex(c, 3)) - p0;
+            const Vector3 bxd = b.cross(d);
+            const FloatType det = a.dot(bxd);
+            if(std::abs(det) < 1e-6 * a0 * a0 * a0)
+                continue;   // Sliver.
+            const Vector3 offset = (a.squaredLength() * bxd + b.squaredLength() * d.cross(a) + d.squaredLength() * a.cross(b)) / (2 * det);
+            const FloatType radius = offset.length();
+            if(!std::isfinite(radius) || radius <= threshold)
+                continue;
+            const Point3 center = p0 + offset;
+            const Point3 reduced = cell.absoluteToReduced(center);
+            if(reduced.x() < 0 || reduced.x() >= 1 || reduced.y() < 0 || reduced.y() >= 1 || reduced.z() < 0 || reduced.z() >= 1)
+                continue;
+
+            // Every periodic image inside the extended slabs is present in the triangulation.
+            FloatType coveredRadius = std::numeric_limits<FloatType>::infinity();
+            for(int dim = 0; dim < 3; dim++) {
+                if(cell.hasPbc(dim))
+                    coveredRadius = std::min(coveredRadius, ghostLayer + cellHeights[dim] * std::min(reduced[dim], 1 - reduced[dim]));
+            }
+            if(radius > coveredRadius) {
+                result.uncoveredCircumspheres++;
+                continue;
+            }
+            centers.push_back(center);
+            radii.push_back(radius);
+        }
+
+        if(result.uncoveredCircumspheres == 0 || ghostLayer >= maxGhostLayer) {
+            if(mesh)
+                buildDelaunayMesh(tessellation, simCell, mesh);
+            break;
+        }
+        // Rebuild with a thicker layer to recover spheres defined by previously missing images.
+        // Bound additional copies in thin or very sparse cells, even for arbitrarily large sliver radii.
+        ghostLayer = std::min(2 * ghostLayer, maxGhostLayer);
     }
+
+    checkDomain(positions, positionProperty, cell, a0, lat, result, coordination);
+    if(result.uncoveredCircumspheres)
+        result.domainProblems.push_back(DelaunayVacancyModifier::tr("discarded %1 circumspheres extending beyond the periodic image layer")
+            .arg(result.uncoveredCircumspheres));
 
     // Stage 2: merge voids that are closer than NMS_RADIUS * a0.
     std::vector<Point3> voids;
-    for(size_t i : suppressNonMaxima(centers, radii, cell, NMS_RADIUS * a0))
+    for(size_t i : suppressNonMaxima(centers, radii, cell, NMS_RADIUS * a0)) {
         voids.push_back(centers[i]);
+        result.voidCenterSphereRadii.push_back(radii[i]);
+    }
     result.numVoids = voids.size();
+    result.voidCenters = voids;
 
     if(!params.refine || voids.empty()) {
         result.sites = std::move(voids);
@@ -427,6 +745,61 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
     return result;
 }
 
+/// Annotates the original atoms with the accepted voids and fitted vacancies in their local environment.
+void outputAtomNeighborhoods(Particles* atoms, const ConstPropertyPtr& positions, const SimulationCell* simCell,
+                             const DetectionResult& result, bool refine)
+{
+    std::optional<CutoffNeighborFinder> finder;
+    if(!result.voidCenters.empty() || (refine && !result.sites.empty()))
+        finder.emplace(LOCAL_RADIUS * result.a0, positions, SimulationCellData(simCell), ConstPropertyPtr{});
+
+    auto reportNeighborhood = [&](const std::vector<Point3>& sites, const QString& countName, const QString& distanceName,
+                                  auto assignNearest) {
+        BufferWriteAccess<int64_t, access_mode::read_write> counts(
+            atoms->createProperty(DataBuffer::Uninitialized, countName, Property::Int64), DataBuffer::Uninitialized);
+        BufferWriteAccess<FloatType, access_mode::read_write> distances(
+            atoms->createProperty(DataBuffer::Uninitialized, distanceName, Property::FloatDefault), DataBuffer::Uninitialized);
+        std::ranges::fill(counts, 0);
+        std::ranges::fill(distances, -1);
+        if(sites.empty())
+            return;
+
+        std::vector<size_t> lastSite(atoms->elementCount(), sites.size());
+        for(size_t site = 0; site < sites.size(); site++) {
+            this_task::throwIfCanceled();
+            for(CutoffNeighborFinder::Query q(*finder, sites[site]); !q.atEnd(); q.next()) {
+                const size_t atom = q.current();
+                // Count a site once per atom, even if several periodic images lie within the cutoff.
+                if(lastSite[atom] != site) {
+                    lastSite[atom] = site;
+                    counts[atom]++;
+                }
+                if(distances[atom] < 0 || q.distanceSquared() < distances[atom]) {
+                    distances[atom] = q.distanceSquared();
+                    assignNearest(atom, site);
+                }
+            }
+        }
+        for(FloatType& distance : distances) {
+            if(distance >= 0)
+                distance = std::sqrt(distance);
+        }
+    };
+
+    BufferWriteAccess<FloatType, access_mode::discard_write> voidRadii(
+        atoms->createProperty(DataBuffer::Uninitialized, voidRadiusProperty, Property::FloatDefault));
+    std::ranges::fill(voidRadii, 0);
+    reportNeighborhood(result.voidCenters, voidCountProperty, voidDistanceProperty,
+        [&](size_t atom, size_t site) { voidRadii[atom] = result.voidCenterSphereRadii[site]; });
+
+    BufferWriteAccess<int64_t, access_mode::discard_write> vacancyClusters(
+        atoms->createProperty(DataBuffer::Uninitialized, vacancyClusterProperty, Property::Int64));
+    std::ranges::fill(vacancyClusters, 0);
+    const std::vector<Point3> noSites;
+    reportNeighborhood(refine ? result.sites : noSites, vacancyCountProperty, vacancyDistanceProperty,
+        [&](size_t atom, size_t site) { vacancyClusters[atom] = result.clusterIds[site]; });
+}
+
 }   // End of anonymous namespace
 
 /******************************************************************************
@@ -462,15 +835,38 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
         throw Exception(tr("The Delaunay vacancy analysis is not supported for 2D systems."));
     if(simCell->isDegenerate())
         throw Exception(tr("The simulation cell is degenerate."));
-    if(latticeConstant() < 0)
-        throw Exception(tr("The lattice constant must not be negative."));
+    if(!std::isfinite(latticeConstant()) || latticeConstant() < 0)
+        throw Exception(tr("The lattice constant must be finite and nonnegative."));
+    if(!std::isfinite(voidCenterMarkerRadius()) || voidCenterMarkerRadius() < 0)
+        throw Exception(tr("The void-center marker radius must be finite and nonnegative."));
+
+    const Property* posProperty = particles->expectProperty(Particles::PositionProperty);
+    const bool useCenterStyleForSites = outputVacancySites() && !refineWithLocalLattice() && showVoidCenters();
+    const bool showSeparateCenters = showVoidCenters() && !useCenterStyleForSites;
 
     // In interactive mode, do not perform a real computation. Instead, reuse old results if available in the pipeline cache.
     if(request.interactiveMode()) {
         if(PipelineFlowState cachedState = request.modificationNode()->getCachedPipelineNodeOutput(request.time(), true)) {
-            if(outputVacancySites()) {
-                if(const Particles* cachedParticles = cachedState.getObject<Particles>())
+            if(const Particles* cachedParticles = cachedState.getObject<Particles>()) {
+                if(outputVacancySites()) {
                     state.replaceObject(particles, cachedParticles);
+                }
+                else if(cachedParticles->getProperty(Particles::PositionProperty) == posProperty
+                    && cachedState.getObject<SimulationCell>() == simCell) {
+                    for(const QString& name : {atomCoordinationProperty, voidCountProperty, voidDistanceProperty, voidRadiusProperty,
+                                               vacancyCountProperty, vacancyDistanceProperty, vacancyClusterProperty}) {
+                        if(const Property* property = cachedParticles->getProperty(name); property && property != particles->getProperty(name))
+                            particles->createProperty(property);
+                    }
+                }
+            }
+            if(showDelaunayMesh()) {
+                if(const SurfaceMesh* cachedMesh = cachedState.getObjectBy<SurfaceMesh>(request.modificationNode(), QStringLiteral("delaunay-tetrahedral-mesh")))
+                    state.addObject(cachedMesh);
+            }
+            if(showSeparateCenters) {
+                if(const Particles* cachedCenters = cachedState.getObjectBy<Particles>(request.modificationNode(), QStringLiteral("delaunay-void-centers")))
+                    state.addObject(cachedCenters);
             }
             if(const DataTable* cachedTable = cachedState.getObjectBy<DataTable>(request.modificationNode(), QStringLiteral("delaunay-vacancy-clusters")))
                 state.addObject(cachedTable);
@@ -479,7 +875,15 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
         return std::move(state);
     }
 
-    const Property* posProperty = particles->expectProperty(Particles::PositionProperty);
+    SurfaceMesh* delaunayMesh = nullptr;
+    if(showDelaunayMesh()) {
+        delaunayMesh = state.createObjectWithVis<SurfaceMesh>(QStringLiteral("delaunay-tetrahedral-mesh"), request.modificationNode(), delaunayMeshVis(), tr("Delaunay tetrahedral mesh"));
+        // Faces are already split into the primary cell. Render these explicit pieces without wrapping again.
+        delaunayMesh->setDomain(DataOORef<SimulationCell>::create(ObjectInitializationFlag::DontCreateVisElement, simCell->cellMatrix()));
+    }
+    Particles* voidCenterParticles = nullptr;
+    if(showSeparateCenters)
+        voidCenterParticles = state.createObjectWithVis<Particles>(QStringLiteral("delaunay-void-centers"), request.modificationNode(), voidCentersVis());
 
     // Perform the calculation in a separate thread.
     return asyncLaunch([
@@ -487,6 +891,10 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
             particles,
             simCell,
             posProperty,
+            delaunayMesh,
+            voidCenterParticles,
+            centerSiteVis = useCenterStyleForSites ? OORef<ParticlesVis>(voidCentersVis()) : OORef<ParticlesVis>(),
+            markerRadius = voidCenterMarkerRadius(),
             params = DetectionParams{lattice(), latticeConstant(), refineWithLocalLattice()},
             outputSites = outputVacancySites(),
             createdByNode = request.modificationNodeWeak()]() mutable
@@ -494,9 +902,25 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
         TaskProgress progress(this_task::ui());
         progress.setText(tr("Detecting vacancies (Delaunay)"));
 
-        DetectionResult result = detectVacancies(BufferReadAccess<Point3>(posProperty), simCell, params, posProperty, progress);
+        BufferWriteAccess<int32_t, access_mode::discard_write> coordination;
+        std::span<int32_t> coordinationValues;
+        if(!outputSites) {
+            coordination = particles->createProperty(DataBuffer::Uninitialized, atomCoordinationProperty, Property::Int32);
+            coordinationValues = {coordination.begin(), coordination.end()};
+            std::ranges::fill(coordinationValues, -1);
+        }
+        DetectionResult result = detectVacancies(BufferReadAccess<Point3>(posProperty), simCell, params, posProperty,
+                                                 delaunayMesh, coordinationValues, progress);
+        coordination.reset();
 
-        if(outputSites) {
+        if(!outputSites) {
+            progress.setText(tr("Mapping Delaunay voids and vacancies to atoms"));
+            outputAtomNeighborhoods(particles, posProperty, simCell, result, params.refine);
+            if(result.a0 > 0)
+                state.addAttribute(QStringLiteral("DelaunayVacancy.atom_neighborhood_radius"), LOCAL_RADIUS * result.a0, createdByNode);
+        }
+
+        if(outputSites && result.a0 > 0) {
             DataOORef<Particles> sites = DataOORef<Particles>::create();
             sites->setElementCount(result.sites.size());
             BufferWriteAccess<Point3, access_mode::discard_write> posAcc = sites->createProperty(Particles::PositionProperty);
@@ -505,17 +929,42 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
             BufferWriteAccess<int64_t, access_mode::discard_write> clusterAcc = sites->createProperty(Particles::ClusterProperty);
             std::copy(result.clusterIds.begin(), result.clusterIds.end(), clusterAcc.begin());
             clusterAcc.reset();
-            // One random color per cluster, reproducible from run to run.
-            std::mt19937 rng(1);
-            std::uniform_real_distribution<GraphicsFloatType> uniform;
-            std::vector<ColorG> clusterColors(result.clusterSizes.size());
-            for(ColorG& color : clusterColors)
-                color = ColorG::fromHSV(uniform(rng), GraphicsFloatType(1) - uniform(rng) * GraphicsFloatType(0.4), GraphicsFloatType(1) - uniform(rng) * GraphicsFloatType(0.3));
-            BufferWriteAccess<ColorG, access_mode::discard_write> colorAcc = sites->createProperty(Particles::ColorProperty);
-            for(size_t i = 0; i < result.sites.size(); i++)
-                colorAcc[i] = clusterColors[result.clusterIds[i] - 1];
-            colorAcc.reset();
+            if(centerSiteVis) {
+                sites->setVisElement(centerSiteVis);
+                voidCenterParticles = sites.get();
+            }
+            else {
+                // One random color per cluster, reproducible from run to run.
+                std::mt19937 rng(1);
+                std::uniform_real_distribution<GraphicsFloatType> uniform;
+                std::vector<ColorG> clusterColors(result.clusterSizes.size());
+                for(ColorG& color : clusterColors)
+                    color = ColorG::fromHSV(uniform(rng), GraphicsFloatType(1) - uniform(rng) * GraphicsFloatType(0.4), GraphicsFloatType(1) - uniform(rng) * GraphicsFloatType(0.3));
+                BufferWriteAccess<ColorG, access_mode::discard_write> colorAcc = sites->createProperty(Particles::ColorProperty);
+                for(size_t i = 0; i < result.sites.size(); i++)
+                    colorAcc[i] = clusterColors[result.clusterIds[i] - 1];
+                colorAcc.reset();
+            }
             state.replaceObject(particles, sites);
+        }
+
+        if(voidCenterParticles) {
+            if(!centerSiteVis) {
+                voidCenterParticles->setElementCount(result.voidCenters.size());
+                BufferWriteAccess<Point3, access_mode::discard_write> centerPos(voidCenterParticles->createProperty(Particles::PositionProperty));
+                std::copy(result.voidCenters.begin(), result.voidCenters.end(), centerPos.begin());
+            }
+            BufferWriteAccess<GraphicsFloatType, access_mode::discard_write> centerRadius(voidCenterParticles->createProperty(Particles::RadiusProperty));
+            std::fill(centerRadius.begin(), centerRadius.end(), (GraphicsFloatType)markerRadius);
+            centerRadius.reset();
+            BufferWriteAccess<ColorG, access_mode::discard_write> centerColor(voidCenterParticles->createProperty(Particles::ColorProperty));
+            std::fill(centerColor.begin(), centerColor.end(), ColorG(GraphicsFloatType(1), GraphicsFloatType(0.25), GraphicsFloatType(0.05)));
+            centerColor.reset();
+            PropertyPtr sphereRadii = Particles::OOClass().createUserProperty(DataBuffer::Uninitialized, result.voidCenters.size(), Property::FloatDefault, 1, QStringLiteral("Circumsphere Radius"));
+            BufferWriteAccess<FloatType, access_mode::discard_write> sphereRadiusAcc(sphereRadii);
+            std::copy(result.voidCenterSphereRadii.begin(), result.voidCenterSphereRadii.end(), sphereRadiusAcc.begin());
+            sphereRadiusAcc.reset();
+            voidCenterParticles->addProperty(sphereRadii);
         }
 
         // Cluster size histogram: number of clusters of each size from 1 to the largest.
@@ -530,20 +979,30 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
                 countAcc[size - 1]++;
         }
         DataTable* table = state.createObject<DataTable>(QStringLiteral("delaunay-vacancy-clusters"), createdByNode, DataTable::BarChart,
-            tr("Vacancy cluster sizes"), std::move(countColumn), std::move(sizeColumn));
-        table->setAxisLabelX(tr("Vacancies per cluster"));
+            params.refine ? tr("Vacancy cluster sizes") : tr("Delaunay void cluster sizes"), std::move(countColumn), std::move(sizeColumn));
+        table->setAxisLabelX(params.refine ? tr("Vacancies per cluster") : tr("Void centers per cluster"));
         table->setAxisLabelY(tr("Clusters"));
 
-        state.addAttribute(QStringLiteral("DelaunayVacancy.vacancy_count"), QVariant::fromValue<qlonglong>(result.sites.size()), createdByNode);
-        state.addAttribute(QStringLiteral("DelaunayVacancy.void_count"), QVariant::fromValue<qlonglong>(result.numVoids), createdByNode);
+        if(params.refine && result.a0 > 0)
+            state.addAttribute(QStringLiteral("DelaunayVacancy.vacancy_count"), QVariant::fromValue<qlonglong>(result.sites.size()), createdByNode);
+        state.addAttribute(QStringLiteral("DelaunayVacancy.uncovered_circumsphere_count"), QVariant::fromValue<qlonglong>(result.uncoveredCircumspheres), createdByNode);
+        if(result.a0 > 0)
+            state.addAttribute(QStringLiteral("DelaunayVacancy.void_count"), QVariant::fromValue<qlonglong>(result.numVoids), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_constant"), QVariant::fromValue(result.a0), createdByNode);
+        if(!result.a0Source.isEmpty())
+            state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_constant_source"), result.a0Source, createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.cluster_count"), QVariant::fromValue<qlonglong>(result.clusterSizes.size()), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.largest_cluster_size"), QVariant::fromValue<qlonglong>(largest), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.box_lattice_constant"), QVariant::fromValue(result.a0Box), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_fraction"), QVariant::fromValue(result.latticeFraction), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.in_domain"), QVariant::fromValue(result.domainProblems.empty()), createdByNode);
-        QString statusText = tr("Found %1 vacancies in %2 clusters (lattice constant %3)").arg(result.sites.size()).arg(result.clusterSizes.size()).arg(result.a0);
-        if(result.domainProblems.empty())
+        const QString statusText = (params.refine
+            ? tr("Found %1 vacancies in %2 clusters (lattice constant %3)")
+            : tr("Found %1 Delaunay void centers in %2 clusters (lattice constant %3)"))
+            .arg(result.sites.size()).arg(result.clusterSizes.size()).arg(result.a0);
+        if(!(result.a0 > 0))
+            state.setStatus(PipelineStatus(PipelineStatus::Warning, result.domainProblems.join(QStringLiteral(", "))));
+        else if(result.domainProblems.empty())
             state.setStatus(PipelineStatus(PipelineStatus::Success, statusText));
         else
             state.setStatus(PipelineStatus(PipelineStatus::Warning, statusText + tr("\nOutside the validated domain, the count may be wrong: ") + result.domainProblems.join(QStringLiteral("; ")) + QStringLiteral(".")));

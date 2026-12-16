@@ -24,6 +24,11 @@
 #include <kink/particles/Particles.h>
 #include <kink/particles/modifier/analysis/vacancy/DelaunayVacancyModifier.h>
 #include <kink/particles/objects/Particles.h>
+#include <kink/particles/export/lammps/LAMMPSDumpExporter.h>
+#include <kink/mesh/surface/SurfaceMeshReadAccess.h>
+#include <kink/mesh/surface/SurfaceMeshVis.h>
+#include <kink/core/dataset/data/mesh/TriangleMesh.h>
+#include <kink/stdobj/table/DataTable.h>
 #include <kink/stdobj/simcell/SimulationCell.h>
 #include <kink/core/app/StandaloneApplication.h>
 #include <kink/core/dataset/io/FileImporter.h>
@@ -32,14 +37,17 @@
 #include <kink/core/dataset/pipeline/ModificationNode.h>
 #include <kink/core/dataset/pipeline/PipelineEvaluationRequest.h>
 #include <kink/core/dataset/scene/Pipeline.h>
+#include <kink/core/dataset/scene/Scene.h>
 #include <kink/core/utilities/Exception.h>
 #include <kink/core/utilities/concurrent/MainThreadOperation.h>
 #include "DelaunayVacancySelfTestService.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <random>
+#include <set>
 
 namespace Kink {
 
@@ -93,6 +101,7 @@ size_t siteNear(const std::vector<std::array<double,3>>& sites, const std::array
 struct Case {
     const char* name;
     std::vector<std::array<double,3>> removed;      // In units of a0.
+    double scale = 1;
 };
 
 /// Writes one dump frame per case. Frame 0 is the perfect crystal.
@@ -117,12 +126,15 @@ void writeDump(const QString& path, const Crystal& c, const std::vector<Case>& c
         out << "ITEM: NUMBER OF ATOMS\n" << count << "\n";
         out << "ITEM: BOX BOUNDS pp pp pp\n";
         for(int dim = 0; dim < 3; dim++)
-            out << "0 " << L << "\n";
+            out << "0 " << L * cases[frame].scale << "\n";
         out << "ITEM: ATOMS id type x y z\n";
         int id = 1;
         for(size_t s = 0; s < sites.size(); s++) {
             if(removed[s]) continue;
-            out << id++ << " 1 " << sites[s][0] + noise(rng) << " " << sites[s][1] + noise(rng) << " " << sites[s][2] + noise(rng) << "\n";
+            out << id++ << " 1";
+            for(double coordinate : sites[s])
+                out << " " << (coordinate + noise(rng)) * cases[frame].scale;
+            out << "\n";
         }
     }
 }
@@ -138,7 +150,7 @@ bool check(const QString& name, bool ok, const QString& detail)
 
 /// Evaluates a freshly created modifier on one frame of the given file. The pipeline is returned in `pipeline` because
 /// the attributes of the output are keyed by the modification node, which lives only as long as the pipeline.
-PipelineFlowState evaluate(const QUrl& url, DelaunayVacancyModifier::LatticeType lattice, bool refine, int frame, OORef<Pipeline>& pipeline, ModificationNode*& node)
+PipelineFlowState evaluate(const QUrl& url, DelaunayVacancyModifier::LatticeType lattice, bool refine, int frame, OORef<Pipeline>& pipeline, ModificationNode*& node, bool visualize = false, bool replaceAtoms = true, FloatType a0 = 0)
 {
     OORef<FileSourceImporter> importer = dynamic_object_cast<FileSourceImporter>(FileImporter::autodetectFileFormat(url).blockForResult());
     if(!importer)
@@ -152,6 +164,10 @@ PipelineFlowState evaluate(const QUrl& url, DelaunayVacancyModifier::LatticeType
     OORef<DelaunayVacancyModifier> mod = OORef<DelaunayVacancyModifier>::create();
     mod->setLattice(lattice);
     mod->setRefineWithLocalLattice(refine);
+    mod->setOutputVacancySites(replaceAtoms);
+    mod->setLatticeConstant(a0);
+    mod->setShowDelaunayMesh(visualize);
+    mod->setShowVoidCenters(visualize);
     node = pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
     return pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(frame), true, false)).blockForResult();
 }
@@ -164,6 +180,28 @@ QVariant attribute(const PipelineFlowState& state, ModificationNode* node, const
     return value;
 }
 
+/// A single pipeline should estimate the constant again when a frame has a different lattice scale.
+bool checkAutomaticLatticeConstant(const QString& path, const Crystal& crystal)
+{
+    constexpr double expansion = 1.12;
+    writeDump(path, crystal, {{"initial", {}}, {"expanded", {}, expansion}});
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    const auto initial = evaluate(QUrl::fromLocalFile(path), crystal.lattice, true, 0, pipeline, node);
+    const auto expanded = pipeline->evaluatePipeline(
+        PipelineEvaluationRequest(AnimationTime::fromFrame(1), true, false)).blockForResult();
+    bool ok = true;
+    for(const auto& [state, expected] : {std::pair{&initial, crystal.a0}, {&expanded, crystal.a0 * expansion}}) {
+        const double actual = attribute(*state, node, "DelaunayVacancy.lattice_constant").toDouble();
+        const QString source = attribute(*state, node, "DelaunayVacancy.lattice_constant_source").toString();
+        ok &= check(QStringLiteral("%1 automatic lattice constant").arg(crystal.name),
+            std::abs(actual / expected - 1) < 0.002 && source == QStringLiteral("ptm") &&
+                attribute(*state, node, "DelaunayVacancy.vacancy_count").toLongLong() == 0,
+            QStringLiteral("%1 (expected %2, source %3)").arg(actual).arg(expected).arg(source));
+    }
+    return ok;
+}
+
 /// Evaluates the modifier on one frame and checks the number of vacancies and clusters, their positions,
 /// and that the crystal is reported as inside the validated domain.
 bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int frame, bool refine, size_t expected, size_t expectedClusters)
@@ -171,7 +209,7 @@ bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int fram
     OORef<Pipeline> pipeline;
     ModificationNode* node = nullptr;
     PipelineFlowState state = evaluate(url, c.lattice, refine, frame, pipeline, node);
-    const qlonglong count = attribute(state, node, "DelaunayVacancy.vacancy_count").toLongLong();
+    const qlonglong count = attribute(state, node, refine ? "DelaunayVacancy.vacancy_count" : "DelaunayVacancy.void_count").toLongLong();
 
     const QString label = QStringLiteral("%1, %2, %3").arg(c.name).arg(testCase.name).arg(refine ? "local lattice" : "void merge only");
     bool ok = check(label + QStringLiteral(" count"), count == (qlonglong)expected,
@@ -219,6 +257,333 @@ bool checkCase(const QUrl& url, const Crystal& c, const Case& testCase, int fram
     return ok;
 }
 
+/// Compare per-atom results against a direct minimum-image calculation across a periodic boundary.
+bool checkAtomProperties(const QUrl& url, const Crystal& crystal, int frame, size_t expectedSites)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    const auto state = evaluate(url, crystal.lattice, true, frame, pipeline, node, true, false, crystal.a0);
+    const auto* atoms = state.expectObject<Particles>();
+    const BufferReadAccess<Point3> atomPositions(atoms->expectProperty(Particles::PositionProperty));
+    const BufferReadAccess<int32_t> coordination(atoms->expectProperty(QStringLiteral("Delaunay Coordination"), Property::Int32));
+    const BufferReadAccess<int64_t> voidCounts(atoms->expectProperty(QStringLiteral("Delaunay Void Count"), Property::Int64));
+    const BufferReadAccess<FloatType> voidDistances(atoms->expectProperty(QStringLiteral("Delaunay Void Distance"), Property::FloatDefault));
+    const BufferReadAccess<FloatType> voidRadii(atoms->expectProperty(QStringLiteral("Delaunay Void Radius"), Property::FloatDefault));
+    const BufferReadAccess<int64_t> vacancyCounts(atoms->expectProperty(QStringLiteral("Delaunay Vacancy Count"), Property::Int64));
+    const BufferReadAccess<FloatType> vacancyDistances(atoms->expectProperty(QStringLiteral("Delaunay Vacancy Distance"), Property::FloatDefault));
+    const BufferReadAccess<int64_t> vacancyClusters(atoms->expectProperty(QStringLiteral("Delaunay Vacancy Cluster"), Property::Int64));
+    const auto* centers = state.getObjectBy<Particles>(node, QStringLiteral("delaunay-void-centers"));
+    const BufferReadAccess<Point3> centerPositions(centers->expectProperty(Particles::PositionProperty));
+    const BufferReadAccess<FloatType> sphereRadii(centers->expectProperty(QStringLiteral("Circumsphere Radius"), Property::FloatDefault));
+
+    OORef<Pipeline> referencePipeline;
+    ModificationNode* referenceNode = nullptr;
+    const PipelineFlowState reference = evaluate(url, crystal.lattice, true, frame, referencePipeline, referenceNode, false, true, crystal.a0);
+    const auto* sites = reference.expectObject<Particles>();
+    const BufferReadAccess<Point3> sitePositions(sites->expectProperty(Particles::PositionProperty));
+    const BufferReadAccess<int64_t> siteClusters(sites->expectProperty(Particles::ClusterProperty));
+
+    const FloatType cutoff = attribute(state, node, "DelaunayVacancy.atom_neighborhood_radius").toDouble();
+    const FloatType firstNeighbor = crystal.lattice == DelaunayVacancyModifier::BCC ? std::sqrt(3.0) / 2 : std::sqrt(0.5);
+    const FloatType shellCutoff = 0.5 * (firstNeighbor + 1) * crystal.a0;
+    const double cellLength = crystal.n * crystal.a0;
+    auto squaredDistance = [cellLength](const Point3& a, const Point3& b) {
+        return dist2({a.x(), a.y(), a.z()}, {b.x(), b.y(), b.z()}, cellLength);
+    };
+    bool matches = std::abs(cutoff - 2.1 * crystal.a0) < 1e-6
+        && atomPositions.size() == sitesOf(crystal).size() - expectedSites
+        && sitePositions.size() == expectedSites;
+    size_t acrossBoundary = 0;
+    for(size_t atom = 0; atom < atomPositions.size(); atom++) {
+        const Point3 position = atomPositions[atom];
+        int32_t neighbors = 0;
+        for(size_t other = 0; other < atomPositions.size(); other++) {
+            if(other != atom && squaredDistance(position, atomPositions[other]) <= shellCutoff * shellCutoff)
+                neighbors++;
+        }
+        matches &= coordination[atom] == neighbors;
+
+        auto checkNeighborhood = [&](const BufferReadAccess<Point3>& points, int64_t actualCount, FloatType actualDistance) {
+            size_t closest = points.size();
+            int64_t count = 0;
+            double nearest = std::numeric_limits<double>::infinity();
+            for(size_t site = 0; site < points.size(); site++) {
+                const double distance = squaredDistance(position, points[site]);
+                if(distance <= cutoff * cutoff) {
+                    count++;
+                    if(distance < nearest) {
+                        nearest = distance;
+                        closest = site;
+                    }
+                }
+            }
+            matches &= actualCount == count && std::abs(actualDistance - (count ? std::sqrt(nearest) : -1)) < 1e-6;
+            return closest;
+        };
+
+        const size_t center = checkNeighborhood(centerPositions, voidCounts[atom], voidDistances[atom]);
+        matches &= std::abs(voidRadii[atom] - (center < centerPositions.size() ? sphereRadii[center] : 0)) < 1e-6;
+        const size_t site = checkNeighborhood(sitePositions, vacancyCounts[atom], vacancyDistances[atom]);
+        matches &= vacancyClusters[atom] == (site < sitePositions.size() ? siteClusters[site] : 0);
+        if(site < sitePositions.size() && (position - sitePositions[site]).length() > cutoff)
+            acrossBoundary++;
+    }
+    const auto interactive = pipeline->evaluatePipeline(
+        PipelineEvaluationRequest(AnimationTime::fromFrame(frame), true, true)).blockForResult();
+    const auto* cachedAtoms = interactive.expectObject<Particles>();
+    const auto* cachedCounts = cachedAtoms->getProperty(QStringLiteral("Delaunay Vacancy Count"));
+    matches &= cachedAtoms->elementCount() == atoms->elementCount() && cachedCounts
+        && cachedCounts->checksum() == atoms->getProperty(QStringLiteral("Delaunay Vacancy Count"))->checksum();
+    if(expectedSites && crystal.lattice == DelaunayVacancyModifier::BCC) {
+        const QString path = url.toLocalFile() + QStringLiteral(".properties.dump");
+        auto exporter = OORef<LAMMPSDumpExporter>::create();
+        exporter->setSceneToExport(OORef<Scene>::create());
+        exporter->setPipelineToExport(pipeline);
+        exporter->setExportTrajectory(true);
+        exporter->setStartFrame(frame);
+        exporter->setEndFrame(frame);
+        exporter->setOutputFilename(path);
+        OutputColumnMapping columns;
+        QStringList expectedColumns{QStringLiteral("ITEM:"), QStringLiteral("ATOMS")};
+        for(const Property* property : atoms->properties()) {
+            if(property->name().startsWith(QStringLiteral("Delaunay "))) {
+                columns.emplace_back(property);
+                expectedColumns.push_back(QString(property->name()).remove(QLatin1Char(' ')));
+            }
+        }
+        exporter->setColumnMapping(columns);
+        exporter->performExport().waitForFinished();
+        QFile file(path);
+        if(!file.open(QIODevice::ReadOnly | QIODevice::Text))
+            throw Exception(QStringLiteral("Could not read the per-atom export."));
+        QTextStream dump(&file);
+        for(int line = 0; line < 8; line++)
+            dump.readLine();
+        matches &= columns.size() == 7 && dump.readLine() == expectedColumns.join(QLatin1Char(' '));
+        size_t rows = 0;
+        while(!dump.atEnd()) {
+            matches &= dump.readLine().split(QLatin1Char(' '), Qt::SkipEmptyParts).size() == 7;
+            rows++;
+        }
+        matches &= rows == atomPositions.size();
+    }
+    return check(QStringLiteral("%1 per-atom analysis on frame %2").arg(crystal.name).arg(frame),
+        matches && (expectedSites ? acrossBoundary > 0 : centerPositions.size() == 0),
+        QStringLiteral("%1 original atoms, %2 linked across a periodic boundary").arg(atomPositions.size()).arg(acrossBoundary));
+}
+
+/// Checks periodic face uniqueness and that the visualization keeps the correct primary particle object.
+bool checkVisualization(const QUrl& url, const Crystal& c, bool replaceAtoms)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    const PipelineFlowState state = evaluate(url, c.lattice, false, 1, pipeline, node, true, replaceAtoms);
+    const QString label = QStringLiteral("%1, %2").arg(c.name).arg(replaceAtoms ? "replace atoms with centers" : "show atoms and centers");
+    const auto* primary = state.expectObject<Particles>();
+    const auto* overlay = state.getObjectBy<Particles>(node, QStringLiteral("delaunay-void-centers"));
+    const auto* centers = replaceAtoms ? primary : overlay;
+    const auto* table = state.getObjectBy<DataTable>(node, QStringLiteral("delaunay-vacancy-clusters"));
+
+    bool ok = check(label + QStringLiteral(" void semantics"),
+        !state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.vacancy_count")).isValid()
+            && attribute(state, node, "DelaunayVacancy.void_count").toLongLong() == 1
+            && state.status().text().contains(QStringLiteral("Delaunay void centers"))
+            && table && table->axisLabelX() == QStringLiteral("Void centers per cluster"),
+        state.status().text());
+    const size_t expectedPrimaryCount = replaceAtoms ? 1 : sitesOf(c).size() - 1;
+    const Property* sphereRadius = centers ? centers->getProperty(QStringLiteral("Circumsphere Radius")) : nullptr;
+    ok &= check(label + QStringLiteral(" particles"),
+        primary->elementCount() == expectedPrimaryCount && bool(overlay) == !replaceAtoms
+            && centers && centers->elementCount() == 1 && sphereRadius && sphereRadius->size() == 1,
+        QStringLiteral("%1 primary particles, %2 separate centers").arg(primary->elementCount()).arg(overlay ? overlay->elementCount() : 0));
+
+    if(!replaceAtoms) {
+        const BufferReadAccess<int64_t> counts(primary->expectProperty(QStringLiteral("Delaunay Vacancy Count"), Property::Int64));
+        const BufferReadAccess<FloatType> distances(primary->expectProperty(QStringLiteral("Delaunay Vacancy Distance"), Property::FloatDefault));
+        const BufferReadAccess<int64_t> clusters(primary->expectProperty(QStringLiteral("Delaunay Vacancy Cluster"), Property::Int64));
+        ok &= check(label + QStringLiteral(" atom properties with local fit disabled"),
+            std::ranges::all_of(counts, [](int64_t count) { return count == 0; })
+            && std::ranges::all_of(distances, [](FloatType distance) { return distance == -1; })
+            && std::ranges::all_of(clusters, [](int64_t cluster) { return cluster == 0; }),
+            QStringLiteral("void centers do not populate vacancy properties"));
+    }
+    else {
+        ok &= check(label + QStringLiteral(" atom properties absent on replacement sites"),
+            !primary->getProperty(QStringLiteral("Delaunay Coordination")), QStringLiteral("site-only output"));
+    }
+
+    const auto* mesh = state.getObjectBy<SurfaceMesh>(node, QStringLiteral("delaunay-tetrahedral-mesh"));
+    if(!mesh)
+        return check(label + QStringLiteral(" mesh"), false, QStringLiteral("missing mesh"));
+    const SurfaceMeshReadAccess access(mesh);
+    const BufferReadAccess<Point3> vertices(mesh->vertices()->expectProperty(SurfaceMeshVertices::PositionProperty));
+    using Face = std::vector<std::array<int64_t, 3>>;
+    std::set<Face> uniqueFaces;
+    constexpr int64_t scale = 1'000'000'000'000;
+    bool inside = true;
+    size_t clippedPolygons = 0;
+    for(auto face : access.facesRange()) {
+        Face points;
+        const auto first = access.firstFaceEdge(face);
+        auto edge = first;
+        do {
+            const Point3 reduced = access.domain().absoluteToReduced(vertices[access.vertex2(edge)]);
+            auto& point = points.emplace_back();
+            for(int dim = 0; dim < 3; dim++) {
+                inside &= reduced[dim] >= -1e-8 && reduced[dim] <= 1 + 1e-8;
+                point[dim] = std::llround(reduced[dim] * scale);
+            }
+            edge = access.nextFaceEdge(edge);
+        } while(edge != first);
+        clippedPolygons += points.size() > 3;
+        std::sort(points.begin(), points.end());
+        uniqueFaces.insert(std::move(points));
+    }
+    ok &= check(label + QStringLiteral(" periodic face uniqueness"), access.faceCount() > 0 && access.faceCount() == uniqueFaces.size(),
+        QStringLiteral("%1 pieces, %2 unique").arg(access.faceCount()).arg(uniqueFaces.size()));
+    ok &= check(label + QStringLiteral(" explicit periodic clipping"), inside && clippedPolygons > 0 && !access.domain().hasPbc(),
+        QStringLiteral("%1 clipped polygons, all coordinates in the cell: %2").arg(clippedPolygons).arg(inside));
+    const auto renderable = mesh->visElement<SurfaceMeshVis>()->transformSurfaceMesh(mesh).blockForResult();
+    ok &= check(label + QStringLiteral(" renderable surface"), renderable && renderable->surface()
+            && renderable->surface()->faceCount() > access.faceCount() && renderable->status().type() == PipelineStatus::Success,
+        QStringLiteral("the visual element triangulates the clipped pieces"));
+    return ok;
+}
+
+bool checkOpenTetrahedron(const QString& path)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        throw Exception(QStringLiteral("Cannot write tetrahedron fixture."));
+    file.write("ITEM: TIMESTEP\n0\nITEM: NUMBER OF ATOMS\n4\nITEM: BOX BOUNDS ff ff ff\n0 10\n0 10\n0 10\n"
+        "ITEM: ATOMS id type x y z\n1 1 2 2 2\n2 1 4 2 2\n3 1 2 4 2\n4 1 2 2 4\n");
+    file.close();
+
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    const QUrl url = QUrl::fromLocalFile(path);
+    const PipelineFlowState automatic = evaluate(url, DelaunayVacancyModifier::BCC, false, 0, pipeline, node, true);
+    const auto* mesh = automatic.getObjectBy<SurfaceMesh>(node, QStringLiteral("delaunay-tetrahedral-mesh"));
+    bool ok = check(QStringLiteral("open tetrahedron without a0"), mesh && mesh->topology()->faceCount() == 4
+            && automatic.expectObject<Particles>()->elementCount() == 4
+            && !automatic.getAttributeValue(node, QStringLiteral("DelaunayVacancy.void_count")).isValid(),
+        automatic.status().text());
+
+    const PipelineFlowState explicitA0 = evaluate(url, DelaunayVacancyModifier::BCC, false, 0, pipeline, node, true, false, 1);
+    ok &= check(QStringLiteral("open tetrahedron manual a0"),
+        attribute(explicitA0, node, "DelaunayVacancy.lattice_constant").toDouble() == 1 &&
+            attribute(explicitA0, node, "DelaunayVacancy.lattice_constant_source").toString() == QStringLiteral("manual"),
+        explicitA0.status().text());
+    const auto* markers = explicitA0.getObjectBy<Particles>(node, QStringLiteral("delaunay-void-centers"));
+    if(!markers || markers->elementCount() != 1)
+        return check(QStringLiteral("open tetrahedron circumsphere"), false, explicitA0.status().text());
+    const BufferReadAccess<Point3> center(markers->expectProperty(Particles::PositionProperty));
+    const BufferReadAccess<FloatType> radius(markers->expectProperty(QStringLiteral("Circumsphere Radius"), Property::FloatDefault));
+    ok &= check(QStringLiteral("open tetrahedron circumsphere"), (center[0] - Point3(3,3,3)).length() < 1e-6
+            && std::abs(radius[0] - std::sqrt(3.0)) < 1e-6, QStringLiteral("radius %1").arg(radius[0]));
+    return ok;
+}
+
+bool checkCircumsphereCoverage(const QString& path, bool tilted)
+{
+    QFile file(path);
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        throw Exception(QStringLiteral("Cannot write periodic coverage fixture."));
+    QTextStream out(&file);
+    out.setRealNumberPrecision(16);
+    out << "ITEM: TIMESTEP\n0\nITEM: NUMBER OF ATOMS\n32\n";
+    if(tilted)
+        out << "ITEM: BOX BOUNDS xy xz yz pp pp pp\n-0.2 1.35 0.35\n0 1.25 -0.2\n0 1 0.25\n";
+    else
+        out << "ITEM: BOX BOUNDS pp pp pp\n0 1\n0 1\n0 1\n";
+    out << "ITEM: ATOMS id type x y z\n";
+    std::mt19937 rng(17);
+    for(int atom = 1; atom <= 32; atom++) {
+        Point3 point;
+        for(int dim = 0; dim < 3; dim++)
+            point[dim] = (rng() + 0.5) / 4294967296.0;
+        if(tilted) {
+            point.x() += 0.35 * point.y() - 0.2 * point.z();
+            point.y() += 0.25 * point.z();
+        }
+        out << atom << " 1 " << point.x() << ' ' << point.y() << ' ' << point.z() << '\n';
+    }
+    out.flush();
+    file.close();
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    const PipelineFlowState state = evaluate(QUrl::fromLocalFile(path), DelaunayVacancyModifier::BCC, false, 0, pipeline, node, true, false, 0.12 / 2.1);
+    const auto uncovered = attribute(state, node, "DelaunayVacancy.uncovered_circumsphere_count").toLongLong();
+    const auto* markers = state.getObjectBy<Particles>(node, QStringLiteral("delaunay-void-centers"));
+    const QString label = tilted ? QStringLiteral("triclinic periodic coverage") : QStringLiteral("orthogonal periodic coverage");
+    if(!markers)
+        return check(label, false, QStringLiteral("missing markers"));
+    const auto* cell = state.expectObject<SimulationCell>();
+    const BufferReadAccess<Point3> atoms(state.expectObject<Particles>()->expectProperty(Particles::PositionProperty));
+    const BufferReadAccess<Point3> centers(markers->expectProperty(Particles::PositionProperty));
+    const BufferReadAccess<FloatType> radii(markers->expectProperty(QStringLiteral("Circumsphere Radius"), Property::FloatDefault));
+    bool emptySpheres = true;
+    size_t recovered = 0;
+    for(size_t i = 0; i < centers.size(); i++) {
+        const Point3 reduced = cell->absoluteToReduced(centers[i]);
+        FloatType initialCoverage = std::numeric_limits<FloatType>::infinity();
+        for(int dim = 0; dim < 3; dim++) {
+            const FloatType height = cell->cellMatrix().column(dim).dot(cell->cellNormalVector(dim));
+            initialCoverage = std::min(initialCoverage, FloatType(0.12) + height * std::min(reduced[dim], 1 - reduced[dim]));
+        }
+        recovered += (radii[i] > initialCoverage + 1e-7);
+        // For these unit cells, examining images within two translations per axis covers every reported radius.
+        const FloatType innerRadius = std::max(FloatType(0), radii[i] - FloatType(1e-7));
+        for(const Point3& atom : atoms) {
+            for(int ix = -2; ix <= 2; ix++) {
+                for(int iy = -2; iy <= 2; iy++) {
+                    for(int iz = -2; iz <= 2; iz++) {
+                        const Vector3 delta = atom + cell->reducedToAbsolute(Vector3(ix,iy,iz)) - centers[i];
+                        emptySpheres &= delta.squaredLength() >= innerRadius * innerRadius;
+                    }
+                }
+            }
+        }
+    }
+    bool ok = check(label, uncovered == 0 && recovered > 0 && emptySpheres,
+        QStringLiteral("%1 candidates discarded, %2 empty spheres, %3 beyond the initial layer")
+            .arg(uncovered).arg(centers.size()).arg(recovered));
+    const auto* mesh = state.getObjectBy<SurfaceMesh>(node, QStringLiteral("delaunay-tetrahedral-mesh"));
+    if(!mesh)
+        return check(label + QStringLiteral(" mesh"), false, QStringLiteral("missing mesh"));
+    const auto rendered = mesh->visElement<SurfaceMeshVis>()->transformSurfaceMesh(mesh).blockForResult();
+    bool inside = rendered && rendered->surface() && rendered->surface()->faceCount() > 0
+        && rendered->status().type() == PipelineStatus::Success;
+    if(inside) {
+        for(const Point3& point : rendered->surface()->vertices()) {
+            const Point3 reduced = cell->absoluteToReduced(point);
+            for(int dim = 0; dim < 3; dim++)
+                inside &= reduced[dim] >= -1e-6 && reduced[dim] <= 1 + 1e-6;
+        }
+    }
+    ok &= check(label + QStringLiteral(" renderable mesh"), inside, QStringLiteral("all rendered vertices inside the input cell"));
+    if(!inside)
+        return false;
+    const BufferReadAccess<int64_t> facetIds(mesh->faces()->expectProperty(QStringLiteral("Delaunay Facet"), Property::Int64));
+    const auto pickInfo = OORef<SurfaceMeshPickInfo>::create(mesh->visElement<SurfaceMeshVis>(), mesh, rendered);
+    std::set<int64_t> visibleFacets;
+    std::set<int> pickedPieces;
+    size_t matchingLabels = 0;
+    for(size_t triangle = 0; triangle < rendered->surface()->faceCount(); triangle++) {
+        const int face = pickInfo->faceIndexFromSubObjectID(triangle);
+        if(face < 0 || static_cast<size_t>(face) >= facetIds.size())
+            continue;
+        pickedPieces.insert(face);
+        visibleFacets.insert(facetIds[face]);
+        const QString text = pickInfo->infoString(pipeline, triangle);
+        matchingLabels += text.contains(QStringLiteral("<key>Delaunay Facet:</key> %1").arg(facetIds[face]));
+    }
+    ok &= check(label + QStringLiteral(" picking"), matchingLabels == rendered->surface()->faceCount()
+        && pickedPieces.size() == facetIds.size() && visibleFacets.size() < pickedPieces.size(),
+        QStringLiteral("%1 visible faces map to %2 periodic facets").arg(pickedPieces.size()).arg(visibleFacets.size()));
+    return ok;
+}
+
 /// A crystal analyzed with the wrong lattice must be reported as outside the validated domain.
 bool checkWrongLattice(const QUrl& url, const Crystal& c, DelaunayVacancyModifier::LatticeType assumed)
 {
@@ -226,8 +591,10 @@ bool checkWrongLattice(const QUrl& url, const Crystal& c, DelaunayVacancyModifie
     ModificationNode* node = nullptr;
     PipelineFlowState state = evaluate(url, assumed, true, 0, pipeline, node);
     const bool inDomain = attribute(state, node, "DelaunayVacancy.in_domain").toBool();
-    return check(QStringLiteral("%1 analyzed as the wrong lattice, domain").arg(c.name), !inDomain && state.status().type() == PipelineStatus::Warning,
-        QStringLiteral("in_domain = %1, status: %2").arg(inDomain).arg(state.status().text()));
+    const QString source = attribute(state, node, "DelaunayVacancy.lattice_constant_source").toString();
+    return check(QStringLiteral("%1 analyzed as the wrong lattice, domain").arg(c.name),
+        !inDomain && state.status().type() == PipelineStatus::Warning && source == QStringLiteral("nearest_neighbors"),
+        QStringLiteral("in_domain = %1, source %2, status: %3").arg(inDomain).arg(source, state.status().text()));
 }
 
 }   // End of anonymous namespace
@@ -246,8 +613,10 @@ void DelaunayVacancySelfTestService::registerCommandLineOptions(QCommandLinePars
         tr("Output text file of --delaunay-vacancy-run: one 'x y z cluster' line per detected vacancy (cluster ids from 1, by decreasing size)."), tr("file")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-lattice")},
         tr("Lattice assumed by --delaunay-vacancy-run: 'bcc' (default) or 'fcc'."), tr("lattice")));
+    cmdLineParser.addOption(QCommandLineOption(QStringLiteral("delaunay-vacancy-overlay"),
+        tr("Evaluate a visualization overlay in batch mode ('mesh' or 'centers')."), tr("overlay")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-a0")},
-        tr("Lattice constant used by --delaunay-vacancy-run (default 0 = estimate from the nearest-neighbor distances)."), tr("length")));
+        tr("Lattice constant used by --delaunay-vacancy-run (default 0 = estimate from the selected crystal template)."), tr("length")));
 }
 
 /******************************************************************************
@@ -319,10 +688,34 @@ void DelaunayVacancySelfTestService::runBatch(const QCommandLineParser& parser)
             throw Exception(tr("--delaunay-vacancy-a0 must be a non-negative number."));
         mod->setLatticeConstant(a0);
     }
+    const QString overlay = parser.value(QStringLiteral("delaunay-vacancy-overlay"));
+    if(parser.isSet(QStringLiteral("delaunay-vacancy-overlay")) && overlay != QStringLiteral("mesh") && overlay != QStringLiteral("centers"))
+        throw Exception(tr("--delaunay-vacancy-overlay must be 'mesh' or 'centers'."));
+    mod->setShowDelaunayMesh(overlay == QStringLiteral("mesh"));
+    mod->setShowVoidCenters(overlay == QStringLiteral("centers"));
     ModificationNode* node = pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
 
+    QElapsedTimer timer;
+    timer.start();
     const int lastFrame = std::max(0, source->numberOfSourceFrames() - 1);
     PipelineFlowState state = pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(lastFrame), true, false)).blockForResult();
+    const qint64 evaluationMillis = timer.elapsed();
+    if(mod->showDelaunayMesh()) {
+        const auto* mesh = state.getObjectBy<SurfaceMesh>(node, QStringLiteral("delaunay-tetrahedral-mesh"));
+        if(!mesh)
+            throw Exception(tr("Delaunay mesh overlay is missing."));
+        timer.restart();
+        const auto rendered = mesh->visElement<SurfaceMeshVis>()->transformSurfaceMesh(mesh).blockForResult();
+        if(!rendered || !rendered->surface() || rendered->status().type() == PipelineStatus::Error)
+            throw Exception(tr("Delaunay mesh conversion failed."));
+        qInfo() << "Delaunay mesh:" << mesh->topology()->faceCount() << "faces,"
+                << rendered->surface()->faceCount() << "renderable triangles in" << timer.elapsed() << "ms";
+    }
+    if(mod->showVoidCenters()) {
+        const auto* centers = state.getObjectBy<Particles>(node, QStringLiteral("delaunay-void-centers"));
+        qInfo() << "Delaunay center markers:" << (centers ? centers->elementCount() : 0);
+    }
+    qInfo() << "Delaunay pipeline evaluation:" << evaluationMillis << "ms";
     const Particles* sites = state.expectObject<Particles>();
     BufferReadAccess<Point3> pos(sites->expectProperty(Particles::PositionProperty));
     BufferReadAccess<int64_t> cluster(sites->expectProperty(Particles::ClusterProperty));
@@ -364,6 +757,7 @@ bool DelaunayVacancySelfTestService::runTest()
             {"three isolated vacancies", {{1.0, 1.0, 1.0}, {3.0, 4.0, 1.0}, {4.0, 1.0, 3.0}}},
             {"second-neighbor divacancy", {{2.0, 2.0, 2.0}, {3.0, 2.0, 2.0}}},
             {"third-neighbor pair", {{2.0, 2.0, 2.0}, third}},
+            {"vacancies near periodic boundary", {{0.0, 0.0, 0.0}, {3.0, 3.0, 3.0}}},
         };
         const QString path = dir.filePath(QStringLiteral("delaunay_vacancy_test_%1.dump").arg(c->n));
         writeDump(path, *c, cases);
@@ -375,9 +769,17 @@ bool DelaunayVacancySelfTestService::runTest()
         ok &= checkCase(url, *c, cases[3], 3, true, 3, 3);
         ok &= checkCase(url, *c, cases[4], 4, true, 2, 1);
         ok &= checkCase(url, *c, cases[5], 5, true, 2, 2);
+        ok &= checkAtomProperties(url, *c, 0, 0);
+        ok &= checkAtomProperties(url, *c, 6, 2);
+        ok &= checkVisualization(url, *c, false);
+        ok &= checkVisualization(url, *c, true);
         ok &= checkWrongLattice(url, *c, bcc ? DelaunayVacancyModifier::FCC : DelaunayVacancyModifier::BCC);
+        ok &= checkAutomaticLatticeConstant(dir.filePath(QStringLiteral("delaunay_scale_%1.dump").arg(c->n)), *c);
     }
 
+    ok &= checkOpenTetrahedron(dir.filePath(QStringLiteral("open_tetrahedron.dump")));
+    ok &= checkCircumsphereCoverage(dir.filePath(QStringLiteral("periodic_coverage.dump")), false);
+    ok &= checkCircumsphereCoverage(dir.filePath(QStringLiteral("triclinic_coverage.dump")), true);
     qInfo().noquote() << (ok ? "Delaunay vacancy self-test: ALL PASSED" : "Delaunay vacancy self-test: FAILED");
     return ok;
 }

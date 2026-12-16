@@ -24,6 +24,8 @@
 
 
 #include <kink/particles/Particles.h>
+#include <kink/particles/objects/ParticlesVis.h>
+#include <kink/mesh/surface/SurfaceMeshVis.h>
 #include <kink/core/dataset/pipeline/Modifier.h>
 
 namespace Kink {
@@ -48,8 +50,9 @@ namespace Kink {
  *      third-neighbor distances, as in ML-VAC software/mlvac/mlvac.py). Each site gets a Cluster id (1 = largest)
  *      and a color; the cluster size histogram goes to the "delaunay-vacancy-clusters" data table.
  *
- * All length thresholds scale with the lattice constant a0, which is estimated from the median
- * nearest-neighbor distance when not given. Free surfaces (non-periodic directions) produce spurious
+ * All length thresholds scale with the lattice constant a0. With a0 set to zero, the modifier estimates it from the
+ * median scale of local PTM fits to the chosen cubic template. If fewer than half of the sampled atoms match,
+ * it falls back to first-neighbor distances and reports a warning. Free surfaces (non-periodic directions) produce spurious
  * voids, so the modifier is meant for periodic bulk crystals. A domain guard (also from mlvac.py) turns the
  * status into a warning when the cell is not fully periodic, when the lattice constant implied by the cell
  * volume differs from a0 by 2 % or more, or when fewer than 80 % of the atoms have the first-neighbor
@@ -90,19 +93,34 @@ public:
     /// has computed new results.
     virtual bool shouldRefreshViewportsAfterEvaluation() override { return true; }
 
+    void initializeObject(ObjectInitializationFlags flags);
+    virtual void replaceVisualElement(DataVis* visElement, const std::function<OORef<DataVis>(const QString&)>& getReplacement) override;
+
 private:
 
     /// The crystal lattice of the material.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(LatticeType{BCC}, lattice, setLattice, PROPERTY_FIELD_MEMORIZE);
 
-    /// The lattice constant a0 in simulation length units. 0 = estimate from the median nearest-neighbor distance.
+    /// The lattice constant a0 in simulation length units. 0 = estimate from the current frame.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(FloatType{0}, latticeConstant, setLatticeConstant, PROPERTY_FIELD_MEMORIZE);
 
     /// Separate divacancies and vacancy clusters by fitting a local lattice around each group of voids.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(bool{true}, refineWithLocalLattice, setRefineWithLocalLattice, PROPERTY_FIELD_MEMORIZE);
 
-    /// Replace the particles by the detected vacancy sites. If off, the atoms are kept and only the counts are output.
+    /// Replace the particles with fitted vacancy sites or, without the fit, Delaunay void centers.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(bool{true}, outputVacancySites, setOutputVacancySites, PROPERTY_FIELD_MEMORIZE);
+
+    /// Outputs the triangular faces of the primary Delaunay tetrahedra as a surface mesh.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(bool{false}, showDelaunayMesh, setShowDelaunayMesh, PROPERTY_FIELD_MEMORIZE);
+
+    /// Outputs small marker particles at circumcenters passing the vacancy-void radius threshold.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(bool{false}, showVoidCenters, setShowVoidCenters, PROPERTY_FIELD_MEMORIZE);
+
+    /// Radius of the circumcenter marker particles in simulation length units.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(FloatType{0.25}, voidCenterMarkerRadius, setVoidCenterMarkerRadius, PROPERTY_FIELD_MEMORIZE);
+
+    DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<SurfaceMeshVis>, delaunayMeshVis, setDelaunayMeshVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_MEMORIZE | PROPERTY_FIELD_OPEN_SUBEDITOR);
+    DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<ParticlesVis>, voidCentersVis, setVoidCentersVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_MEMORIZE | PROPERTY_FIELD_OPEN_SUBEDITOR);
 };
 
 }   // End of namespace
