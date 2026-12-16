@@ -90,6 +90,9 @@ SET(SourceFiles
     modifier/analysis/vacancy/VacancyAnalysisModifier.cpp
     modifier/analysis/vacancy/DelaunayVacancyModifier.cpp
     modifier/analysis/vacancy/DelaunayVacancySelfTestService.cpp
+    modifier/analysis/vacancy/CSaranshCore.cpp
+    modifier/analysis/vacancy/CSaranshDefectModifier.cpp
+    modifier/analysis/vacancy/CSaranshSelfTestService.cpp
     modifier/analysis/vacancy/VacancyAnalysisSweepService.cpp
     modifier/analysis/ptm/PolyhedralTemplateMatchingModifier.cpp
     modifier/analysis/ptm/PTMAlgorithm.cpp

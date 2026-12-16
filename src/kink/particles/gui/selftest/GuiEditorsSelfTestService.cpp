@@ -175,6 +175,7 @@ void GuiEditorsSelfTestService::applicationStarted()
             {"ColorByTypeModifier"}, {"SliceModifier"}, {"ConstructSurfaceModifier"}, {"DislocationAnalysisModifier"},
             {"VacancyAnalysisModifier", false, true},       // Evaluated at the last frame, which has a vacancy.
             {"DelaunayVacancyModifier"},
+            {"CSaranshDefectModifier", true},              // Requires the lattice constant, which has no default.
             {"IdentifyAmorphousRegionsModifier"},
         };
     }
@@ -661,7 +662,8 @@ void GuiEditorsSelfTestService::checkModifierQuickBar()
     const std::pair<const char*, const char*> queries[] = {
         {"ws", "Wigner-Seitz defect analysis"}, {"dxa", "Dislocation analysis (DXA)"}, {"vacan", "Wigner-Seitz defect analysis"},
         {"borrar", "Delete selected"}, {"coordination", "Coordination analysis"},
-        {"vacan", "Vacancy analysis (Delaunay)"}, {"cascada", "Vacancy analysis (Delaunay)"} };
+        {"vacan", "Vacancy analysis (Delaunay)"}, {"cascada", "Vacancy analysis (Delaunay)"},
+        {"csaransh", "Defect analysis (CSaransh)"}, {"frenkel", "Defect analysis (CSaransh)"} };
     for(const auto& [query, expected] : queries) {
         const QStringList names = matches(QLatin1String(query));
         if(!names.contains(QLatin1String(expected)))

@@ -96,6 +96,10 @@ The table lists the licenses of the included components and, if they are used un
     - :ref:`license <appendix.license.ptm>`
     -
 
+  * - `CSaransh <https://github.com/haptork/csaransh>`__ by Utkarsh Bhardwaj et al. (defect detection of the *Defect analysis (CSaransh)* modifier, whose source files are available only under the GPL v3; Kink binaries that include this modifier are distributed under the GPL v3 as a whole)
+    - :ref:`GPL v3 <appendix.GPL>`
+    -
+
   * - `QCP rotation calculation method <https://dx.doi.org/10.1002%2Fjcc.21439>`__ by Pu Liu and Douglas L. Theobald
     - :ref:`license <appendix.license.qcprot>`
     -

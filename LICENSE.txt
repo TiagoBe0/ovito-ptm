@@ -8,6 +8,23 @@ directory for the precise terms and conditions of either license:
 	LICENSE.GPL.txt
 	LICENSE.MIT.txt
 
+Exception: the files
+
+	src/kink/particles/modifier/analysis/vacancy/CSaranshCore.h
+	src/kink/particles/modifier/analysis/vacancy/CSaranshCore.cpp
+	src/kink/particles/modifier/analysis/vacancy/CSaranshDefectModifier.h
+	src/kink/particles/modifier/analysis/vacancy/CSaranshDefectModifier.cpp
+	src/kink/particles/modifier/analysis/vacancy/CSaranshSelfTestService.h
+	src/kink/particles/modifier/analysis/vacancy/CSaranshSelfTestService.cpp
+	src/kink/particles/gui/modifier/analysis/vacancy/CSaranshDefectModifierEditor.h
+	src/kink/particles/gui/modifier/analysis/vacancy/CSaranshDefectModifierEditor.cpp
+
+are derived from, or use code derived from, CSaransh (https://github.com/haptork/csaransh),
+which is licensed under the GPL version 3. These files are available only under the terms
+of the GPL version 3, not under the MIT license. Program binaries that include them (the
+Particles and ParticlesGui plugins are built with them) can therefore be distributed only under the terms of
+the GPL version 3.
+
 Please see each file in the implementation for specific copyright and licensing information
 (in the opening comment of each file).
 

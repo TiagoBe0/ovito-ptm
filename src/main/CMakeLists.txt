@@ -282,6 +282,12 @@ IF(NOT EMSCRIPTEN AND NOT WIN32)
     SET_TESTS_PROPERTIES(DelaunayVacancyUserDefaultsSelfTest PROPERTIES ENVIRONMENT "XDG_CONFIG_HOME=${_delaunay_user_config}")
 ENDIF()
 
+# In-process regression test for the CSaransh defect analysis modifier (see CSaranshSelfTestService in the Particles
+# plugin). BCC Fe with known vacancies and Frenkel pairs; parity with csaransh-pp: research/vacancy_analysis/scripts/csaransh_parity.py.
+IF(NOT EMSCRIPTEN)
+    ADD_TEST(NAME CSaranshSelfTest COMMAND Kink --nogui --csaransh-selftest)
+ENDIF()
+
 # In-process regression test for the Calculate local entropy modifier (see
 # CalculateLocalEntropySelfTestService in the Particles plugin). Compares against NumPy reference values.
 IF(NOT EMSCRIPTEN)

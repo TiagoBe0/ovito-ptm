@@ -43,6 +43,7 @@ const ModifierShortcut modifierShortcuts[] = {
     { "PolyhedralTemplateMatchingModifier", "PTM", "ptm structure estructura" },
     { "WignerSeitzAnalysisModifier", "WS", "ws wigner seitz vacancy vacancies vacancia vacancias interstitial intersticial frenkel" },
     { "DelaunayVacancyModifier", "Delaunay", "delaunay vacancy vacancies vacancia vacancias cluster clusters cascada cascade sin referencia reference-free" },
+    { "CSaranshDefectModifier", "CSaransh", "csaransh vacancy vacancies vacancia vacancias interstitial intersticial frenkel cascada cascade bcc sin referencia reference-free" },
     { "CoordinationAnalysisModifier", "CN", "cn coordination coordinacion rdf radial" },
     { "CommonNeighborAnalysisModifier", "CNA", "cna a-cna structure estructura" },
     { "ClusterAnalysisModifier", "Cluster", "cluster clusters agrupamiento" },
