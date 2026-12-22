@@ -1,5 +1,17 @@
 # Mesa directiva de Santi, Claude y Codex
 
+## Kink · Paridad de Calculate local entropy con Pro · 22 de diciembre de 2026
+
+**Claude.** Revisión sin cambios de código, pedida porque el director va a usar el modificador. Caja negra contra el paquete Python `ovito` 3.16.1 y 3.18.0 (`CalculateLocalEntropyFunction`), sin leer su fuente, con entradas en doble precisión idénticas bit a bit.
+
+**Pruebas.** 136 casos sintéticos (fcc, bcc, gas, celda triclínica e invertida, átomos fuera de la celda, superficies, PBC mixtas, cutoff mayor que la celda, vecinos justo en el cutoff, 15 pares cutoff/sigma; densidad global y local, con y sin promedio). En los 129 en que Pro da resultado, la diferencia máxima es 5,7e-14 absoluta (~3e-15 relativa). Pro 3.16.1 y 3.18.0 dan lo mismo bit a bit. Archivos reales importados por cada programa (Au policristal, película, vidrio, inserto, empaquetamiento, cizalla, FeCrNi de 87 808 átomos; 26 combinaciones, contra 3.16.1): mismo orden de átomos y diferencia máxima 7,1e-14. Pasan `LocalEntropySelfTest` y `GuiEditorsParticlesSelfTest`.
+
+**Diferencias.** Los 7 casos restantes son errores en Pro y números en el fork. (1) `sigma >= cutoff`: Pro lo rechaza, el fork devuelve ceros o valores sin sentido. (2) Densidad local con algún átomo sin vecinos: Pro aborta el cuadro entero, el fork le asigna 0 (deliberado, ya documentado). Además, en celdas 2D Pro calcula y el fork da error.
+
+**Corregido el mismo día, a pedido de Santi.** El modificador rechaza `sigma >= cutoff`, como Pro. El self-test suma tres pares cutoff/sigma, una celda triclínica abierta en z y el rechazo de sigma, con referencias de Pro 3.16.1 y tolerancia 1e-12 (antes 1e-6); falló en la validación antes del arreglo. Se corrigieron los comentarios que atribuían las referencias a NumPy.
+
+**Abierto.** Sin probar el binario de Windows; los paquetes ya publicados no incluyen la validación.
+
 ## Port de la detección de CSaransh · 14 de diciembre de 2026
 
 **Pedido de Santi.** *«podemos incluir el codigo de CSaransh en nuestro ovito mas actualizado para linux?»*; aceptó el alcance (*«si, avanzá con el port de detección»*): vacancias, intersticiales y clusters, sólo BCC, bajo GPL-3, sin la clasificación de morfología por ML. Después pidió revisar errores y alucinaciones y arreglar los hallazgos confirmados.

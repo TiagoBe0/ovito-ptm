@@ -33,10 +33,10 @@ namespace Kink {
  * In-process regression test for CalculateLocalEntropyModifier.
  *
  * Writes a periodic 4x4x4 fcc crystal (a = 4.08, 256 atoms), ideal on frame 0 and with a deterministic
- * sinusoidal displacement of up to 0.05 per component on frame 1, and compares the computed entropies
- * with reference values from an independent NumPy implementation of the same discretization
- * (brute-force minimum-image distances; cutoff 5.3 and averaging cutoff 3.5 stay >= 0.17 away from any
- * pair distance). Covers global and local density, and the neighbor average.
+ * sinusoidal displacement of up to 0.05 per component on frame 1, plus a triclinic cell open along z on
+ * frame 2, and compares the computed entropies with reference values measured with Kink Pro 3.16.1.
+ * Covers global and local density, the neighbor average, several cutoff/sigma pairs, and the rejection
+ * of sigma >= cutoff.
  *
  * Run with `kink --nogui --local-entropy-selftest`; wired into `ctest` via src/main/CMakeLists.txt.
  */

@@ -289,7 +289,7 @@ IF(NOT EMSCRIPTEN)
 ENDIF()
 
 # In-process regression test for the Calculate local entropy modifier (see
-# CalculateLocalEntropySelfTestService in the Particles plugin). Compares against NumPy reference values.
+# CalculateLocalEntropySelfTestService in the Particles plugin). Compares against reference values measured with Pro 3.16.1.
 IF(NOT EMSCRIPTEN)
     ADD_TEST(NAME LocalEntropySelfTest COMMAND Kink --nogui --local-entropy-selftest)
 ENDIF()

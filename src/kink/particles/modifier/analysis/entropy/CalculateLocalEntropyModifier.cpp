@@ -79,6 +79,8 @@ Future<PipelineFlowState> CalculateLocalEntropyModifier::evaluateModifier(const 
         throw Exception(tr("Invalid cutoff distance. It must be positive."));
     if(sigma() <= 0)
         throw Exception(tr("Invalid Gaussian width sigma. It must be positive."));
+    if(sigma() >= cutoff())
+        throw Exception(tr("Invalid Gaussian width sigma. It must be smaller than the cutoff distance."));
     if(computeAverage() && averageCutoff() <= 0)
         throw Exception(tr("Invalid averaging cutoff distance. It must be positive."));
 
