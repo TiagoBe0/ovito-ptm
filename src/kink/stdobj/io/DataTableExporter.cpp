@@ -132,7 +132,9 @@ OORef<FileExportJob> DataTableExporter::createExportJob(const QString& filePath,
             for(size_t row = 0; row < row_count; row++) {
                 // Write the table x column.
                 if(table) {
-                    if(table->plotMode() == DataTable::BarChart) {
+                    // Bars stand for element types unless the table has plain numeric x-values.
+                    const bool typedBars = (xstorage && xstorage->isTypedProperty()) || (ystorage && ystorage->isTypedProperty()) || !table->x();
+                    if(table->plotMode() == DataTable::BarChart && typedBars) {
                         const ElementType* type = ystorage ? ystorage->elementType(row) : nullptr;
                         if(!type && xstorage) type = xstorage->elementType(row);
                         if(type) {
