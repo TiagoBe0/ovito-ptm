@@ -88,6 +88,8 @@ SET(SourceFiles
     modifier/analysis/wignerseitz/WignerSeitzAnalysisModifier.cpp
     modifier/analysis/wignerseitz/WignerSeitzSelfTestService.cpp
     modifier/analysis/vacancy/VacancyAnalysisModifier.cpp
+    modifier/analysis/vacancy/MLVacCrystal.cpp
+    modifier/analysis/vacancy/MLVacV4.cpp
     modifier/analysis/vacancy/DelaunayVacancyModifier.cpp
     modifier/analysis/vacancy/DelaunayVacancySelfTestService.cpp
     modifier/analysis/vacancy/CSaranshCore.cpp

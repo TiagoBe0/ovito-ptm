@@ -35,6 +35,7 @@ combine several modifiers to accomplish more complex tasks.
   :ref:`particles.modifiers.time_averaging` |kink-pro|             Computes the average of some time-dependent input quantity over the entire trajectory.
   :ref:`particles.modifiers.time_series` |kink-pro|                Plots the value of a global attribute as function of simulation time.
   :ref:`particles.modifiers.voronoi_analysis`                       Computes the coordination number, atomic volume, and Voronoi index of particles from their Voronoi polyhedra.
+  :ref:`particles.modifiers.delaunay_vacancy`                       Locates vacancies in periodic BCC and FCC crystals using Delaunay or Site Balance Analysis.
   :ref:`particles.modifiers.wigner_seitz_analysis`                  Identifies point defects (vacancies and interstitials) in a crystal lattice.
   ================================================================= ==========================================================
 
@@ -192,5 +193,6 @@ combine several modifiers to accomplish more complex tasks.
   unwrap_trajectories
   voronoi_analysis
   vorotop_analysis
+  delaunay_vacancy
   wigner_seitz_analysis
   wrap_at_periodic_boundaries

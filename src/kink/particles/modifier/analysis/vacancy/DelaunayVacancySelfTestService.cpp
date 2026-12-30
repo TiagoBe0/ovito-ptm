@@ -24,13 +24,16 @@
 #include <kink/particles/Particles.h>
 #include <kink/particles/modifier/analysis/vacancy/DelaunayVacancyModifier.h>
 #include <kink/particles/objects/Particles.h>
+#include <kink/particles/objects/Bonds.h>
 #include <kink/particles/export/lammps/LAMMPSDumpExporter.h>
 #include <kink/mesh/surface/SurfaceMeshReadAccess.h>
 #include <kink/mesh/surface/SurfaceMeshVis.h>
 #include <kink/core/dataset/data/mesh/TriangleMesh.h>
 #include <kink/stdobj/table/DataTable.h>
+#include <kink/stdobj/io/DataTableExporter.h>
 #include <kink/stdobj/simcell/SimulationCell.h>
 #include <kink/core/app/StandaloneApplication.h>
+#include <kink/core/dataset/DataSetContainer.h>
 #include <kink/core/dataset/io/FileImporter.h>
 #include <kink/core/dataset/io/FileSource.h>
 #include <kink/core/dataset/io/FileSourceImporter.h>
@@ -38,9 +41,15 @@
 #include <kink/core/dataset/pipeline/PipelineEvaluationRequest.h>
 #include <kink/core/dataset/scene/Pipeline.h>
 #include <kink/core/dataset/scene/Scene.h>
+#include <kink/core/rendering/FrameGraph.h>
+#include <kink/core/rendering/ParticlePrimitive.h>
+#include <kink/core/rendering/RendererResourceCache.h>
 #include <kink/core/utilities/Exception.h>
+#include <kink/core/utilities/io/ObjectSaveStream.h>
+#include <kink/core/utilities/io/ObjectLoadStream.h>
 #include <kink/core/utilities/concurrent/MainThreadOperation.h>
 #include "DelaunayVacancySelfTestService.h"
+#include "MLVacCrystal.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -102,6 +111,7 @@ struct Case {
     const char* name;
     std::vector<std::array<double,3>> removed;      // In units of a0.
     double scale = 1;
+    double stretchZ = 1;
 };
 
 /// Writes one dump frame per case. Frame 0 is the perfect crystal.
@@ -126,14 +136,14 @@ void writeDump(const QString& path, const Crystal& c, const std::vector<Case>& c
         out << "ITEM: NUMBER OF ATOMS\n" << count << "\n";
         out << "ITEM: BOX BOUNDS pp pp pp\n";
         for(int dim = 0; dim < 3; dim++)
-            out << "0 " << L * cases[frame].scale << "\n";
+            out << "0 " << L * cases[frame].scale * (dim == 2 ? cases[frame].stretchZ : 1) << "\n";
         out << "ITEM: ATOMS id type x y z\n";
         int id = 1;
         for(size_t s = 0; s < sites.size(); s++) {
             if(removed[s]) continue;
             out << id++ << " 1";
-            for(double coordinate : sites[s])
-                out << " " << (coordinate + noise(rng)) * cases[frame].scale;
+            for(int dim = 0; dim < 3; ++dim)
+                out << " " << (sites[s][dim] + noise(rng)) * cases[frame].scale * (dim == 2 ? cases[frame].stretchZ : 1);
             out << "\n";
         }
     }
@@ -178,6 +188,242 @@ QVariant attribute(const PipelineFlowState& state, ModificationNode* node, const
     if(!value.isValid())
         throw Exception(QStringLiteral("The attribute %1 is missing from the pipeline output: %2").arg(QLatin1String(name)).arg(state.status().text()));
     return value;
+}
+
+/// Save and reload v4 and the dormant settings of the classic detector.
+bool checkSavedMode()
+{
+    auto mod = OORef<DelaunayVacancyModifier>::create();
+    if(mod->useMLVacV4() || !mod->verifyWithDelaunay() || mod->showV4Bonds() || mod->showV4Predictions()
+        || mod->showV4Assignments() || mod->v4Focus() != 1)
+        return false;
+    mod->setUseMLVacV4(true);
+    mod->setVerifyWithDelaunay(false);
+    mod->setShowV4Bonds(true);
+    mod->setShowV4Predictions(true);
+    mod->setShowV4Assignments(true);
+    mod->setV4Focus(3);
+    mod->setRefineWithLocalLattice(false);
+    mod->setLattice(DelaunayVacancyModifier::FCC);
+    QByteArray bytes;
+    {
+        QDataStream data(&bytes, QIODevice::WriteOnly);
+        ObjectSaveStream stream(data);
+        stream.saveObject(mod.get());
+        stream.close();
+    }
+    {
+        QDataStream data(bytes);
+        ObjectLoadStream stream(data);
+        mod = stream.loadObject<DelaunayVacancyModifier>();
+        stream.close();
+    }
+    return check(QStringLiteral("ML-VAC v4 saved settings"),
+        mod->useMLVacV4() && !mod->verifyWithDelaunay() && !mod->refineWithLocalLattice()
+        && mod->v4MarkersVis() && mod->v4LinksVis()
+        && mod->showV4Bonds() && mod->showV4Predictions() && mod->showV4Assignments() && mod->v4Focus() == 3
+        && mod->lattice() == DelaunayVacancyModifier::FCC, QStringLiteral("v4 only, FCC, classic fit off"));
+}
+
+/// Check the geometry submitted to the renderer, including the two colored half-cylinders per link.
+bool checkNeighborhoodRendering(const PipelineFlowState& state, Pipeline* pipeline, const Particles* patch)
+{
+    if(!patch || !patch->bonds()) return false;
+    auto cache = std::make_shared<RendererResourceCache>();
+    auto graph = OORef<FrameGraph>::create(cache->acquireResourceFrame(), AnimationTime::fromFrame(1),
+        ViewProjectionParameters{}, QSize(640, 480), false, false, false, QImage::Format_ARGB32, 1.0);
+    auto sceneNode = OORef<SceneNode>::create();
+    sceneNode->setPipeline(pipeline);
+    auto render = [&](DataVis* vis, const ConstDataObjectPath& path) {
+        auto result = vis->render(path, state, *graph, sceneNode);
+        if(auto* pending = std::get_if<Future<PipelineStatus>>(&result))
+            (void) pending->blockForResult();
+    };
+    render(patch->visElement<ParticlesVis>(), {patch});
+    render(patch->bonds()->visElement<BondsVis>(), {patch, patch->bonds()});
+    size_t markers = 0, cylinders = 0;
+    for(const auto& group : graph->commandGroups()) {
+        for(const auto& command : group.commands()) {
+            if(const auto* particles = dynamic_cast<const ParticlePrimitive*>(command.primitive()))
+                if(particles->colors() && particles->radii()) markers += particles->positions()->size();
+            if(const auto* links = dynamic_cast<const CylinderPrimitive*>(command.primitive()))
+                if(links->colors() && links->widths()) cylinders += links->basePositions()->size();
+        }
+    }
+    return check(QStringLiteral("v4 rendered neighborhood"),
+        markers == patch->elementCount() && cylinders == 2 * patch->bonds()->elementCount(),
+        QStringLiteral("%1 markers and %2 half-links").arg(markers).arg(cylinders));
+}
+
+/// Exercise the native kernel independently from the pipeline and file importer.
+bool checkNativeV4()
+{
+    using namespace MLVac;
+    const auto cancel = []{ this_task::throwIfCanceled(); };
+    const V box{7,7,7};
+    bool ok = check(QStringLiteral("v4 periodic one-to-one verification"),
+        matches({}, {}, box, cancel) == 0
+        && matches({{}}, {{}}, box, cancel) == 1
+        && matches({{}}, {{1.2,0,0}}, box, cancel) == 0
+        && matches({{}}, {{std::nextafter(1.2,0.),0,0}}, box, cancel) == 1
+        && matches({{.1,0,0},{.2,0,0}}, {{},{3,0,0}}, box, cancel) == 1
+        && matches({{},{.9,0,0}}, {{},{6.4,0,0}}, box, cancel) == 2,
+        QStringLiteral("strict cutoff and augmenting paths"));
+    for(const Crystal* crystal : {&BCC_FE, &FCC_CU}) {
+        const auto& c = *crystal;
+        const bool bcc = c.lattice == DelaunayVacancyModifier::BCC;
+        const double length = c.n * c.a0;
+        const V L{length, length, 1.3 * length};
+        Points x;
+        for(auto a : sitesOf(c))
+            x.push_back({a[0],a[1],a[2]*1.3});
+        auto evaluate = [&](int layers) { return analyse(x, L, c.a0, bcc, layers, 8, cancel); };
+        auto perfect = evaluate(7);
+        ok &= check(QStringLiteral("%1 native perfect crystal").arg(c.name),
+            perfect.focus == 0 && perfect.vacancies.empty() && !perfect.extra && !perfect.links.empty(),
+            QStringLiteral("zero vacancies and cell-center neighborhood"));
+        if(bcc) {
+            x.push_back({length*0.3125,length*.5,L[2]*.5});
+            auto extra = evaluate(7);
+            ok &= check(QStringLiteral("v4 extra atom without vacancy"),
+                extra.extra == 1 && !extra.focus && extra.vacancies.empty()
+                && std::count_if(extra.nodes.begin(), extra.nodes.end(), [](auto& node){ return node.role == 3; }) == 1,
+                QStringLiteral("first extra atom is visible"));
+            x.pop_back();
+        }
+        x.erase(x.begin());
+        auto plain = evaluate(0);
+        std::reverse(x.begin(), x.end());  // Atom order must not affect site or cluster order.
+        for(int layers : {1,2,4,7}) {
+            auto result = evaluate(layers);
+            bool valid = result.focus == 1 && plain.vacancies.size() == 1 && plain.nodes.empty()
+                && plain.links.empty() && result.vacancies == plain.vacancies && result.contested == plain.contested
+                && result.sites == plain.sites && result.extra == plain.extra && result.warnings == plain.warnings;
+            int predictions = 0;
+            for(auto& node : result.nodes) {
+                if(node.role == 1) {
+                    ++predictions;
+                    valid &= node.position.delta(L).norm() < 1e-5;
+                }
+                if(node.role == 2) valid &= (layers & 4) != 0;
+            }
+            for(auto& edge : result.links)
+                valid &= (layers & (edge.type == 3 ? 1 : 1 << edge.type)) != 0;
+            valid &= predictions == ((layers & 2) ? (bcc ? 14 : 12) : 0);
+            ok &= check(QStringLiteral("%1 independent v4 layers %2").arg(c.name).arg(layers), valid,
+                QStringLiteral("%1 periodic predictions").arg(predictions));
+        }
+    }
+    return ok;
+}
+
+/// Exercise the same pipeline across mode changes.
+bool checkMLVacV4(const QUrl& url, const Crystal& crystal)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    auto classic = evaluate(url, crystal.lattice, false, 2, pipeline, node);
+    auto* mod = dynamic_object_cast<DelaunayVacancyModifier>(node->modifier());
+    if(!mod || mod->useMLVacV4() || !mod->verifyWithDelaunay())
+        return false;
+    auto frame = [&](int index, bool interactive = false) {
+        return pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(index), true, interactive)).blockForResult();
+    };
+    mod->setUseMLVacV4(true);
+    auto combined = frame(2);
+    const auto* sites = combined.expectObject<Particles>();
+    bool ok = check(QStringLiteral("v4 first-neighbor pair"),
+        sites->elementCount() == 2 && sites->getProperty(QStringLiteral("ML-VAC Contested"))
+        && attribute(combined, node, "DelaunayVacancy.v4.sites").toULongLong() == sitesOf(crystal).size()
+        && attribute(combined, node, "DelaunayVacancy.v4.extra").toLongLong() == 0
+        && attribute(combined, node, "DelaunayVacancy.v4.balance").toLongLong() == 2
+        && attribute(combined, node, "DelaunayVacancy.v4.certain").toBool()
+        && attribute(combined, node, "DelaunayVacancy.v4.verified").toBool()
+        && attribute(combined, node, "DelaunayVacancy.v4.matched").toLongLong() == 2
+        && attribute(combined, node, "DelaunayVacancy.cluster_count").toLongLong() == 1, combined.status().text());
+
+    mod->setVerifyWithDelaunay(false);
+    auto preview = frame(2, true);
+    ok &= check(QStringLiteral("v4 verification cache"),
+        !preview.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.verified")).isValid(), preview.status().text());
+    mod->setLatticeConstant(crystal.a0);
+    const auto patchId = QStringLiteral("mlvac-v4-neighborhood");
+    const auto plain = frame(1);
+    mod->setShowV4Bonds(true);
+    mod->setShowV4Predictions(true);
+    mod->setShowV4Assignments(true);
+    mod->setV4Focus(2);
+    auto illustrated = frame(1);
+    const auto* patch = illustrated.getObjectBy<Particles>(node, patchId);
+    const int expected = crystal.lattice == DelaunayVacancyModifier::BCC ? 14 : 12;
+    ok &= check(QStringLiteral("v4 single vacancy neighborhood"),
+        patch && patch->bonds() && patch->getProperty(QStringLiteral("Lattice Site"))
+        && patch->getProperty(QStringLiteral("Reciprocal Neighbors"))
+        && patch->bonds()->getProperty(QStringLiteral("ML-VAC Link"))
+        && illustrated.expectObject<Particles>()->elementCount() == 1
+        && BufferReadAccess<Point3>(plain.expectObject<Particles>()->expectProperty(Particles::PositionProperty))[0]
+            == BufferReadAccess<Point3>(illustrated.expectObject<Particles>()->expectProperty(Particles::PositionProperty))[0]
+        && attribute(illustrated, node, "DelaunayVacancy.v4.focus").toInt() == 1
+        && attribute(illustrated, node, "DelaunayVacancy.v4.local_bonds").toInt() > 0
+        && attribute(illustrated, node, "DelaunayVacancy.v4.predictions").toInt() == expected
+        && attribute(illustrated, node, "DelaunayVacancy.v4.assignments").toInt() > 0, illustrated.status().text());
+    ok &= checkNeighborhoodRendering(illustrated, pipeline, patch);
+    auto stretched = frame(7);
+    patch = stretched.getObjectBy<Particles>(node, patchId);
+    bool periodic = false, valid = true;
+    if(patch && patch->bonds()) {
+        const auto* links = patch->bonds();
+        BufferReadAccess<Point3> pos(patch->expectProperty(Particles::PositionProperty));
+        BufferReadAccess<ParticleIndexPair> pairs(links->expectProperty(Bonds::TopologyProperty));
+        BufferReadAccess<Vector3I> shifts(links->expectProperty(Bonds::PeriodicImageProperty));
+        const auto& cell = stretched.expectObject<SimulationCell>()->cellMatrix();
+        for(size_t i = 0; i < links->elementCount(); ++i) {
+            Vector3 d = pos[pairs[i][1]] - pos[pairs[i][0]];
+            for(int axis = 0; axis < 3; ++axis)
+                d[axis] += shifts[i][axis] * cell(axis, axis);
+            periodic |= shifts[i] != Vector3I::Zero();
+            valid &= d.length() < 1.5 * crystal.a0;
+        }
+    }
+    ok &= check(QStringLiteral("v4 periodic neighborhood"),
+        valid && periodic && attribute(stretched, node, "DelaunayVacancy.v4.focus").toInt() == 2, stretched.status().text());
+    ok &= check(QStringLiteral("v4 stretched periodic 2NN pair"),
+        attribute(stretched, node, "DelaunayVacancy.vacancy_count").toLongLong() == 2
+        && attribute(stretched, node, "DelaunayVacancy.cluster_count").toLongLong() == 1
+        && std::abs(attribute(stretched, node, "DelaunayVacancy.v4.scale_z").toDouble() * 1.3 - 1) < 0.01
+        && !stretched.getAttributeValue(node, QStringLiteral("DelaunayVacancy.void_count")).isValid(), stretched.status().text());
+    mod->setLatticeConstant(0);
+    mod->setShowVoidCenters(true);
+    mod->setOutputVacancySites(false);
+    auto atoms = frame(6);
+    ok &= check(QStringLiteral("v4 atom mapping and centers"),
+        atoms.expectObject<Particles>()->elementCount() == sitesOf(crystal).size() - 2
+        && atoms.expectObject<Particles>()->getProperty(QStringLiteral("Delaunay Vacancy Count"))
+        && atoms.getObjectBy<Particles>(node, QStringLiteral("delaunay-void-centers"))
+        && attribute(atoms, node, "DelaunayVacancy.vacancy_count").toLongLong() == 2
+        && !atoms.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.verified")).isValid(), atoms.status().text());
+    patch = atoms.getObjectBy<Particles>(node, patchId);
+    ok &= check(QStringLiteral("v4 separate vacancy marker"),
+        patch && patch->elementCount() && BufferReadAccess<int32_t>(
+            patch->getProperty(QStringLiteral("ML-VAC Role")))[patch->elementCount() - 1] == 4, atoms.status().text());
+    mod->setOutputVacancySites(true);
+    mod->setShowVoidCenters(false);
+    mod->setShowV4Bonds(false);
+    mod->setShowV4Assignments(false);
+    mod->setShowV4Predictions(false);
+    auto hidden = frame(6);
+    ok &= check(QStringLiteral("v4 neighborhood disabled"),
+        !hidden.getObjectBy<Particles>(node, patchId)
+        && !hidden.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.focus")).isValid(), hidden.status().text());
+    mod->setShowV4Bonds(true);
+    mod->setUseMLVacV4(false);
+    auto restored = frame(2);
+    ok &= check(QStringLiteral("classic voids after v4"),
+        !restored.getObjectBy<Particles>(node, patchId) && !mod->refineWithLocalLattice() && !restored.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.sites")).isValid()
+        && !restored.getAttributeValue(node, QStringLiteral("DelaunayVacancy.vacancy_count")).isValid()
+        && attribute(restored, node, "DelaunayVacancy.void_count") == attribute(classic, node, "DelaunayVacancy.void_count"),
+        restored.status().text());
+    return ok;
 }
 
 /// A single pipeline should estimate the constant again when a frame has a different lattice scale.
@@ -370,6 +616,35 @@ bool checkAtomProperties(const QUrl& url, const Crystal& crystal, int frame, siz
     return check(QStringLiteral("%1 per-atom analysis on frame %2").arg(crystal.name).arg(frame),
         matches && (expectedSites ? acrossBoundary > 0 : centerPositions.size() == 0),
         QStringLiteral("%1 original atoms, %2 linked across a periodic boundary").arg(atomPositions.size()).arg(acrossBoundary));
+}
+
+/// Checks that the cluster size chart of a frame is written to a text file, one row per bar.
+bool checkClusterChartExport(const QUrl& url, const Crystal& crystal, int frame, const QStringList& expectedRows)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    const PipelineFlowState state = evaluate(url, crystal.lattice, true, frame, pipeline, node);
+    const auto* table = state.getObjectBy<DataTable>(node, QStringLiteral("delaunay-vacancy-clusters"));
+    if(!table)
+        return check(QStringLiteral("%1 cluster chart export").arg(crystal.name), false, QStringLiteral("missing table"));
+    const QString path = url.toLocalFile() + QStringLiteral(".clusters.txt");
+    auto exporter = OORef<DataTableExporter>::create();
+    exporter->setSceneToExport(OORef<Scene>::create());
+    exporter->setPipelineToExport(pipeline);
+    exporter->setExportTrajectory(true);
+    exporter->setStartFrame(frame);
+    exporter->setEndFrame(frame);
+    exporter->setOutputFilename(path);
+    exporter->setDataObjectToExport(DataObjectReference(&DataTable::OOClass(), table->identifier(), table->title()));
+    exporter->performExport().waitForFinished();
+    QFile file(path);
+    if(!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return check(QStringLiteral("%1 cluster chart export").arg(crystal.name), false, QStringLiteral("no output file"));
+    QStringList rows;
+    for(const QString& line : QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts))
+        if(!line.startsWith(QLatin1Char('#')))
+            rows << line.trimmed();
+    return check(QStringLiteral("%1 cluster chart export").arg(crystal.name), rows == expectedRows, rows.join(QStringLiteral(" | ")));
 }
 
 /// Checks periodic face uniqueness and that the visualization keeps the correct primary particle object.
@@ -613,8 +888,10 @@ void DelaunayVacancySelfTestService::registerCommandLineOptions(QCommandLinePars
         tr("Output text file of --delaunay-vacancy-run: one 'x y z cluster' line per detected vacancy (cluster ids from 1, by decreasing size)."), tr("file")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-lattice")},
         tr("Lattice assumed by --delaunay-vacancy-run: 'bcc' (default) or 'fcc'."), tr("lattice")));
+    cmdLineParser.addOption(QCommandLineOption(QStringLiteral("delaunay-vacancy-method"),
+        tr("Detector for batch runs: classic (default), v4 (Site Balance Analysis) or combined (Site Balance Analysis with Delaunay verification)."), tr("method"), QStringLiteral("classic")));
     cmdLineParser.addOption(QCommandLineOption(QStringLiteral("delaunay-vacancy-overlay"),
-        tr("Evaluate a visualization overlay in batch mode ('mesh' or 'centers')."), tr("overlay")));
+        tr("Evaluate a visualization overlay in batch mode ('mesh', 'centers' or 'v4')."), tr("overlay")));
     cmdLineParser.addOption(QCommandLineOption(QStringList{QStringLiteral("delaunay-vacancy-a0")},
         tr("Lattice constant used by --delaunay-vacancy-run (default 0 = estimate from the selected crystal template)."), tr("length")));
 }
@@ -641,6 +918,33 @@ void DelaunayVacancySelfTestService::applicationStarted()
     bool ok = false;
     try {
         ok = runTest();
+        // Only evaluate the self-contained v4 example when requested explicitly.
+        // Legacy scenes can contain external sources that are no longer available.
+        const bool demo = parser.value(QStringLiteral("delaunay-vacancy-overlay")) == QStringLiteral("v4");
+        if(!parser.positionalArguments().empty() && parser.positionalArguments().front().endsWith(QStringLiteral(".kink"))) {
+            int found = 0;
+            if(Scene* scene = this_task::ui()->datasetContainer().activeScene()) {
+                scene->visitPipelines([&](SceneNode* item) {
+                    for(auto* node = dynamic_object_cast<ModificationNode>(item->pipeline()->head()); node;
+                        node = dynamic_object_cast<ModificationNode>(node->input())) {
+                        if(auto* mod = dynamic_object_cast<DelaunayVacancyModifier>(node->modifier())) {
+                            ++found;
+                            if(demo) {
+                                auto state = item->pipeline()->evaluatePipeline(
+                                    PipelineEvaluationRequest(AnimationTime::fromFrame(0), true, false)).blockForResult();
+                                auto* patch = state.getObjectBy<Particles>(node, QStringLiteral("mlvac-v4-neighborhood"));
+                                ok &= mod->useMLVacV4() && state.expectObject<Particles>()->elementCount() == 1
+                                    && attribute(state, node, "DelaunayVacancy.v4.predictions").toInt() == 14
+                                    && checkNeighborhoodRendering(state, item->pipeline(), patch);
+                            }
+                            else ok &= !mod->useMLVacV4() && mod->verifyWithDelaunay();
+                        }
+                    }
+                    return true;
+                });
+            }
+            ok &= check(demo ? QStringLiteral("native v4 demo") : QStringLiteral("legacy Delaunay scene"), found > 0 && ok, QString::number(found));
+        }
     }
     catch(const Exception& ex) {
         qCritical().noquote() << "Delaunay vacancy self-test: FAILED with an exception:";
@@ -688,9 +992,22 @@ void DelaunayVacancySelfTestService::runBatch(const QCommandLineParser& parser)
             throw Exception(tr("--delaunay-vacancy-a0 must be a non-negative number."));
         mod->setLatticeConstant(a0);
     }
+    const QString method = parser.value(QStringLiteral("delaunay-vacancy-method"));
+    if(method != QStringLiteral("classic") && method != QStringLiteral("v4") && method != QStringLiteral("combined"))
+        throw Exception(tr("Unknown vacancy method. Choose classic, v4 or combined."));
+    mod->setUseMLVacV4(method != QStringLiteral("classic"));
+    mod->setVerifyWithDelaunay(method == QStringLiteral("combined"));
     const QString overlay = parser.value(QStringLiteral("delaunay-vacancy-overlay"));
-    if(parser.isSet(QStringLiteral("delaunay-vacancy-overlay")) && overlay != QStringLiteral("mesh") && overlay != QStringLiteral("centers"))
-        throw Exception(tr("--delaunay-vacancy-overlay must be 'mesh' or 'centers'."));
+    if(parser.isSet(QStringLiteral("delaunay-vacancy-overlay")) && overlay != QStringLiteral("mesh") && overlay != QStringLiteral("centers")
+        && overlay != QStringLiteral("v4"))
+        throw Exception(tr("--delaunay-vacancy-overlay must be 'mesh', 'centers' or 'v4'."));
+    if(overlay == QStringLiteral("v4")) {
+        if(!mod->useMLVacV4())
+            throw Exception(tr("The v4 overlay requires the v4 or combined method."));
+        mod->setShowV4Bonds(true);
+        mod->setShowV4Predictions(true);
+        mod->setShowV4Assignments(true);
+    }
     mod->setShowDelaunayMesh(overlay == QStringLiteral("mesh"));
     mod->setShowVoidCenters(overlay == QStringLiteral("centers"));
     ModificationNode* node = pipeline->applyModifier(AnimationTime::fromFrame(0), false, mod);
@@ -700,6 +1017,17 @@ void DelaunayVacancySelfTestService::runBatch(const QCommandLineParser& parser)
     const int lastFrame = std::max(0, source->numberOfSourceFrames() - 1);
     PipelineFlowState state = pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(lastFrame), true, false)).blockForResult();
     const qint64 evaluationMillis = timer.elapsed();
+    if(state.status().type() == PipelineStatus::Error)
+        throw Exception(state.status().text());
+    if(mod->useMLVacV4()) {
+        qInfo().noquote() << state.status().text();
+        for(const auto& key : {"sites", "extra", "balance", "certain", "warning_count", "delaunay_count", "matched", "verified",
+                              "focus", "local_bonds", "predictions", "assignments"}) {
+            const auto value = state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.") + QLatin1String(key));
+            if(value.isValid())
+                qInfo().noquote() << key << "=" << value.toString();
+        }
+    }
     if(mod->showDelaunayMesh()) {
         const auto* mesh = state.getObjectBy<SurfaceMesh>(node, QStringLiteral("delaunay-tetrahedral-mesh"));
         if(!mesh)
@@ -724,9 +1052,14 @@ void DelaunayVacancySelfTestService::runBatch(const QCommandLineParser& parser)
     if(!file.open(QIODevice::WriteOnly | QIODevice::Text))
         throw Exception(tr("Cannot write %1").arg(file.fileName()));
     QTextStream out(&file);
-    out.setRealNumberPrecision(8);
+    out.setRealNumberPrecision(std::numeric_limits<FloatType>::max_digits10);
     for(size_t i = 0; i < pos.size(); i++)
         out << pos[i].x() << " " << pos[i].y() << " " << pos[i].z() << " " << cluster[i] << "\n";
+    out.flush();
+    if(out.status() != QTextStream::Ok || !file.flush())
+        throw Exception(tr("Failed to write detected sites to %1.").arg(file.fileName()));
+    if(mod->useMLVacV4())
+        return;
     qInfo().noquote() << "Delaunay vacancy: frame" << lastFrame << "->" << pos.size() << "vacancies,"
         << state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.cluster_count")).toLongLong() << "clusters,"
         << "in_domain" << state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.in_domain")).toBool()
@@ -743,7 +1076,9 @@ bool DelaunayVacancySelfTestService::runTest()
     if(!dir.isValid())
         throw Exception(QStringLiteral("Cannot create a temporary directory."));
 
-    bool ok = true;
+    bool ok = checkSavedMode();
+    if(StandaloneApplication::instance()->cmdLineParser().value(QStringLiteral("delaunay-vacancy-method")) == QStringLiteral("combined"))
+        ok &= checkNativeV4();
     for(const Crystal* c : {&BCC_FE, &FCC_CU}) {
         // Positions in units of a0. The divacancy removes a site and its first neighbor.
         const double d1 = (c->lattice == DelaunayVacancyModifier::BCC) ? 0.5 : 0.5;
@@ -758,10 +1093,13 @@ bool DelaunayVacancySelfTestService::runTest()
             {"second-neighbor divacancy", {{2.0, 2.0, 2.0}, {3.0, 2.0, 2.0}}},
             {"third-neighbor pair", {{2.0, 2.0, 2.0}, third}},
             {"vacancies near periodic boundary", {{0.0, 0.0, 0.0}, {3.0, 3.0, 3.0}}},
+            {"stretched periodic pair", {{2., 2., 0.}, {2., 2., c->n - 1.}}, 1., 1.3},
         };
         const QString path = dir.filePath(QStringLiteral("delaunay_vacancy_test_%1.dump").arg(c->n));
         writeDump(path, *c, cases);
         const QUrl url = QUrl::fromLocalFile(path);
+        if(StandaloneApplication::instance()->cmdLineParser().value(QStringLiteral("delaunay-vacancy-method")) == QStringLiteral("combined"))
+            ok &= checkMLVacV4(url, *c);
         ok &= checkCase(url, *c, cases[0], 0, true, 0, 0);
         ok &= checkCase(url, *c, cases[1], 1, true, 1, 1);
         ok &= checkCase(url, *c, cases[1], 1, false, 1, 1);
@@ -769,6 +1107,10 @@ bool DelaunayVacancySelfTestService::runTest()
         ok &= checkCase(url, *c, cases[3], 3, true, 3, 3);
         ok &= checkCase(url, *c, cases[4], 4, true, 2, 1);
         ok &= checkCase(url, *c, cases[5], 5, true, 2, 2);
+        // Rows are "vacancies per cluster, clusters", including sizes that do not occur.
+        ok &= checkClusterChartExport(url, *c, 2, {QStringLiteral("1 0"), QStringLiteral("2 1")});
+        ok &= checkClusterChartExport(url, *c, 3, {QStringLiteral("1 3")});
+        ok &= checkClusterChartExport(url, *c, 0, {});
         ok &= checkAtomProperties(url, *c, 0, 0);
         ok &= checkAtomProperties(url, *c, 6, 2);
         ok &= checkVisualization(url, *c, false);

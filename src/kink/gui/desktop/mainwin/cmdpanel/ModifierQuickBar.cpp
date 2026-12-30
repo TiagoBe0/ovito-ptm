@@ -42,7 +42,7 @@ const ModifierShortcut modifierShortcuts[] = {
     { "DislocationAnalysisModifier", "DXA", "dxa dislocation dislocacion dislocaciones burgers" },
     { "PolyhedralTemplateMatchingModifier", "PTM", "ptm structure estructura" },
     { "WignerSeitzAnalysisModifier", "WS", "ws wigner seitz vacancy vacancies vacancia vacancias interstitial intersticial frenkel" },
-    { "DelaunayVacancyModifier", "Delaunay", "delaunay vacancy vacancies vacancia vacancias cluster clusters cascada cascade sin referencia reference-free" },
+    { "DelaunayVacancyModifier", "Delaunay", "delaunay ml-vac mlvac v4 sba site balance vacancy vacancies vacancia vacancias cluster clusters cascada cascade sin referencia reference-free" },
     { "CSaranshDefectModifier", "CSaransh", "csaransh vacancy vacancies vacancia vacancias interstitial intersticial frenkel cascada cascade bcc sin referencia reference-free" },
     { "CoordinationAnalysisModifier", "CN", "cn coordination coordinacion rdf radial" },
     { "CommonNeighborAnalysisModifier", "CNA", "cna a-cna structure estructura" },

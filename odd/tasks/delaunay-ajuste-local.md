@@ -1,14 +1,53 @@
 # Delaunay con ajuste de red local
 
+> **Próximo paso (30/12/2026):** llevar a Kink la elección automática de modo y el modo local de `delaunayvac` 0.3.1. Plan y casos de prueba en [delaunay-sba-modos.md](delaunay-sba-modos.md).
+
 ## Pedido
 
 > «necesito que implementemos el metodo delaunay con ajuste local de lattice que estamos estudiando en Documents/ML-VAC. Probe el delaunay actual de este ovito pero da cualquier cosa.»
 >
 > «Planifiquemos bien la implementacion.»
 
-## Estado
+## Estado al 29 de diciembre de 2026
 
-Plan de revisión e implementación; no se modificó el algoritmo todavía. Kink ya tiene `DelaunayVacancyModifier` con refinamiento local, así que el trabajo debe comenzar por explicar la divergencia con la referencia de ML-VAC y reproducirla; no asumir que falta implementar la idea.
+El [modificador](../../src/kink/particles/modifier/analysis/vacancy/DelaunayVacancyModifier.cpp) permite elegir entre el detector clásico y **Site Balance Analysis (SBA)**, nombre elegido por Santi el 29 de diciembre de 2026 para ML-VAC v4. La [guía](../../doc/manual/reference/pipelines/modifiers/delaunay_vacancy.rst) describe las opciones, dependencias y atributos. Las notas de diciembre sobre el ajuste local describen el modo clásico.
+
+### Visualización local de SBA (v4) · 29 de diciembre de 2026
+
+Abrir [ML-VAC-v4-BCC.kink](../../research/vacancy_analysis/datasets/ML-VAC-v4-BCC.kink) y seleccionar **Vacancy analysis (Delaunay)**. La escena guarda 1023 átomos de Fe BCC en una celda periódica de 8 × 8 × 8, con a₀ = 2,862 Å, desplazamientos sintéticos y una vacancia en el centro. No necesita un dump externo. Para abrirla desde la raíz del proyecto se puede usar
+
+```bash
+build-release/bin/kink research/vacancy_analysis/datasets/ML-VAC-v4-BCC.kink
+```
+
+En **SBA neighborhood**, apagar **Reciprocal bonds** para aislar las 14 direcciones naranjas que convergen en la vacancia verde. Volver a activarlo para ver en cian el árbol con el que se numeran los sitios. Encender **Atom–site assignments** para ver los sitios ajustados en violeta. Los desplazamientos conservan su escala. El radio es 1,5 a₀ en coordenadas corregidas. **Vacancy number** elige la fila de v4 en cada cuadro, desde 1. En batch se pueden evaluar las tres capas con `--delaunay-vacancy-overlay v4` junto con el método `v4` o `combined`. El archivo de sitios sigue conteniendo únicamente los resultados del detector.
+
+### Revisión de v4
+
+El [núcleo C++](../../src/kink/particles/modifier/analysis/vacancy/MLVacCrystal.cpp) implementa la numeración y el ajuste de ML-VAC `afafe0a9`. El [adaptador](../../src/kink/particles/modifier/analysis/vacancy/MLVacV4.cpp) convierte las coordenadas y publica la geometría directamente en Kink. El verificador usa Geogram y los cortes en Å de ML-VAC. El cálculo funciona sin intérprete, archivos temporales ni paquetes externos. El muestreo del factor de estructura usa una semilla fija. Si el vecino 64 pertenece a una capa equidistante, se considera la capa completa para comparar el ajuste rígido con el afín. El ajuste ponderado mantiene los 64 más próximos. El criterio de agrupación bajo deformación sigue `cascade_methods.py`. Para agrupar, Kink estima la escala de cada eje con los picos {200} de la propia muestra y transforma la celda y las vacancias al mismo sistema. La comparación entre detectores usa las posiciones ya restituidas al cuadro original.
+
+**Error reproducido.** En la cascada Fe BCC `E01keV_N25/run_01` al estirar z un 30 %, Kink separaba cinco vacancias en cinco grupos. El corte de segundos vecinos se aplicaba en la caja estirada. Con la corrección hay un par y tres sitios aislados. En Ni FCC `E01keV_N20`, al comprimir `run_01` un 30 % quedan cuatro grupos para seis vacancias. Al estirar `run_16` un 30 % quedan seis grupos para ocho vacancias. El validador compara cada par de identificadores después de emparejar las posiciones por distancia periódica.
+
+**Alcance de las 720 configuraciones.** Con las vacancias archivadas y las dimensiones conocidas de la caja, la diferencia de agrupación respecto de la caja sin deformar afectaba a 53 casos de Fe en tracción, 18 de Ni en tracción y 51 de Ni en compresión. Al pasar a la escala de equilibrio se anula en los 720 casos. Esta comprobación geométrica no vuelve a estimar los picos ni a ejecutar el detector. El ensayo desde los átomos sí lo hace en las tres cascadas anteriores y ocho cuadros de onda.
+
+**Robustez.** Kink comprueba el balance antes de publicar los sitios y conserva el resultado de v4 ante una excepción del verificador. Las pruebas nativas incluyen corte estricto de 1,2 Å, emparejamiento uno a uno, celdas deformadas, átomo extra sin vacancias, combinaciones de capas y renderizado.
+
+### Reproducción en Linux
+
+Desde la raíz del repositorio, con la compilación ya configurada, ejecutar
+
+```bash
+cmake --build build-release -j3
+ctest --test-dir build-release --output-on-failure
+env PATH=/nonexistent build-release/bin/kink --nogui --delaunay-vacancy-selftest --delaunay-vacancy-method combined --delaunay-vacancy-overlay v4 research/vacancy_analysis/datasets/ML-VAC-v4-BCC.kink
+```
+
+La prueba de compatibilidad admite una escena clásica como argumento posicional sin evaluar sus fuentes. La comparación externa requiere el proyecto vecino ML-VAC y un entorno con NumPy y SciPy para leer los archivos históricos. El programa de validación ejecuta Kink con una ruta de búsqueda vacía de programas.
+
+```bash
+build-release/bin/kink --nogui --delaunay-vacancy-selftest --delaunay-vacancy-method combined ../ML-VAC/ovito_0a30strain_delaunay.kink
+"$HOME/miniconda3/bin/python3" -B research/vacancy_analysis/scripts/validate_ml_vac_v4.py --audit-archive
+```
 
 ## Hallazgos iniciales
 

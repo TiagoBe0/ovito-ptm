@@ -26,6 +26,8 @@
 #include <kink/particles/util/CutoffNeighborFinder.h>
 #include <kink/particles/objects/Particles.h>
 #include <kink/particles/objects/ParticlesVis.h>
+#include <kink/particles/objects/Bonds.h>
+#include <kink/particles/objects/BondsVis.h>
 #include <kink/mesh/surface/SurfaceMesh.h>
 #include <kink/mesh/surface/SurfaceMeshBuilder.h>
 #include <kink/mesh/surface/SurfaceMeshVis.h>
@@ -35,6 +37,7 @@
 #include <kink/core/dataset/pipeline/ModificationNode.h>
 #include <kink/core/utilities/units/UnitsManager.h>
 #include "DelaunayVacancyModifier.h"
+#include "MLVacV4.h"
 
 #include <array>
 #include <map>
@@ -47,10 +50,21 @@ namespace Kink {
 
 IMPLEMENT_CREATABLE_KINK_CLASS(DelaunayVacancyModifier);
 KINK_CLASSINFO(DelaunayVacancyModifier, "DisplayName", "Vacancy analysis (Delaunay)");
-KINK_CLASSINFO(DelaunayVacancyModifier, "Description", "Detect vacancies without a reference configuration from Delaunay voids and a locally fitted lattice.");
+KINK_CLASSINFO(DelaunayVacancyModifier, "Description", "Detect vacancies without a reference configuration using Delaunay voids and a local lattice fit, or Site Balance Analysis (SBA).");
 KINK_CLASSINFO(DelaunayVacancyModifier, "ModifierCategory", "Analysis");
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, lattice);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, latticeConstant);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, useMLVacV4);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, verifyWithDelaunay);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showV4Bonds);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showV4Predictions);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showV4Assignments);
+DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, v4Focus);
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, showV4Bonds, "Reciprocal bonds");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, showV4Predictions, "Missing neighbors");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, showV4Assignments, "Atom–site assignments");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, v4Focus, "Vacancy number");
+SET_PROPERTY_FIELD_UNITS_AND_MINIMUM(DelaunayVacancyModifier, v4Focus, IntegerParameterUnit, 1);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, refineWithLocalLattice);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, outputVacancySites);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showDelaunayMesh);
@@ -58,8 +72,12 @@ DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, showVoidCenters);
 DEFINE_PROPERTY_FIELD(DelaunayVacancyModifier, voidCenterMarkerRadius);
 DEFINE_REFERENCE_FIELD(DelaunayVacancyModifier, delaunayMeshVis);
 DEFINE_REFERENCE_FIELD(DelaunayVacancyModifier, voidCentersVis);
+DEFINE_REFERENCE_FIELD(DelaunayVacancyModifier, v4MarkersVis);
+DEFINE_REFERENCE_FIELD(DelaunayVacancyModifier, v4LinksVis);
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, lattice, "Lattice");
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, latticeConstant, "Lattice constant (0 = auto)");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, useMLVacV4, "Use Site Balance Analysis (SBA)");
+SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, verifyWithDelaunay, "Verify SBA sites with Delaunay");
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, refineWithLocalLattice, "Separate vacancy clusters (local lattice fit)");
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, outputVacancySites, "Replace atoms with detected sites");
 SET_PROPERTY_FIELD_LABEL(DelaunayVacancyModifier, showDelaunayMesh, "Show Delaunay tetrahedral mesh");
@@ -81,11 +99,35 @@ void DelaunayVacancyModifier::initializeObject(ObjectInitializationFlags flags)
         delaunayMeshVis()->setObjectTitle(tr("Delaunay tetrahedral mesh"));
         setVoidCentersVis(OORef<ParticlesVis>::create(flags));
         voidCentersVis()->setDefaultParticleRadius(FloatType(0.25));
+        initializeNeighborhoodVis(flags);
     }
+}
+
+void DelaunayVacancyModifier::initializeNeighborhoodVis(ObjectInitializationFlags flags)
+{
+    if(!v4MarkersVis()) {
+        setV4MarkersVis(OORef<ParticlesVis>::create(flags));
+        v4MarkersVis()->setObjectTitle(tr("SBA local sites"));
+    }
+    if(!v4LinksVis()) {
+        setV4LinksVis(OORef<BondsVis>::create(flags));
+        v4LinksVis()->setObjectTitle(tr("SBA local links"));
+    }
+}
+
+void DelaunayVacancyModifier::loadFromStreamComplete(ObjectLoadStream& stream)
+{
+    Modifier::loadFromStreamComplete(stream);
+    // Scenes predating the neighborhood view have neither visual element.
+    initializeNeighborhoodVis({});
 }
 
 void DelaunayVacancyModifier::replaceVisualElement(DataVis* visElement, const std::function<OORef<DataVis>(const QString&)>& getReplacement)
 {
+    if(v4MarkersVis() == visElement)
+        setV4MarkersVis(static_object_cast<ParticlesVis>(getReplacement(tr("SBA local sites"))));
+    if(v4LinksVis() == visElement)
+        setV4LinksVis(static_object_cast<BondsVis>(getReplacement(tr("SBA local links"))));
     if(delaunayMeshVis() == visElement)
         setDelaunayMeshVis(static_object_cast<SurfaceMeshVis>(getReplacement(tr("Delaunay tetrahedral mesh"))));
     if(voidCentersVis() == visElement)
@@ -136,10 +178,15 @@ struct DetectionParams
     DelaunayVacancyModifier::LatticeType lattice;
     FloatType a0;
     bool refine;
+    bool v4;
+    bool verify;
+    bool needGeometry;
+    MLVacV4View view;
 };
 
 struct DetectionResult
 {
+    std::optional<MLVacV4Result> v4;
     std::vector<Point3> sites;  ///< Detected vacancy positions (wrapped into the cell).
     std::vector<Point3> voidCenters; ///< Circumcenters of distinct empty spheres above the lattice-dependent threshold.
     std::vector<FloatType> voidCenterSphereRadii; ///< Circumsphere radius associated with each exported center.
@@ -383,8 +430,27 @@ void clusterSites(const SimulationCellData& cell, FloatType a0, const LatticeInf
     std::vector<size_t> parent(n);
     std::iota(parent.begin(), parent.end(), size_t(0));
     auto findRoot = [&](size_t i) { while(parent[i] != i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-    ConstPropertyPtr siteProperty = makePositionProperty(result.sites);
-    CutoffNeighborFinder finder(FloatType(0.5) * (1 + lat.nn3Distance) * a0, siteProperty, cell, {});
+    // Classify neighbors at the equilibrium lattice scale. Keep the exported positions
+    // and atom-to-vacancy distances in the original simulation coordinates.
+    SimulationCellData clusterCell = cell;
+    ConstPropertyPtr siteProperty;
+    if(result.v4) {
+        const auto& scale = result.v4->scale;
+        Point3 size;
+        for(int dim = 0; dim < 3; ++dim)
+            size[dim] = cell.cellMatrix()(dim, dim) * scale[dim];
+        clusterCell = SimulationCellData(Box3(Point3::Origin(), size));
+        clusterCell.setPbcFlags(cell.pbcFlags());
+        std::vector<Point3> rescaled = result.sites;
+        for(auto& site : rescaled)
+            for(int dim = 0; dim < 3; ++dim)
+                site[dim] = (site[dim] - cell.cellMatrix()(dim, 3)) * scale[dim];
+        siteProperty = makePositionProperty(rescaled);
+    }
+    else {
+        siteProperty = makePositionProperty(result.sites);
+    }
+    CutoffNeighborFinder finder(FloatType(0.5) * (1 + lat.nn3Distance) * a0, siteProperty, clusterCell, {});
     for(size_t i = 0; i < n; i++) {
         for(CutoffNeighborFinder::Query q(finder, i); !q.atEnd(); q.next())
             parent[findRoot(i)] = findRoot(q.current());
@@ -421,7 +487,7 @@ void checkDomain(const BufferReadAccess<Point3>& positions, const ConstPropertyP
         result.domainProblems.push_back(DelaunayVacancyModifier::tr("the cell is not periodic in all directions (free surfaces produce spurious voids)"));
     else {
         result.a0Box = std::cbrt(lat.numBasis * cell.volume3D() / positions.size());
-        if(std::abs(result.a0Box / a0 - 1) >= DOMAIN_A0_TOLERANCE)
+        if(!result.v4 && std::abs(result.a0Box / a0 - 1) >= DOMAIN_A0_TOLERANCE)
             result.domainProblems.push_back(DelaunayVacancyModifier::tr("the lattice constant from the cell volume (%1) differs from a0 (%2) by %3% or more")
                 .arg(result.a0Box).arg(a0).arg(DOMAIN_A0_TOLERANCE * 100));
     }
@@ -440,7 +506,7 @@ void checkDomain(const BufferReadAccess<Point3>& positions, const ConstPropertyP
             matching++;
     }
     result.latticeFraction = positions.size() ? (FloatType)matching / positions.size() : 0;
-    if(result.latticeFraction < DOMAIN_MIN_FRACTION)
+    if(!result.v4 && result.latticeFraction < DOMAIN_MIN_FRACTION)
         result.domainProblems.push_back(DelaunayVacancyModifier::tr("only %1% of the atoms have the coordination of the assumed lattice (minimum %2%)")
             .arg(result.latticeFraction * 100, 0, 'f', 1).arg(DOMAIN_MIN_FRACTION * 100, 0, 'f', 0));
 }
@@ -596,7 +662,13 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
     const LatticeInfo lat = latticeInfo(params.lattice);
 
     DetectionResult result;
-    const bool meshOnly = mesh && params.a0 == 0 && positions.size() <= (size_t)lat.coordination;
+    if(params.v4 && params.a0 == 0) {
+        // Validate positions before passing them to PTM or the neighbor finder.
+        for(const Point3& p : positions)
+            if(!std::isfinite(p.x()) || !std::isfinite(p.y()) || !std::isfinite(p.z()))
+                throw Exception(DelaunayVacancyModifier::tr("Site Balance Analysis requires finite atomic positions."));
+    }
+    const bool meshOnly = !params.v4 && mesh && params.a0 == 0 && positions.size() <= (size_t)lat.coordination;
     if(meshOnly) {
         result.domainProblems.push_back(DelaunayVacancyModifier::tr("too few particles to estimate a0; only the mesh was computed"));
     }
@@ -617,6 +689,16 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
         }
     }
     const FloatType a0 = result.a0;
+    if(params.v4) {
+        if(!(a0 > 0))
+            throw Exception(DelaunayVacancyModifier::tr("Site Balance Analysis needs a positive lattice constant."));
+        progress.setText(DelaunayVacancyModifier::tr("Numbering crystal sites (Site Balance Analysis)"));
+        result.v4 = runMLVacV4(positions, cell, a0, params.lattice == DelaunayVacancyModifier::BCC, params.verify, result.sites, params.view, progress);
+        clusterSites(cell, a0, lat, result);
+        if(!params.needGeometry)
+            return result;
+        progress.setText(DelaunayVacancyModifier::tr("Computing Delaunay geometry"));
+    }
     if(!meshOnly && !(a0 > 0)) {
         result.domainProblems.push_back(DelaunayVacancyModifier::tr("could not estimate a positive lattice constant"));
         return result;
@@ -707,6 +789,9 @@ DetectionResult detectVacancies(const BufferReadAccess<Point3>& positions, const
     result.numVoids = voids.size();
     result.voidCenters = voids;
 
+    // Native geometry is only an overlay or atom annotation in v4 mode.
+    if(params.v4)
+        return result;
     if(!params.refine || voids.empty()) {
         result.sites = std::move(voids);
         clusterSites(cell, a0, lat, result);
@@ -841,18 +926,40 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
         throw Exception(tr("The void-center marker radius must be finite and nonnegative."));
 
     const Property* posProperty = particles->expectProperty(Particles::PositionProperty);
-    const bool useCenterStyleForSites = outputVacancySites() && !refineWithLocalLattice() && showVoidCenters();
+    if(useMLVacV4()) {
+        if(!simCell->isAxisAligned() || !simCell->pbcX() || !simCell->pbcY() || !simCell->pbcZ()
+            || simCell->cellMatrix()(0,0) <= 0 || simCell->cellMatrix()(1,1) <= 0 || simCell->cellMatrix()(2,2) <= 0)
+            throw Exception(tr("Site Balance Analysis requires an axis-aligned, fully periodic box with positive lengths."));
+        if(particles->elementCount() <= (lattice() == BCC ? 14u : 12u))
+            throw Exception(tr("Too few atoms for Site Balance Analysis to identify the crystal."));
+    }
+    const int layers = useMLVacV4() ? ((showV4Bonds() ? MLVacV4View::Reciprocal : 0)
+        | (showV4Predictions() ? MLVacV4View::Missing : 0) | (showV4Assignments() ? MLVacV4View::Assignment : 0)) : 0;
+    const QString viewId = QStringLiteral("mlvac-v4-neighborhood");
+    const bool reportVacancies = useMLVacV4() || refineWithLocalLattice();
+    const bool useCenterStyleForSites = outputVacancySites() && !reportVacancies && showVoidCenters();
     const bool showSeparateCenters = showVoidCenters() && !useCenterStyleForSites;
 
     // In interactive mode, do not perform a real computation. Instead, reuse old results if available in the pipeline cache.
     if(request.interactiveMode()) {
-        if(PipelineFlowState cachedState = request.modificationNode()->getCachedPipelineNodeOutput(request.time(), true)) {
+        // An obsolete v4 balance (or agreement flag) must not follow a change of frame or parameters.
+        if(PipelineFlowState cachedState = request.modificationNode()->getCachedPipelineNodeOutput(request.time(), !useMLVacV4())) {
+            const auto cached = [&](const QString& key) { return cachedState.getAttributeValue(request.modificationNode(), key); };
+            if(!cached(QStringLiteral("DelaunayVacancy.lattice_constant")).isValid()
+                || cached(QStringLiteral("DelaunayVacancy.v4.sites")).isValid() != useMLVacV4()
+                || (useMLVacV4() && cached(QStringLiteral("DelaunayVacancy.v4.check_requested")).toBool() != verifyWithDelaunay())
+                || (cached(QStringLiteral("DelaunayVacancy.lattice_constant")).toDouble() > 0
+                    && (cached(QStringLiteral("DelaunayVacancy.vacancy_count")).isValid() != reportVacancies
+                        || cached(QStringLiteral("DelaunayVacancy.atom_neighborhood_radius")).isValid() == outputVacancySites())))
+                return std::move(state);
             if(const Particles* cachedParticles = cachedState.getObject<Particles>()) {
                 if(outputVacancySites()) {
                     state.replaceObject(particles, cachedParticles);
                 }
-                else if(cachedParticles->getProperty(Particles::PositionProperty) == posProperty
-                    && cachedState.getObject<SimulationCell>() == simCell) {
+                else {
+                    if(cachedParticles->getProperty(Particles::PositionProperty) != posProperty
+                        || cachedState.getObject<SimulationCell>() != simCell)
+                        return std::move(state);
                     for(const QString& name : {atomCoordinationProperty, voidCountProperty, voidDistanceProperty, voidRadiusProperty,
                                                vacancyCountProperty, vacancyDistanceProperty, vacancyClusterProperty}) {
                         if(const Property* property = cachedParticles->getProperty(name); property && property != particles->getProperty(name))
@@ -867,6 +974,10 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
             if(showSeparateCenters) {
                 if(const Particles* cachedCenters = cachedState.getObjectBy<Particles>(request.modificationNode(), QStringLiteral("delaunay-void-centers")))
                     state.addObject(cachedCenters);
+            }
+            if(layers) {
+                if(const Particles* patch = cachedState.getObjectBy<Particles>(request.modificationNode(), viewId))
+                    state.addObject(patch);
             }
             if(const DataTable* cachedTable = cachedState.getObjectBy<DataTable>(request.modificationNode(), QStringLiteral("delaunay-vacancy-clusters")))
                 state.addObject(cachedTable);
@@ -885,6 +996,15 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
     if(showSeparateCenters)
         voidCenterParticles = state.createObjectWithVis<Particles>(QStringLiteral("delaunay-void-centers"), request.modificationNode(), voidCentersVis());
 
+    Particles* patch = nullptr;
+    if(layers) {
+        patch = state.createObjectWithVis<Particles>(viewId, request.modificationNode(), v4MarkersVis());
+        auto bonds = DataOORef<Bonds>::create(ObjectInitializationFlag::DontCreateVisElement);
+        bonds->setCreatedByNode(request.modificationNode());
+        bonds->setVisElement(v4LinksVis());
+        patch->setBonds(std::move(bonds));
+    }
+
     // Perform the calculation in a separate thread.
     return asyncLaunch([
             state = std::move(state),
@@ -895,7 +1015,9 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
             voidCenterParticles,
             centerSiteVis = useCenterStyleForSites ? OORef<ParticlesVis>(voidCentersVis()) : OORef<ParticlesVis>(),
             markerRadius = voidCenterMarkerRadius(),
-            params = DetectionParams{lattice(), latticeConstant(), refineWithLocalLattice()},
+            params = DetectionParams{lattice(), latticeConstant(), reportVacancies, useMLVacV4(), verifyWithDelaunay(),
+                                     !useMLVacV4() || showDelaunayMesh() || showVoidCenters() || !outputVacancySites(),
+                                     {layers, v4Focus(), patch, !outputVacancySites()}},
             outputSites = outputVacancySites(),
             createdByNode = request.modificationNodeWeak()]() mutable
     {
@@ -929,6 +1051,11 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
             BufferWriteAccess<int64_t, access_mode::discard_write> clusterAcc = sites->createProperty(Particles::ClusterProperty);
             std::copy(result.clusterIds.begin(), result.clusterIds.end(), clusterAcc.begin());
             clusterAcc.reset();
+            if(result.v4) {
+                BufferWriteAccess<int32_t, access_mode::discard_write> contested(
+                    sites->createProperty(DataBuffer::Uninitialized, QStringLiteral("ML-VAC Contested"), Property::Int32));
+                std::copy(result.v4->contested.begin(), result.v4->contested.end(), contested.begin());
+            }
             if(centerSiteVis) {
                 sites->setVisElement(centerSiteVis);
                 voidCenterParticles = sites.get();
@@ -943,6 +1070,14 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
                 BufferWriteAccess<ColorG, access_mode::discard_write> colorAcc = sites->createProperty(Particles::ColorProperty);
                 for(size_t i = 0; i < result.sites.size(); i++)
                     colorAcc[i] = clusterColors[result.clusterIds[i] - 1];
+                if(params.view.layers && result.v4->focus > 0) {
+                    // Keep all cluster IDs. Mark just the vacancy being explained.
+                    BufferWriteAccess<GraphicsFloatType, access_mode::discard_write> radius(sites->createProperty(Particles::RadiusProperty));
+                    std::fill(radius.begin(), radius.end(), GraphicsFloatType(0.10 * result.a0));
+                    const auto focus = result.v4->focus - 1;
+                    colorAcc[focus] = ColorG(0.04, 0.81, 0.48);
+                    radius[focus] = GraphicsFloatType(0.15 * result.a0);
+                }
                 colorAcc.reset();
             }
             state.replaceObject(particles, sites);
@@ -985,17 +1120,76 @@ Future<PipelineFlowState> DelaunayVacancyModifier::evaluateModifier(const Modifi
 
         if(params.refine && result.a0 > 0)
             state.addAttribute(QStringLiteral("DelaunayVacancy.vacancy_count"), QVariant::fromValue<qlonglong>(result.sites.size()), createdByNode);
-        state.addAttribute(QStringLiteral("DelaunayVacancy.uncovered_circumsphere_count"), QVariant::fromValue<qlonglong>(result.uncoveredCircumspheres), createdByNode);
-        if(result.a0 > 0)
-            state.addAttribute(QStringLiteral("DelaunayVacancy.void_count"), QVariant::fromValue<qlonglong>(result.numVoids), createdByNode);
+        if(params.needGeometry) {
+            state.addAttribute(QStringLiteral("DelaunayVacancy.uncovered_circumsphere_count"), QVariant::fromValue<qlonglong>(result.uncoveredCircumspheres), createdByNode);
+            if(result.a0 > 0)
+                state.addAttribute(QStringLiteral("DelaunayVacancy.void_count"), QVariant::fromValue<qlonglong>(result.numVoids), createdByNode);
+        }
         state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_constant"), QVariant::fromValue(result.a0), createdByNode);
         if(!result.a0Source.isEmpty())
             state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_constant_source"), result.a0Source, createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.cluster_count"), QVariant::fromValue<qlonglong>(result.clusterSizes.size()), createdByNode);
         state.addAttribute(QStringLiteral("DelaunayVacancy.largest_cluster_size"), QVariant::fromValue<qlonglong>(largest), createdByNode);
-        state.addAttribute(QStringLiteral("DelaunayVacancy.box_lattice_constant"), QVariant::fromValue(result.a0Box), createdByNode);
-        state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_fraction"), QVariant::fromValue(result.latticeFraction), createdByNode);
-        state.addAttribute(QStringLiteral("DelaunayVacancy.in_domain"), QVariant::fromValue(result.domainProblems.empty()), createdByNode);
+        if(params.needGeometry) {
+            state.addAttribute(QStringLiteral("DelaunayVacancy.box_lattice_constant"), QVariant::fromValue(result.a0Box), createdByNode);
+            state.addAttribute(QStringLiteral("DelaunayVacancy.lattice_fraction"), QVariant::fromValue(result.latticeFraction), createdByNode);
+        }
+        state.addAttribute(QStringLiteral("DelaunayVacancy.in_domain"), result.domainProblems.empty() && (!result.v4 || result.v4->certain), createdByNode);
+        if(result.v4) {
+            const auto& v = *result.v4;
+            auto publish = [&](const QString& key, const QVariant& value) {
+                state.addAttribute(QStringLiteral("DelaunayVacancy.v4.") + key, value, createdByNode);
+            };
+            publish(QStringLiteral("scale_x"), v.scale.x());
+            publish(QStringLiteral("scale_y"), v.scale.y());
+            publish(QStringLiteral("scale_z"), v.scale.z());
+            publish(QStringLiteral("sites"), v.sites);
+            publish(QStringLiteral("extra"), v.extra);
+            publish(QStringLiteral("balance"), v.balance);
+            publish(QStringLiteral("certain"), v.certain);
+            publish(QStringLiteral("dropped"), v.dropped);
+            publish(QStringLiteral("recombined"), v.recombined);
+            publish(QStringLiteral("warning_count"), v.warnings.size());
+            publish(QStringLiteral("warnings"), v.warnings.join(QStringLiteral("\n")));
+            publish(QStringLiteral("check_requested"), params.verify);
+            QString summary = tr("Site Balance Analysis\nVacancies: %1   Clusters: %2\nExtra atoms: %3   Sites: %4\nBalance: %5 (%6)")
+                .arg(result.sites.size()).arg(result.clusterSizes.size()).arg(v.extra).arg(v.sites).arg(v.balance)
+                .arg(v.certain ? tr("certain") : tr("uncertain"));
+            if(params.view.layers) {
+                publish(QStringLiteral("focus"), v.focus);
+                publish(QStringLiteral("local_bonds"), v.reciprocal);
+                publish(QStringLiteral("predictions"), v.predicted);
+                publish(QStringLiteral("assignments"), v.assigned);
+                summary += v.focus ? tr("\nVacancy %1 of %2").arg(v.focus).arg(result.sites.size())
+                                   : (v.extra ? tr("\nNo vacancy. Showing the first extra atom.") : tr("\nNo vacancy. Showing the cell center."));
+                if(params.view.layers & MLVacV4View::Reciprocal)
+                    summary += tr("\nReciprocal bonds: %1").arg(v.reciprocal);
+                if(params.view.layers & MLVacV4View::Missing)
+                    summary += tr("\nMissing-neighbor predictions: %1").arg(v.predicted);
+                if(params.view.layers & MLVacV4View::Assignment)
+                    summary += tr("\nLocal assignments: %1").arg(v.assigned);
+            }
+            bool warning = !v.certain || !v.warnings.empty() || !result.domainProblems.empty();
+            if(!v.checkError.isEmpty()) {
+                publish(QStringLiteral("check_error"), v.checkError);
+                summary += tr("\nDelaunay check failed: %1").arg(v.checkError);
+                warning = true;
+            }
+            else if(params.verify) {
+                publish(QStringLiteral("delaunay_count"), v.delaunay);
+                publish(QStringLiteral("matched"), v.matched);
+                publish(QStringLiteral("verified"), v.verified);
+                summary += v.verified ? tr("\nDelaunay agrees on all sites.")
+                    : tr("\nDelaunay differs: %1 vacancies, %2 matching sites. Showing SBA.").arg(v.delaunay).arg(v.matched);
+                warning |= !v.verified;
+            }
+            if(!v.warnings.empty())
+                summary += tr("\n%1 SBA warning(s). First: %2").arg(v.warnings.size()).arg(v.warnings.front());
+            if(!result.domainProblems.empty())
+                summary += QStringLiteral("\n") + result.domainProblems.join(QStringLiteral("\n"));
+            state.setStatus(PipelineStatus(warning ? PipelineStatus::Warning : PipelineStatus::Success, summary));
+            return std::move(state);
+        }
         const QString statusText = (params.refine
             ? tr("Found %1 vacancies in %2 clusters (lattice constant %3)")
             : tr("Found %1 Delaunay void centers in %2 clusters (lattice constant %3)"))

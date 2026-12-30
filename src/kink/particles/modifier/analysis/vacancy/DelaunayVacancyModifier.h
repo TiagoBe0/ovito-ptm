@@ -25,6 +25,7 @@
 
 #include <kink/particles/Particles.h>
 #include <kink/particles/objects/ParticlesVis.h>
+#include <kink/particles/objects/BondsVis.h>
 #include <kink/mesh/surface/SurfaceMeshVis.h>
 #include <kink/core/dataset/pipeline/Modifier.h>
 
@@ -33,9 +34,11 @@ namespace Kink {
 /**
  * \brief Reference-free vacancy detection based on Delaunay voids and a locally fitted lattice.
  *
- * Unlike Wigner-Seitz based analysis, this modifier needs no reference configuration, so it keeps
- * working where the original lattice sites are no longer meaningful (e.g. after a displacement
- * cascade has recrystallized with a shifted lattice). Port of detect_delaunay / detect_local_lattice
+ * Optional Site Balance Analysis (SBA, ported from ML-VAC v4) numbers the periodic crystal using reciprocal bonds. Its output is independent
+ * of the optional one-to-one comparison with the ML-VAC Delaunay detector. Both modes use the
+ * cluster and neighborhood outputs described below.
+ *
+ * The classic mode is a port of detect_delaunay / detect_local_lattice
  * from ML-VAC/software/abtem_vac/compare_methods.py:
  *   1. Delaunay tessellation of the atoms (periodic ghost layer). Every tetrahedron whose
  *      circumsphere is larger than the midpoint between the largest interstitial hole of the perfect
@@ -96,13 +99,27 @@ public:
     void initializeObject(ObjectInitializationFlags flags);
     virtual void replaceVisualElement(DataVis* visElement, const std::function<OORef<DataVis>(const QString&)>& getReplacement) override;
 
+protected:
+    void loadFromStreamComplete(ObjectLoadStream& stream) override;
+
 private:
+    void initializeNeighborhoodVis(ObjectInitializationFlags flags);
 
     /// The crystal lattice of the material.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(LatticeType{BCC}, lattice, setLattice, PROPERTY_FIELD_MEMORIZE);
 
     /// The lattice constant a0 in simulation length units. 0 = estimate from the current frame.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(FloatType{0}, latticeConstant, setLatticeConstant, PROPERTY_FIELD_MEMORIZE);
+
+    /// Number the entire periodic crystal. Older scenes retain the classic method.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, useMLVacV4, setUseMLVacV4);
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{true}, verifyWithDelaunay, setVerifyWithDelaunay);
+
+    /// Optional diagnostic layers around one vacancy, numbered in detector output order.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, showV4Bonds, setShowV4Bonds);
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, showV4Predictions, setShowV4Predictions);
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, showV4Assignments, setShowV4Assignments);
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(int{1}, v4Focus, setV4Focus);
 
     /// Separate divacancies and vacancy clusters by fitting a local lattice around each group of voids.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(bool{true}, refineWithLocalLattice, setRefineWithLocalLattice, PROPERTY_FIELD_MEMORIZE);
@@ -119,6 +136,8 @@ private:
     /// Radius of the circumcenter marker particles in simulation length units.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(FloatType{0.25}, voidCenterMarkerRadius, setVoidCenterMarkerRadius, PROPERTY_FIELD_MEMORIZE);
 
+    DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<ParticlesVis>, v4MarkersVis, setV4MarkersVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_OPEN_SUBEDITOR);
+    DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<BondsVis>, v4LinksVis, setV4LinksVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_OPEN_SUBEDITOR);
     DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<SurfaceMeshVis>, delaunayMeshVis, setDelaunayMeshVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_MEMORIZE | PROPERTY_FIELD_OPEN_SUBEDITOR);
     DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<ParticlesVis>, voidCentersVis, setVoidCentersVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_MEMORIZE | PROPERTY_FIELD_OPEN_SUBEDITOR);
 };

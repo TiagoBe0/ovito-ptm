@@ -272,6 +272,7 @@ ENDIF()
 # DelaunayVacancySelfTestService in the Particles plugin). BCC and FCC crystals with known vacancies.
 IF(NOT EMSCRIPTEN)
     ADD_TEST(NAME DelaunayVacancySelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest)
+    ADD_TEST(NAME MLVacV4SelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest --delaunay-vacancy-method combined)
 ENDIF()
 # Same test with a nonsensical lattice constant and no site output memorized as the user's defaults in the settings file, which the
 # command-line service must ignore. QSettings reads XDG_CONFIG_HOME only on Linux and macOS (Windows: registry).

@@ -37,6 +37,8 @@
 #include <kink/gui/base/mainwin/PipelineListModel.h>
 #include <kink/gui/base/mainwin/PipelineListItem.h>
 #include <kink/stdobj/gui/widgets/DataTablePlotWidget.h>
+#include <kink/stdobj/gui/io/DataTablePlotExporter.h>
+#include <kink/core/dataset/scene/Scene.h>
 #include <kink/core/app/StandaloneApplication.h>
 #include <kink/core/viewport/ViewportSettings.h>
 #include <kink/core/dataset/pipeline/ModificationNode.h>
@@ -46,6 +48,10 @@
 #include "GuiEditorsSelfTestService.h"
 
 #include <QCommandLineParser>
+#include <QCheckBox>
+#include <QImage>
+#include <QPushButton>
+#include <kink/particles/modifier/analysis/vacancy/DelaunayVacancyModifier.h>
 #include <QTextStream>
 #include <QCompleter>
 #include <QTemporaryDir>
@@ -228,6 +234,34 @@ ModificationNode* GuiEditorsSelfTestService::findNode(const QString& className) 
         node = modNode->input();
     }
     return nullptr;
+}
+
+/******************************************************************************
+* Checks the vacancy cluster chart in the editor and its export to an image file.
+******************************************************************************/
+void GuiEditorsSelfTestService::checkClusterChart(ModificationNode* node)
+{
+    PropertiesEditor* editor = findEditor(node);
+    auto* chart = editor ? editor->container()->findChild<DataTablePlotWidget*>(QStringLiteral("clusterChart")) : nullptr;
+    auto* button = editor ? editor->container()->findChild<QPushButton*>(QStringLiteral("exportClusterChart")) : nullptr;
+    const DataTable* table = chart ? chart->table() : nullptr;
+    bool ok = button && table && table->elementCount() != 0 && table->identifier() == QStringLiteral("delaunay-vacancy-clusters")
+        && button->isEnabled();
+    if(ok) {
+        const QString path = _dir.filePath(QStringLiteral("clusters.png"));
+        MainThreadOperation operation(*_ui, MainThreadOperation::Isolated);
+        auto exporter = OORef<DataTablePlotExporter>::create();
+        exporter->setOutputFilename(path);
+        exporter->setSceneToExport(_ui->datasetContainer().activeScene());
+        exporter->setPipelineToExport(_ui->mainWindow()->commandPanel()->modifyPage()->pipelineListModel()->selectedPipeline());
+        exporter->selectDefaultExportableData(_ui->datasetContainer().currentSet(), _ui->datasetContainer().activeScene());
+        exporter->setDataObjectToExport(DataObjectReference(&DataTable::OOClass(), table->identifier(), table->title()));
+        exporter->performExport().waitForFinished();
+        ok = !QImage(path).isNull();
+    }
+    _report << QStringLiteral("  %1 vacancy cluster chart and image export, %2 bars").arg(ok ? "PASS" : "FAIL", -5).arg(table ? table->elementCount() : 0);
+    if(!ok) _failures++;
+    qInfo().noquote() << _report.back();
 }
 
 /******************************************************************************
@@ -417,6 +451,37 @@ void GuiEditorsSelfTestService::tick()
                 _report << QStringLiteral("  FAIL  %1 has only the default editor, without parameter fields").arg(_steps[_current].className, -34);
                 qCritical().noquote() << _report.back();
             }
+            if(auto* dl = dynamic_object_cast<DelaunayVacancyModifier>(node->modifier())) {
+                auto* toggle = editor->container()->findChild<QCheckBox*>(QStringLiteral("useMLVacV4"));
+                auto* refine = editor->container()->findChild<QCheckBox*>(QStringLiteral("refineWithLocalLattice"));
+                auto* verify = editor->container()->findChild<QCheckBox*>(QStringLiteral("verifyWithDelaunay"));
+                auto* view = editor->container()->findChild<QWidget*>(QStringLiteral("mlvacView"));
+                auto* bonds = editor->container()->findChild<QCheckBox*>(QStringLiteral("showV4Bonds"));
+                auto* predictions = editor->container()->findChild<QCheckBox*>(QStringLiteral("showV4Predictions"));
+                auto* assignments = editor->container()->findChild<QCheckBox*>(QStringLiteral("showV4Assignments"));
+                bool ok = view && view->isHidden() && bonds && predictions && assignments
+                    && toggle && refine && verify && !toggle->isChecked() && !refine->isHidden() && verify->isHidden();
+                if(ok) {
+                    const bool original = dl->refineWithLocalLattice();
+                    toggle->click();
+                    ok = dl->useMLVacV4() && refine->isHidden() && !verify->isHidden() && verify->isChecked();
+                    verify->click();
+                    ok &= !dl->verifyWithDelaunay() && !view->isHidden();
+                    bonds->click();
+                    predictions->click();
+                    assignments->click();
+                    ok &= dl->showV4Bonds() && dl->showV4Predictions() && dl->showV4Assignments();
+                    toggle->click();
+                    ok &= view->isHidden() && !dl->useMLVacV4() && verify->isHidden() && !refine->isHidden() && dl->refineWithLocalLattice() == original;
+                }
+                if(!ok) {
+                    _failures++;
+                    _report << QStringLiteral("  FAIL  Delaunay and ML-VAC v4 mode controls");
+                    qCritical().noquote() << _report.back();
+                }
+                // A short lattice constant turns the open diamond structure into voids, which fills the cluster chart.
+                dl->setLatticeConstant(1.8);
+            }
             beginEvaluation();
         }
         else if(_ticksInPhase > 100) {
@@ -456,6 +521,9 @@ void GuiEditorsSelfTestService::tick()
         _report << QStringLiteral("  %1 %2 [%3, %4 ms] %5").arg(failed ? "FAIL" : "PASS", -5).arg(step.className, -34)
             .arg(QString::fromLatin1(typeName)).arg(_stepClock.elapsed()).arg(s.text().simplified().left(160));
         qInfo().noquote() << _report.back();
+
+        if(step.className == QStringLiteral("DelaunayVacancyModifier"))
+            checkClusterChart(node);
 
         // The editor's plots must show the data tables the modifier produced.
         if(step.plotsExpected) {

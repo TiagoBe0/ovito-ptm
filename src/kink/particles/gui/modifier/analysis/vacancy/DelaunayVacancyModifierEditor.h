@@ -25,6 +25,7 @@
 
 
 #include <kink/particles/gui/ParticlesGui.h>
+#include <kink/stdobj/gui/widgets/DataTablePlotWidget.h>
 #include <kink/gui/desktop/properties/PropertiesEditor.h>
 
 namespace Kink {
@@ -37,10 +38,26 @@ class DelaunayVacancyModifierEditor : public PropertiesEditor
     KINK_CLASS(DelaunayVacancyModifierEditor)
     Q_OBJECT
 
+private Q_SLOTS:
+
+    /// Updates the bar chart of the cluster sizes computed by the modifier.
+    void updateClusterChart();
+
+    /// Lets the user save the bar chart as an image or a text table.
+    void exportClusterChart();
+
 protected:
 
     /// Creates the user interface controls for the editor.
     virtual void createUI(const RolloutInsertionParameters& rolloutParams) override;
+
+private:
+
+    /// Bar chart showing the number of clusters of each size.
+    DataTablePlotWidget* _clusterChart;
+
+    /// Saves the bar chart to a file.
+    QPushButton* _exportChartButton;
 };
 
 }   // End of namespace

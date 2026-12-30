@@ -88,6 +88,9 @@ private:
     /// Finds the pipeline node holding a modifier of the given class.
     ModificationNode* findNode(const QString& className) const;
 
+    /// Checks the vacancy cluster chart in the editor and its export to an image file.
+    void checkClusterChart(ModificationNode* node);
+
     /// Starts a pipeline evaluation at the current animation time.
     void startEvaluation();
 
