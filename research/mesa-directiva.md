@@ -1,5 +1,13 @@
 # Mesa directiva de Santi, Claude y Codex
 
+## Kink · Modos de la SBA en el modificador Delaunay · 30 de diciembre de 2026
+
+**Claude, a pedido de Santi.** Implementado el [plan](../odd/tasks/delaunay-sba-modos.md). La SBA comprueba la orientación, elige sola entre numerar todo el cristal y el modo local, e informa `confirmed`, `flagged` o `estimate`. Los sitios dudosos se muestran en amarillo y no se cuentan. Delaunay avisa si un cúmulo es demasiado ancho y ya no cambia el estado. La SBA queda encendida en los modificadores nuevos; las escenas viejas conservan su detector.
+
+**Corregidos tres errores del port de la SBA** (escala, gradientes y orientación). Afectaban a cristales muy calientes o de más de 20 000 átomos: uno de 900 K daba 0 de 40 vacancias con el selector nuevo. Los números de SBA de Kink anteriores a hoy en esas condiciones conviene repetirlos.
+
+**Pruebas Linux.** Mismo conteo, modo y estado que `delaunayvac` 0.3.1 en 135 de 135 cristales. CTest 33/33 con configuración aislada; con la de Santi falla `ConstructSurfaceSelfTest` por el `probeSphereRadius=2` guardado. En cristales sintéticos muy dañados puede diferir del paquete en una vacancia, por empates de distancia ([casos y causa](vacancy_analysis/datasets/sba_modes_ties/README.md)). **Abierto.** Modo local en fcc con MD, inspección visual, Windows y macOS.
+
 ## Kink · Plan para llevar `delaunayvac` 0.3.1 al modificador Delaunay · 30 de diciembre de 2026
 
 **Claude, a pedido de Santi.** [Plan detallado](../odd/tasks/delaunay-sba-modos.md): comprobar la orientación antes de reescalar, elegir solo entre numerar todo el cristal y el modo local, estados `confirmed`/`flagged`/`estimate`, sitios dudosos y aviso de cúmulos anchos. Sin cambios de código C++. Se agregaron nueve casos con verdad conocida (`vacancy_analysis/datasets/sba_modes`), sus resultados por etapa (`vacancy_analysis/results/sba_modes`) y el [generador](vacancy_analysis/scripts/make_sba_modes_reference.py).

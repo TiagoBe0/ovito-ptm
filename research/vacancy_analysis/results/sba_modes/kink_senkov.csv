@@ -1,0 +1,4 @@
+frame,cond,true,package,package_mode,package_status,package_support,package_doubtful,atoms,kink,mode,status,support,doubtful_count,delaunay_count,delaunay_note,error,s
+100000,,-1,0,local,estimate,0.2256798076092259,17,93312,0,local,estimate,0.07097058267641779,14,21,,,6.4
+125000,,-1,16,local,estimate,0.0064661033281064,48,93312,16,local,estimate,0.006466103328106491,48,96,,,7.1
+150000,,-1,26,local,estimate,0.0091252537019579,43,93312,26,local,estimate,0.009125253701957943,43,94,,,6.7

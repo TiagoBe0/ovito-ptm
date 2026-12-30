@@ -3,7 +3,7 @@
 ## Pedido (Santi, 30/12/2026, textual)
 > deja todos los detalles en /home/santi/Documents/ovito-DislocationTraking para agregar las ultimas funcionalidades al modifier delaunay en nuestro ovito
 
-Este documento es el plan. **No se cambió código C++.** Lo anterior del modificador está en [delaunay-ajuste-local.md](delaunay-ajuste-local.md).
+Este documento es el plan. **Implementado el 30/12/2026** (ver «RETOMAR AQUÍ»). Lo anterior del modificador está en [delaunay-ajuste-local.md](delaunay-ajuste-local.md).
 
 ## Resumen
 Kink ya tiene el detector clásico y la SBA que numera todo el cristal. Coincide en conteo con el paquete en los cristales sanos. Le falta lo que se agregó el 29 y 30/12:
@@ -23,7 +23,7 @@ Orden: 1, 2, 3, 4, después 5 a 7. El 1 es chico, independiente y arregla una fa
 ## Fuentes
 - Paquete: `../ML-VAC/software/delaunayvac/src/delaunayvac/`, commit `6c53848`, público en <https://github.com/TiagoBe0/delaunayvac>. Los números de línea de abajo son de ese commit.
   - `core.py`: selector, escala, estado, avisos. `local.py` y `_patch.py`: modo local. `sba.py`: SBA entera. `delaunay.py`: huecos y red local.
-- `sba.py` es el mismo algoritmo que ya está portado (`detector_v4.py` `afafe0a9`; sólo cambian los `import` y el comentario inicial). **No hay que volver a portarlo.**
+- `sba.py` es el mismo algoritmo que ya está portado (`detector_v4.py` `afafe0a9`; sólo cambian los `import` y el comentario inicial). **No hay que volver a portarlo.** (Al implementar aparecieron tres errores de ese port, ya corregidos: ver «RETOMAR AQUÍ».)
 - Kink: `src/kink/particles/modifier/analysis/vacancy/`. `MLVacCrystal.cpp` es C++ puro; `MLVacV4.cpp` lo adapta a Kink; `DelaunayVacancyModifier.cpp` publica.
 - La SBA actual quedó commiteada el 30/12 en `feature/ptm-dxa`. El árbol conserva cambios de otras tareas sin commit (Wigner-Seitz SiMAF, rediseño, macOS): no mezclarlos. `CMakeLists.txt`, `ModifierQuickBar.cpp` y `GuiEditorsSelfTestService.cpp` tienen partes de ambos.
 
@@ -193,6 +193,27 @@ Avisos del paquete, para traducir al estilo de Kink:
 3. Commit de lo que había antes de empezar.
 
 ## RETOMAR AQUÍ
-Nada implementado. Empezar por el punto 1 con `fe_turned45`.
+**Hecho el 30/12/2026:** los puntos 1 a 7, la interfaz, el manual y las pruebas.
 
-Riesgo al implementarlo: cambia el resultado de `combined` en cristales girados o que fluyeron, y el significado del estado. Corresponde pasar el `verifier`.
+### Errores del port anterior que aparecieron
+La comparación con más cristales mostró un cristal a 900 K donde Kink daba 0 de 40 vacancias, en modo local, y el paquete 40. Causas, las tres en `MLVacCrystal.cpp` y previas a este trabajo:
+1. `latticeScale` refinaba el pico con la muestra de 20 000 átomos. El paquete usa la muestra sólo para el barrido y refina con todos. Error de ~2e-4 en la escala por encima de 20 000 átomos.
+2. `bonds` recalculaba el gradiente de los átomos que ya tenían todos sus enlaces. El paquete conserva el que tenían.
+3. `orientation` alineaba el vecino más cercano con `ideal.front()`, que en bcc es un segundo vecino. Se usa cuando menos de la mitad de los átomos está completa.
+
+Después de corregirlos, en ese cristal los 489 032 enlaces son idénticos a los del paquete.
+
+### Resultados
+- `validate_sba_modes.py`: los nueve casos coinciden en conteo, modo, estado, soporte, dudosas y Delaunay. Única diferencia: en `fe_flowed` Kink da 105 y la referencia 104. El sitio de más, (30,52; 33,45; 39,08), también lo da el paquete si a₀ cambia en 1e-5. Está anotado en `KNOWN`.
+- `validate_sba_modes_mlvac.py`: mismo conteo, modo y estado que el paquete en 135 de 135: 102 cuadros del artículo (101 exactos), los 30 cristales calientes repetidos de menor soporte (30 exactos) y 3 Senkov que fluyeron (sin verdad conocida). Tablas en `results/sba_modes/kink_*.csv`.
+- Posiciones a 900 K: siguen sin ser comparables. El paquete contra sí mismo conserva 8 de 40 si a₀ cambia en 1e-7.
+- CTest 33/33 con `XDG_CONFIG_HOME` en una carpeta vacía. Con la configuración de Santi falla `ConstructSurfaceSelfTest`, por el `ConstructSurfaceModifier\probeSphereRadius=2` guardado en `~/.config/Kink/Kink.conf`; ya estaba en la mesa directiva (22/12).
+
+### Diferencia explicada con el paquete
+En cristales sintéticos muy dañados (4 de 80) el conteo difiere en una vacancia, y en otro cambia el modo. Viene de cómo se resuelven los empates de distancia al ubicar un sitio, no de un error. En esos cristales el conteo cambia con sólo trasladarlos, en Kink y en el paquete. Casos y detalle en `research/vacancy_analysis/datasets/sba_modes_ties/`.
+
+En daño denso también difiere el conteo del Delaunay de comparación (140 contra 164 en un caso), sin causa buscada. No afecta a la SBA.
+
+### Sin probar
+- Modo local en fcc con dinámica molecular. En cristales sintéticos dio el mismo conteo que el paquete (9 de 9).
+- Falta de memoria al numerar todo. La cascada HEA de 1 M de átomos. Windows y macOS. Inspección visual en el escritorio.
