@@ -55,6 +55,8 @@
 #include <QElapsedTimer>
 #include <QTemporaryDir>
 #include <QTextStream>
+#include <complex>
+#include <numbers>
 #include <random>
 #include <set>
 
@@ -172,6 +174,7 @@ PipelineFlowState evaluate(const QUrl& url, DelaunayVacancyModifier::LatticeType
     pipeline = OORef<Pipeline>::create();
     pipeline->setHead(source);
     OORef<DelaunayVacancyModifier> mod = OORef<DelaunayVacancyModifier>::create();
+    mod->setUseMLVacV4(false);
     mod->setLattice(lattice);
     mod->setRefineWithLocalLattice(refine);
     mod->setOutputVacancySites(replaceAtoms);
@@ -194,10 +197,11 @@ QVariant attribute(const PipelineFlowState& state, ModificationNode* node, const
 bool checkSavedMode()
 {
     auto mod = OORef<DelaunayVacancyModifier>::create();
-    if(mod->useMLVacV4() || !mod->verifyWithDelaunay() || mod->showV4Bonds() || mod->showV4Predictions()
+    // New modifiers use SBA. Scenes without the field keep the classic detector (see the legacy scene check).
+    if(!mod->useMLVacV4() || !mod->showDoubtfulSites() || !mod->verifyWithDelaunay() || mod->showV4Bonds() || mod->showV4Predictions()
         || mod->showV4Assignments() || mod->v4Focus() != 1)
         return false;
-    mod->setUseMLVacV4(true);
+    mod->setShowDoubtfulSites(false);
     mod->setVerifyWithDelaunay(false);
     mod->setShowV4Bonds(true);
     mod->setShowV4Predictions(true);
@@ -212,15 +216,21 @@ bool checkSavedMode()
         stream.saveObject(mod.get());
         stream.close();
     }
-    {
-        QDataStream data(bytes);
+    auto load = [](const QByteArray& saved) {
+        QDataStream data(saved);
         ObjectLoadStream stream(data);
-        mod = stream.loadObject<DelaunayVacancyModifier>();
+        auto loaded = stream.loadObject<DelaunayVacancyModifier>();
         stream.close();
-    }
-    return check(QStringLiteral("ML-VAC v4 saved settings"),
+        return loaded;
+    };
+    mod = load(bytes);
+    // A scene without the field, as those saved before SBA existed: the loader skips a field that it does not know.
+    const auto older = load(QByteArray(bytes).replace("useMLVacV4", "noSuchName"));
+    const bool classic = check(QStringLiteral("scene saved before SBA"), bytes.contains("useMLVacV4")
+        && !older->useMLVacV4() && older->lattice() == DelaunayVacancyModifier::FCC && older->doubtfulSitesVis(), QStringLiteral("classic detector"));
+    return classic & check(QStringLiteral("ML-VAC v4 saved settings"),
         mod->useMLVacV4() && !mod->verifyWithDelaunay() && !mod->refineWithLocalLattice()
-        && mod->v4MarkersVis() && mod->v4LinksVis()
+        && !mod->showDoubtfulSites() && mod->doubtfulSitesVis() && mod->v4MarkersVis() && mod->v4LinksVis()
         && mod->showV4Bonds() && mod->showV4Predictions() && mod->showV4Assignments() && mod->v4Focus() == 3
         && mod->lattice() == DelaunayVacancyModifier::FCC, QStringLiteral("v4 only, FCC, classic fit off"));
 }
@@ -277,7 +287,7 @@ bool checkNativeV4()
         Points x;
         for(auto a : sitesOf(c))
             x.push_back({a[0],a[1],a[2]*1.3});
-        auto evaluate = [&](int layers) { return analyse(x, L, c.a0, bcc, layers, 8, cancel); };
+        auto evaluate = [&](int layers) { return analyse(x, L, c.a0, bcc, layers, 8, {}, cancel); };
         auto perfect = evaluate(7);
         ok &= check(QStringLiteral("%1 native perfect crystal").arg(c.name),
             perfect.focus == 0 && perfect.vacancies.empty() && !perfect.extra && !perfect.links.empty(),
@@ -317,6 +327,73 @@ bool checkNativeV4()
     return ok;
 }
 
+/// A crystal turned 45 degrees from the box, whose {110} planes give a false {200} peak, and a group of holes wider
+/// than half the box, which the Delaunay fit counts wrong.
+bool checkOrientationAndWidth()
+{
+    using namespace MLVac;
+    const auto cancel = []{ this_task::throwIfCanceled(); };
+    const double a0 = 2.86;
+    std::mt19937 rng(5);
+    std::normal_distribution<double> noise(0, 0.05);
+    auto shaken = [&](V p, V L) { return (p + V{noise(rng), noise(rng), noise(rng)}).wrap(L); };
+    bool ok = true;
+    for(bool bcc : {true, false}) {
+        // Axes [110], [-110] and [001]: a centered cell of sides a0/sqrt(2), a0/sqrt(2) and a0.
+        const double side = a0 * std::sqrt(.5);
+        const V L{16 * side, 16 * side, 11 * a0};
+        Points x;
+        for(int i = 0; i < 16; ++i) for(int j = 0; j < 16; ++j) for(int k = 0; k < 22; ++k) {
+            // BCC: atoms where i + j and k have the same parity. FCC: every other layer is moved by half a side.
+            const double odd = !bcc && k % 2 ? .5 : 0;
+            if(!bcc || (i + j + k) % 2 == 0)
+                x.push_back(V{(i + odd) * side, (j + odd) * side, k * .5 * a0});
+        }
+        const size_t perfect = x.size();
+        const Points removed{x[perfect / 3], x[perfect / 2 + 40]};
+        std::erase_if(x, [&](V p) { return p == removed[0] || p == removed[1]; });
+        for(V& p : x) p = shaken(p, L);
+        const auto r = analyse(x, L, a0, bcc, 0, 1, {}, cancel);
+        ok &= check(QStringLiteral("turned %1 crystal").arg(bcc ? "BCC" : "FCC"),
+            r.mode == Mode::Whole && !r.aligned && r.certain && !r.warnings.empty() && r.vacancies.size() == 2 && r.extra == 0
+            && r.scale == V{1, 1, 1} && matches(r.vacancies, removed, L, cancel) == 2,
+            QStringLiteral("%1 vacancies, %2 sites of %3").arg(r.vacancies.size()).arg(r.sites).arg(perfect));
+    }
+    // Above 20000 atoms the scan for the {200} peak uses a sample, but the scale is where all the atoms peak.
+    {
+        const int cells = 24;
+        const V strain{1.01, .99, 1.02}, L = V{cells * a0, cells * a0, cells * a0} * strain;
+        std::normal_distribution<double> hot(0, .25);
+        Points x;
+        for(int i = 0; i < cells; ++i) for(int j = 0; j < cells; ++j) for(int k = 0; k < cells; ++k)
+            for(double b : {0., .5}) x.push_back((V{i + b, j + b, k + b} * a0 * strain + V{hot(rng), hot(rng), hot(rng)}).wrap(L));
+        const auto r = analyse(x, L, a0, true, 0, 1, {}, cancel);
+        bool top = true;
+        for(int k = 0; k < 3; ++k) {
+            auto peak = [&](double factor) {
+                std::complex<double> sum;
+                for(V p : x) sum += std::polar(1., 4 * std::numbers::pi * p[k] * r.scale[k] * factor / a0);
+                return std::abs(sum);
+            };
+            top &= peak(1) > peak(1 - 1e-5) && peak(1) > peak(1 + 1e-5);
+        }
+        ok &= check(QStringLiteral("scale of %1 atoms").arg(x.size()), top, QStringLiteral("%1, %2, %3").arg(r.scale[0]).arg(r.scale[1]).arg(r.scale[2]));
+    }
+    // Hole centers of an isolated and of an elongated group.
+    const V L{20 * a0, 20 * a0, 20 * a0};
+    Points x;
+    for(int i = 0; i < 20; ++i) for(int j = 0; j < 20; ++j) for(int k = 0; k < 20; ++k)
+        for(double b : {0., .5}) x.push_back(V{i + b, j + b, k + b} * a0);
+    for(int length : {4, 12}) {
+        Points centers;
+        for(int i = 0; i < length; ++i) centers.push_back(V{i + 0., 0, 0} * a0);
+        bool torn = false;
+        fitVoids(x, L, centers, a0, true, torn, cancel);
+        ok &= check(QStringLiteral("group of holes %1 cells long").arg(length), torn == (length == 12), QStringLiteral("torn = %1").arg(torn));
+    }
+    return ok;
+}
+
 /// Exercise the same pipeline across mode changes.
 bool checkMLVacV4(const QUrl& url, const Crystal& crystal)
 {
@@ -338,6 +415,8 @@ bool checkMLVacV4(const QUrl& url, const Crystal& crystal)
         && attribute(combined, node, "DelaunayVacancy.v4.extra").toLongLong() == 0
         && attribute(combined, node, "DelaunayVacancy.v4.balance").toLongLong() == 2
         && attribute(combined, node, "DelaunayVacancy.v4.certain").toBool()
+        && attribute(combined, node, "DelaunayVacancy.v4.mode").toString() == QStringLiteral("whole")
+        && attribute(combined, node, "DelaunayVacancy.v4.status").toString() == QStringLiteral("confirmed")
         && attribute(combined, node, "DelaunayVacancy.v4.verified").toBool()
         && attribute(combined, node, "DelaunayVacancy.v4.matched").toLongLong() == 2
         && attribute(combined, node, "DelaunayVacancy.cluster_count").toLongLong() == 1, combined.status().text());
@@ -419,11 +498,66 @@ bool checkMLVacV4(const QUrl& url, const Crystal& crystal)
     mod->setUseMLVacV4(false);
     auto restored = frame(2);
     ok &= check(QStringLiteral("classic voids after v4"),
-        !restored.getObjectBy<Particles>(node, patchId) && !mod->refineWithLocalLattice() && !restored.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.sites")).isValid()
+        !restored.getObjectBy<Particles>(node, patchId) && !mod->refineWithLocalLattice() && !restored.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.mode")).isValid()
         && !restored.getAttributeValue(node, QStringLiteral("DelaunayVacancy.vacancy_count")).isValid()
         && attribute(restored, node, "DelaunayVacancy.void_count") == attribute(classic, node, "DelaunayVacancy.void_count"),
         restored.status().text());
     return ok;
+}
+
+/// The local mode in a crystal that flowed, which cannot be made here: Fe pulled by MD, with 100 atoms removed before.
+/// Checks what is published and shown. The sites are compared with those of delaunayvac by validate_sba_modes.py.
+bool checkLocalMode(const QString& path)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    (void) evaluate(QUrl::fromLocalFile(path), DelaunayVacancyModifier::BCC, false, 0, pipeline, node, false, true, 2.8569);
+    auto* mod = dynamic_object_cast<DelaunayVacancyModifier>(node->modifier());
+    mod->setUseMLVacV4(true);
+    mod->setShowV4Bonds(true);
+    auto frame = [&](bool interactive) {
+        return pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(0), true, interactive)).blockForResult();
+    };
+    const auto doubtfulId = QStringLiteral("sba-doubtful-sites");
+    bool ok = true;
+    for(bool interactive : {false, true}) {
+        const auto state = frame(interactive);
+        const auto* sites = state.expectObject<Particles>();
+        const auto* doubtful = state.getObjectBy<Particles>(node, doubtfulId);
+        const auto count = attribute(state, node, "DelaunayVacancy.vacancy_count").toULongLong();
+        const auto absent = [&](const char* key) { return !state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.") + QLatin1String(key)).isValid(); };
+        ok &= check(interactive ? QStringLiteral("local mode from the cache") : QStringLiteral("local mode"),
+            attribute(state, node, "DelaunayVacancy.v4.mode").toString() == QStringLiteral("local")
+            && attribute(state, node, "DelaunayVacancy.v4.status").toString() == QStringLiteral("estimate")
+            && state.status().type() == PipelineStatus::Warning
+            && count == sites->elementCount() && count >= 95 && count <= 110
+            && !sites->getProperty(QStringLiteral("ML-VAC Contested"))
+            && absent("sites") && absent("extra") && absent("balance") && absent("dropped") && absent("recombined") && absent("focus")
+            && !state.getObjectBy<Particles>(node, QStringLiteral("mlvac-v4-neighborhood"))
+            && doubtful && doubtful->elementCount() > 0
+            && doubtful->elementCount() == attribute(state, node, "DelaunayVacancy.v4.doubtful_count").toULongLong(),
+            state.status().text());
+    }
+    mod->setShowDoubtfulSites(false);
+    const auto hidden = frame(false);
+    ok &= check(QStringLiteral("hidden doubtful sites"), !hidden.getObjectBy<Particles>(node, doubtfulId)
+        && attribute(hidden, node, "DelaunayVacancy.v4.doubtful_count").toULongLong() > 0, hidden.status().text());
+    return ok;
+}
+
+/// Fe at 900 K with 40 vacancies: few walks around the box agree, but it did not flow. The local mode finds almost none here.
+bool checkLowSupport(const QString& path)
+{
+    OORef<Pipeline> pipeline;
+    ModificationNode* node = nullptr;
+    (void) evaluate(QUrl::fromLocalFile(path), DelaunayVacancyModifier::BCC, false, 0, pipeline, node, false, true, 2.866);
+    dynamic_object_cast<DelaunayVacancyModifier>(node->modifier())->setUseMLVacV4(true);
+    const auto state = pipeline->evaluatePipeline(PipelineEvaluationRequest(AnimationTime::fromFrame(0), true, false)).blockForResult();
+    return check(QStringLiteral("hot crystal with low support"),
+        attribute(state, node, "DelaunayVacancy.v4.support").toDouble() < 0.5
+        && attribute(state, node, "DelaunayVacancy.v4.mode").toString() == QStringLiteral("whole")
+        && attribute(state, node, "DelaunayVacancy.v4.status").toString() == QStringLiteral("flagged")
+        && attribute(state, node, "DelaunayVacancy.vacancy_count").toLongLong() == 40, state.status().text());
 }
 
 /// A single pipeline should estimate the constant again when a frame has a different lattice scale.
@@ -921,6 +1055,10 @@ void DelaunayVacancySelfTestService::applicationStarted()
         // Only evaluate the self-contained v4 example when requested explicitly.
         // Legacy scenes can contain external sources that are no longer available.
         const bool demo = parser.value(QStringLiteral("delaunay-vacancy-overlay")) == QStringLiteral("v4");
+        if(!parser.positionalArguments().empty() && parser.positionalArguments().front().endsWith(QStringLiteral(".dump.gz")))
+            ok &= checkLocalMode(QFileInfo(parser.positionalArguments().front()).absoluteFilePath());
+        if(parser.positionalArguments().size() > 1)
+            ok &= checkLowSupport(QFileInfo(parser.positionalArguments()[1]).absoluteFilePath());
         if(!parser.positionalArguments().empty() && parser.positionalArguments().front().endsWith(QStringLiteral(".kink"))) {
             int found = 0;
             if(Scene* scene = this_task::ui()->datasetContainer().activeScene()) {
@@ -1021,7 +1159,8 @@ void DelaunayVacancySelfTestService::runBatch(const QCommandLineParser& parser)
         throw Exception(state.status().text());
     if(mod->useMLVacV4()) {
         qInfo().noquote() << state.status().text();
-        for(const auto& key : {"sites", "extra", "balance", "certain", "warning_count", "delaunay_count", "matched", "verified",
+        for(const auto& key : {"mode", "status", "support", "doubtful_count", "sites", "extra", "balance", "dropped", "certain", "warning_count",
+                              "delaunay_count", "matched", "verified", "delaunay_note",
                               "focus", "local_bonds", "predictions", "assignments"}) {
             const auto value = state.getAttributeValue(node, QStringLiteral("DelaunayVacancy.v4.") + QLatin1String(key));
             if(value.isValid())
@@ -1078,7 +1217,7 @@ bool DelaunayVacancySelfTestService::runTest()
 
     bool ok = checkSavedMode();
     if(StandaloneApplication::instance()->cmdLineParser().value(QStringLiteral("delaunay-vacancy-method")) == QStringLiteral("combined"))
-        ok &= checkNativeV4();
+        ok &= checkNativeV4() & checkOrientationAndWidth();
     for(const Crystal* c : {&BCC_FE, &FCC_CU}) {
         // Positions in units of a0. The divacancy removes a site and its first neighbor.
         const double d1 = (c->lattice == DelaunayVacancyModifier::BCC) ? 0.5 : 0.5;

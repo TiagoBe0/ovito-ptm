@@ -273,6 +273,9 @@ ENDIF()
 IF(NOT EMSCRIPTEN)
     ADD_TEST(NAME DelaunayVacancySelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest)
     ADD_TEST(NAME MLVacV4SelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest --delaunay-vacancy-method combined)
+    # Local mode, on a crystal that flowed, and a hot one that must not use it.
+    ADD_TEST(NAME SbaLocalModeSelfTest COMMAND Kink --nogui --delaunay-vacancy-selftest "${CMAKE_SOURCE_DIR}/research/vacancy_analysis/datasets/sba_modes/fe_flowed.dump.gz"
+        "${CMAKE_SOURCE_DIR}/research/vacancy_analysis/datasets/sba_modes/fe_900K_2x2x1.dump.gz")
 ENDIF()
 # Same test with a nonsensical lattice constant and no site output memorized as the user's defaults in the settings file, which the
 # command-line service must ignore. QSettings reads XDG_CONFIG_HOME only on Linux and macOS (Windows: registry).

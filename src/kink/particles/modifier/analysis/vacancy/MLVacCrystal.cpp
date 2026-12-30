@@ -5,6 +5,8 @@
 #include <limits>
 #include <map>
 #include <numeric>
+#include <new>
+#include <optional>
 #include <queue>
 #include <random>
 #include <set>
@@ -214,8 +216,9 @@ double median(Values a)
     return a.size() % 2 ? *m : (*m + *std::max_element(a.begin(), m)) * .5;
 }
 
-// Per-axis {200} peaks, with a fixed sample and bounded refinement as in combined.py.
-V latticeScale(const Points& x, double a0, Check check)
+// Factors that take the {200} planes along each axis of the box to a0 / 2, or false if they are not seen along all three.
+// A fixed sample finds the peak and all the atoms refine it.
+bool latticeScale(const Points& x, double a0, Check check, V& result)
 {
     Ids sample = range(len(x));
     if(sample.size() > 20000) {
@@ -223,11 +226,11 @@ V latticeScale(const Points& x, double a0, Check check)
         std::shuffle(sample.begin(), sample.end(), rng);
         sample.resize(20000);
     }
-    V result;
+    const Ids all = range(len(x));
     for(int k = 0; k < 3; ++k) {
-        auto peak = [&](double a) {
+        auto peak = [&](double a, const Ids& atoms) {
             double re = 0, im = 0;
-            for(int i : sample) {
+            for(int i : atoms) {
                 double t = 4 * pi * x[i][k] / a;
                 re += std::cos(t);
                 im += std::sin(t);
@@ -237,23 +240,27 @@ V latticeScale(const Points& x, double a0, Check check)
         Values signal(801);
         for(int j = 0; j <= 800; ++j) {
             if(j % 16 == 0) check();
-            signal[j] = peak(a0 * (.6 + .001 * j));
+            signal[j] = peak(a0 * (.6 + .001 * j), sample);
         }
         double threshold = .9 * *std::max_element(signal.begin(), signal.end());
         int j = 799;
         while(j > 0 && !(signal[j] >= threshold && signal[j] >= signal[j - 1] && signal[j] >= signal[j + 1])) --j;
-        if(!j) throw std::runtime_error("No {200} lattice peak. Check the orientation and lattice constant.");
+        if(!j) return false;
+        // The sample only finds the peak. In hot crystals the walks around the box notice an error of 2e-4 in the scale.
         double lo = a0 * (.598 + .001 * j), hi = a0 * (.602 + .001 * j);
-        for(int t = 0; t < 36; ++t) {
+        for(int t = 0; t < 24; ++t) {
+            check();
             double u = (2 * lo + hi) / 3, v = (lo + 2 * hi) / 3;
-            if(peak(u) < peak(v))
+            if(peak(u, all) < peak(v, all))
                 lo = u;
             else
                 hi = v;
         }
         result[k] = 2 * a0 / (lo + hi);
+        // At least 0.05 in crystals that flowed, at most 0.003 in turned ones. Atoms without order give 1 / sqrt(n).
+        if(peak(a0 / result[k], all) / len(x) < std::max(.02, 5 / std::sqrt(double(len(x))))) return false;
     }
-    return result;
+    return true;
 }
 
 bool latticeVector(V p, bool bcc)
@@ -375,7 +382,9 @@ struct Crystal {
     V step(int i, int j) const { return (x[j] - x[i]).delta(L); }
     V shift(int i, int j) const { return ((x[i] - x[j]) / L).round(); }
     Graph bonds(const Tree& tree, Mat initial) const;
-    Mat orientation(const Tree& tree) const;
+    Mat orientation(const Points& x, const Points& odd) const;
+    void prepare();
+    bool alongAxes() const;
     void periods();
     void number();
     void minimize();
@@ -389,7 +398,10 @@ struct Crystal {
         V pos;
         int count = 0;
     };
+    double room(V c, const Tree& tree) const;
     std::vector<Vote> empty(const Points& p, const Tree& tree) const;
+    Points patchSites(const Tree& tree, Points centers) const;
+    void local(const Points& centers);
     void fill(const Tree& tree, int layers, int focus);
     void view(int layers, int focus, const Ids& extras, const Points& p, const Ids& assignment);
 };
@@ -423,6 +435,7 @@ Graph Crystal::bonds(const Tree& tree, Mat initial) const
         return j >= 0 && row[j].to[nb - 1 - k] == i;
     };
     std::vector<Mat> gradient(n, initial);
+    Mask fitted(n);
     Ids previous;
     for(int turn = 0; turn < 12; ++turn) {
         Mask full(n);
@@ -448,13 +461,13 @@ Graph Crystal::bonds(const Tree& tree, Mat initial) const
                 need.push_back(i);
                 state.insert(state.end(), row[i].to.begin(), row[i].to.begin() + nb);
             }
-            if(std::count_if(row[i].to.begin(), row[i].to.end(), [](int a) { return a >= 0; }) >= minBonds &&
-               p.det() > .05 * std::pow(a0, 6)) {
-                gradient[i] = q * p.inv();
-                if(count) worth[i] = count - .5 * cost / count / tol;
+            // An atom that got all its bonds keeps the gradient with which it found them.
+            if(!full[i] || !fitted[i]) {
+                fitted[i] = std::count_if(row[i].to.begin(), row[i].to.end(), [](int a) { return a >= 0; }) >= minBonds &&
+                            p.det() > .05 * std::pow(a0, 6);
+                gradient[i] = fitted[i] ? q * p.inv() : initial;
             }
-            else
-                gradient[i] = initial;
+            if(fitted[i] && count) worth[i] = count - .5 * cost / count / tol;
         }
         if(need.empty() || state == previous || (turn > 2 && len(need) == n)) break;
         previous = std::move(state);
@@ -501,23 +514,17 @@ Graph Crystal::bonds(const Tree& tree, Mat initial) const
     return g;
 }
 
-// Fit the orientation using neighbor pairs, then project the covariance onto SO(3).
-Mat Crystal::orientation(const Tree& tree) const
+// Fit the orientation using neighbor pairs, then project the covariance onto SO(3). The atoms far from the
+// places in odd propose it. The points are not periodic.
+Mat Crystal::orientation(const Points& x, const Points& odd) const
 {
-    Points odd;
     Ids seeds;
     double maxLength = link / 1.2, tol = matchTolerance * d1;
-    for(int i = 0; i < n; ++i) {
-        if(len(tree.near(x[i], link)) != nb + 1) odd.push_back(x[i]);
-        int count = 0;
-        for(int j : tree.near(x[i], 1.25 * maxLength))
-            if((x[j] - x[i]).norm() <= 1.25 * maxLength) ++count;
-        if(count > nb) seeds.push_back(i);
-    }
-    if(odd.empty()) odd.push_back({});
     V big = L * 10.;
     Tree far(odd, big), plain(x, big);
-    Values dist(n);
+    for(int i = 0; i < len(x); ++i)
+        if(len(plain.near(x[i], 1.25 * maxLength)) > nb) seeds.push_back(i);
+    Values dist(x.size());
     for(int i : seeds) dist[i] = far.distance(x[i]);
     std::stable_sort(seeds.begin(), seeds.end(), [&](int i, int j) { return dist[i] > dist[j]; });
     if(len(seeds) > 24) seeds.resize(24);
@@ -530,7 +537,8 @@ Mat Crystal::orientation(const Tree& tree) const
     for(int i : seeds) {
         check();
         auto q = plain.closest(x[i], nb + 1);
-        V u = x[q[1]] - x[i], a = ideal.front();
+        // The closest atom is a first neighbor. In BCC the list of ideal bonds starts with a second one.
+        V u = x[q[1]] - x[i], a = *std::min_element(ideal.begin(), ideal.end(), [](V p, V q) { return p.norm2() < q.norm2(); });
         if(u.norm() == 0) continue;
         Mat winner = identity;
         double cost = inf;
@@ -649,6 +657,44 @@ int walk(const Crystal& c, int least, bool tree, Mask& inside, Points& lab, Poin
     return root;
 }
 
+// Bonds from the axes of the box or, if they leave most atoms incomplete, from the measured orientation.
+void Crystal::prepare()
+{
+    Tree tree(x, L);
+    graph = bonds(tree, identity);
+    auto full = [&](const Graph& g) { return std::count_if(g.begin(), g.end(), [&](auto& a) { return len(a) == nb; }); };
+    if(full(graph) * 2 < n) {
+        Points odd;
+        for(V p : x)
+            if(len(tree.near(p, link)) != nb + 1) odd.push_back(p);
+        if(odd.empty()) odd.push_back({});
+        auto rotated = bonds(tree, orientation(x, odd));
+        if(full(rotated) > full(graph)) graph = std::move(rotated);
+    }
+}
+
+// Whether the bonds confirm that the cube axes are those of the box and the scale is right. Other planes than {200}
+// also give a peak, as {110} at 0.71 a0.
+bool Crystal::alongAxes() const
+{
+    Mat p, q;
+    int count = 0;
+    for(int i = 0; i < n; ++i)
+        if(len(graph[i]) == nb) {
+            ++count;
+            for(auto e : graph[i]) {
+                p += outer(ideal[e.k], ideal[e.k]);
+                q += outer(step(i, e.j), ideal[e.k]);
+            }
+        }
+    if(!count) return false;
+    Mat G = q * p.inv();
+    for(int a = 0; a < 3; ++a)
+        for(int b = 0; b < 3; ++b)
+            if(std::abs(G[a][b] - (a == b)) >= .15) return false;
+    return true;
+}
+
 void Crystal::periods()
 {
     Mat mean;
@@ -746,7 +792,7 @@ void Crystal::periods()
                 chosen = det;
             }
         }
-    if(!chosen || chosen / (bcc ? 4 : 2) < n / 1.5 || chosen / (bcc ? 4 : 2) > std::numeric_limits<int>::max())
+    if(!chosen || chosen / (bcc ? 4 : 2) > std::numeric_limits<int>::max())
         throw std::runtime_error("Inconsistent crystal periods. Check the lattice and a0.");
     out.certain = all && std::abs(chosen - volume) < minimum * .5;
     for(auto& [det, v] : votes)
@@ -755,6 +801,7 @@ void Crystal::periods()
         out.warnings.emplace_back(all ? "The lattice period votes and crystal volume disagree."
                                       : "Crystal does not span all periodic directions.");
     out.sites = int(chosen / (bcc ? 4 : 2));
+    out.support = votes[chosen].sum;
 }
 
 // Minimum cuts move the discontinuities in the lattice labels towards the
@@ -1090,18 +1137,16 @@ void Crystal::surfaces()
         if(!group[e.group].loop) inside[e.i] = 0;
 }
 
+// prepare() and periods() come first.
 void Crystal::number()
 {
     for(int turn = 0; turn < 3; ++turn) {
-        Tree tree(x, L);
-        graph = bonds(tree, turn ? F : identity);
-        auto full = [&](const Graph& g) { return std::count_if(g.begin(), g.end(), [&](auto& a) { return len(a) == nb; }); };
-        if(!turn && full(graph) * 2 < n) {
-            auto rotated = bonds(tree, orientation(tree));
-            if(full(rotated) > full(graph)) graph = std::move(rotated);
+        if(turn) {
+            graph = bonds(Tree(x, L), F);
+            out.warnings.clear();
+            periods();
         }
-        out.warnings.clear();
-        periods();
+        if(out.sites < n / 1.5) throw std::runtime_error("Inconsistent crystal periods. Check the lattice and a0.");
         F = diag(L * (2 / a0)) * M.inv();
         Mat g = leastStrain(F, bcc);
         if(!out.certain) break;
@@ -1398,17 +1443,37 @@ Points Crystal::missing(int i, const Tree& tree) const
     return targets;
 }
 
+// Volume that an atom at c would have, up to d1 from it, over that of an atom of the crystal.
+double Crystal::room(V c, const Tree& tree) const
+{
+    static const Points rays = [] {
+        Points u;
+        for(int i = 0; i < 200; ++i) {
+            double z = 1 - (2. * i + 1) / 200, angle = pi * (1 + std::sqrt(5.)) * i, r = std::sqrt(1 - z * z);
+            u.push_back({r * std::cos(angle), r * std::sin(angle), z});
+        }
+        return u;
+    }();
+    Points wall;
+    for(int i : tree.closest(c, 48)) {
+        V d = (x[i] - c).delta(L);
+        if(d.norm2() > 0) wall.push_back(d * (2 / d.norm2()));
+    }
+    double sum = 0;
+    for(V ray : rays) {
+        double r = 1 / d1;
+        for(V w : wall) r = std::max(r, w.dot(ray));
+        sum += 1 / (r * r * r);
+    }
+    return sum * 4 * pi * (bcc ? 2 : 4) / (3 * 200 * a0 * a0 * a0);
+}
+
 std::vector<Crystal::Vote> Crystal::empty(const Points& p, const Tree& tree) const
 {
     std::vector<Vote> result;
     if(p.empty()) return result;
     std::map<int, Points> predictions;
     Points centers;
-    Points rays;
-    for(int i = 0; i < 200; ++i) {
-        double z = 1 - (2. * i + 1) / 200, angle = pi * (1 + std::sqrt(5.)) * i, r = std::sqrt(1 - z * z);
-        rays.push_back({r * std::cos(angle), r * std::sin(angle), z});
-    }
     for(V start : p) {
         check();
         V c = start;
@@ -1443,19 +1508,7 @@ std::vector<Crystal::Vote> Crystal::empty(const Points& p, const Tree& tree) con
             else
                 value = (lack + 1.) / (count + 1.);
         }
-        Points wall;
-        for(int i : tree.closest(c, 48)) {
-            V d = (x[i] - c).delta(L);
-            if(d.norm2() > 0) wall.push_back(d * (2 / d.norm2()));
-        }
-        double room = 0;
-        for(V ray : rays) {
-            double r = 1 / d1;
-            for(V w : wall) r = std::max(r, w.dot(ray));
-            room += 1 / (r * r * r);
-        }
-        room *= 4 * pi * (bcc ? 2 : 4) / (3 * 200 * a0 * a0 * a0);
-        result.push_back({value + .5 * std::min(room, 2.), c, votes});
+        result.push_back({value + .5 * std::min(room(c, tree), 2.), c, votes});
         centers.push_back(c);
     }
     Tree candidates(centers, L);
@@ -1466,6 +1519,270 @@ std::vector<Crystal::Vote> Crystal::empty(const Points& p, const Tree& tree) con
                 result[first ? i : j].value = 0;
             }
     return result;
+}
+
+// The numbered atoms around a group of holes, for the local mode. Nothing in it is periodic.
+struct Patch {
+    struct Bond {
+        int i, j, k;
+        double miss;
+    };
+    const Crystal& c;
+    const Points& x;
+    V big;
+    Tree tree;
+    std::vector<Bond> links;
+    Points lab, at;    // Numbers (half cells) and positions of the atoms that the fits use.
+    Points numbers;    // Numbers of all the atoms of the largest connected piece.
+
+    Patch(const Crystal& crystal, const Points& atoms, const Points& holes) : c(crystal), x(atoms), big(crystal.L * 10.), tree(atoms, big)
+    {
+        links = bonds(identity);
+        int pairs = -len(x);
+        for(V p : x) pairs += len(tree.near(p, c.link));
+        if(len(links) < .8 * std::max(pairs, 1)) {
+            auto turned = bonds(c.orientation(x, holes));
+            if(len(turned) > len(links)) links = std::move(turned);
+        }
+        number();
+    }
+
+    // Every atom looks for its ideal neighbors with its own gradient, fitted to those that it finds.
+    std::vector<Bond> bonds(Mat initial) const
+    {
+        const int n = len(x), nb = c.nb;
+        const double tol = matchTolerance * c.d1;
+        std::vector<Mat> F(n, initial);
+        std::vector<std::array<int, 14>> to(n);
+        std::vector<std::array<double, 14>> miss(n);
+        for(int turn = 0;; ++turn) {
+            for(int i = 0; i < n; ++i)
+                for(int k = 0; k < nb; ++k) {
+                    V p = x[i] + F[i] * c.ideal[k];
+                    int j = tree.closest(p, 1)[0];
+                    miss[i][k] = (x[j] - p).norm();
+                    to[i][k] = miss[i][k] < tol ? j : -1;
+                }
+            if(turn == 2) break;
+            std::vector<Mat> G(n, initial);
+            Mask good(n);
+            for(int i = 0; i < n; ++i) {
+                Mat p, q;
+                int count = 0;
+                for(int k = 0; k < nb; ++k)
+                    if(to[i][k] >= 0) {
+                        ++count;
+                        p += outer(c.ideal[k], c.ideal[k]);
+                        q += outer(x[to[i][k]] - x[i], c.ideal[k]);
+                    }
+                good[i] = count >= minBonds && p.det() > .05 * std::pow(c.a0, 6);
+                if(good[i]) G[i] = q * p.inv();
+            }
+            for(int i = 0; i < n; ++i)
+                if(!good[i]) {
+                    Mat sum;
+                    int count = 0;
+                    for(int k = 0; k < nb; ++k)
+                        if(to[i][k] >= 0 && good[to[i][k]]) {
+                            sum += G[to[i][k]];
+                            ++count;
+                        }
+                    if(count) G[i] = sum * (1. / count);
+                }
+            F = std::move(G);
+        }
+        std::vector<Bond> result;
+        for(int i = 0; i < n; ++i)
+            for(int k = 0; k < nb; ++k)
+                if(int j = to[i][k]; j >= 0 && to[j][nb - 1 - k] == i) result.push_back({i, j, k, miss[i][k]});
+        return result;
+    }
+
+    // Numbers of the largest connected piece, along the tree of the bonds that fit best.
+    void number()
+    {
+        const int n = len(x);
+        Ids order = range(len(links)), degree(n), size(n);
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return links[a].miss < links[b].miss; });
+        Union parts(n);
+        std::vector<std::vector<std::pair<int, V>>> next(n);
+        for(auto& e : links) ++degree[e.i];
+        for(int a : order) {
+            auto& e = links[a];
+            if(!parts.join(e.i, e.j)) continue;
+            next[e.i].emplace_back(e.j, c.B[e.k]);
+            next[e.j].emplace_back(e.i, -c.B[e.k]);
+        }
+        for(int i = 0; i < n; ++i) ++size[parts.root(i)];
+        const int root = int(std::max_element(size.begin(), size.end()) - size.begin());
+        Mask seen(n);
+        Points value(n);
+        Ids queue{root};
+        seen[root] = 1;
+        for(int t = 0; t < len(queue); ++t)
+            for(auto& [j, v] : next[queue[t]])
+                if(!seen[j]) {
+                    seen[j] = 1;
+                    value[j] = value[queue[t]] + v;
+                    queue.push_back(j);
+                }
+        const auto firm = std::count_if(queue.begin(), queue.end(), [&](int i) { return degree[i] >= minBonds; });
+        for(int i : queue) {
+            numbers.push_back(value[i]);
+            if(firm >= 64 && degree[i] < minBonds) continue;
+            lab.push_back(value[i]);
+            at.push_back(x[i]);
+        }
+    }
+
+    // Lattice points in the ball of the numbered atoms. Outside it nothing fixes the position of a site.
+    Points candidates() const
+    {
+        V lo = numbers.front(), hi = lo;
+        for(V q : numbers)
+            for(int k = 0; k < 3; ++k) {
+                lo[k] = std::min(lo[k], q[k]);
+                hi[k] = std::max(hi[k], q[k]);
+            }
+        V mid = (lo + hi) * .5;
+        double reach = 0;
+        for(V q : numbers) reach = std::max(reach, (q - mid).norm2());
+        Points sites;
+        for(double a = lo[0]; a <= hi[0]; ++a)
+            for(double b = lo[1]; b <= hi[1]; ++b)
+                for(double d = lo[2]; d <= hi[2]; ++d) {
+                    V q{a, b, d};
+                    if(latticeVector(q, c.bcc) && (q - mid).norm2() <= reach + 1e-9) sites.push_back(q);
+                }
+        return sites;
+    }
+
+    // Weighted affine fit to the 64 closest numbered atoms of each site.
+    Points flexible(const Points& want) const
+    {
+        Points u, sites;
+        for(V q : lab) u.push_back(q * (.5 * c.a0));
+        Tree near(u, big);
+        for(V q : want) {
+            V v = q * (.5 * c.a0);
+            Ids ids = near.closest(v, 64);
+            const double h = std::max((u[ids.back()] - v).norm(), c.a0) / 2;
+            double s = 1e-6;
+            V b{}, value{};
+            Mat C = identity * 1e-6, R;
+            for(int j : ids) {
+                V p = u[j] - v, d = at[j] - u[j];
+                double w = std::exp(-p.norm2() / (h * h)) + 1e-9;
+                s += w;
+                b += p * w;
+                value += d * w;
+                C += outer(p, p) * w;
+                R += outer(d, p) * w;
+            }
+            V g = C.adj() * b * (1 / C.det());  // Always positive, but below the limit of inv() for a lone atom.
+            sites.push_back(v + (value - R * g) * (1 / (s - b.dot(g))));
+        }
+        return sites;
+    }
+
+    // One affine fit for the whole patch, or the flexible one where it leaves clearly smaller residuals.
+    Points positions(const Points& want) const
+    {
+        V u0{}, x0{};
+        for(int i = 0; i < len(lab); ++i) {
+            u0 += lab[i];
+            x0 += at[i];
+        }
+        u0 = u0 * (1. / len(lab));
+        x0 = x0 * (1. / len(lab));
+        Mat p, q;
+        for(int i = 0; i < len(lab); ++i) {
+            p += outer(lab[i] - u0, lab[i] - u0);
+            q += outer(at[i] - x0, lab[i] - u0);
+        }
+        if(!(p.det() > 1e-6)) return flexible(want);  // Atoms in a plane fix no affine map.
+        const Mat G = q * p.inv();
+        auto stiff = [&](V s) { return x0 + G * (s - u0); };
+        auto own = flexible(lab);
+        Values one, many;
+        for(int i = 0; i < len(lab); ++i) {
+            one.push_back((at[i] - stiff(lab[i])).norm());
+            many.push_back((at[i] - own[i]).norm());
+        }
+        if(median(one) > 1.5 * median(many)) return flexible(want);
+        Points sites;
+        for(V s : want) sites.push_back(stiff(s));
+        return sites;
+    }
+};
+
+// Empty sites near every group of holes, each group with its own numbered patch.
+Points Crystal::patchSites(const Tree& tree, Points centers) const
+{
+    std::sort(centers.begin(), centers.end());
+    Ids label = pieces(centers, L, d1 + .5);
+    std::map<int, Points> groups;
+    for(int i = 0; i < len(centers); ++i) groups[label[i]].push_back(centers[i]);
+    Points found;
+    for(auto& entry : groups) {
+        check();
+        auto& group = entry.second;
+        V mid{};
+        const V first = group.front();
+        for(V& p : group) {
+            p = first + (p - first).delta(L);
+            mid += p;
+        }
+        mid = mid * (1. / len(group));
+        double radius = 0;
+        for(V p : group) radius = std::max(radius, (p - mid).norm());
+        Points atoms;
+        for(int i : tree.near(mid, radius + 6)) atoms.push_back(mid + (x[i] - mid).delta(L));
+        if(atoms.empty()) throw std::runtime_error("No atoms near a Delaunay void.");
+        const Patch patch(*this, atoms, group);
+        const Points sites = patch.positions(patch.candidates());
+        const V big = L * 10.;
+        Tree lattice(sites, big), holes(group, big);
+        Mask taken(sites.size());
+        for(V p : atoms) taken[lattice.closest(p, 1)[0]] = 1;
+        for(int s = 0; s < len(sites); ++s)
+            if(!taken[s] && holes.distance(sites[s]) < a0 + .45) found.push_back(sites[s].wrap(L));
+    }
+    // Neighboring groups repeat sites.
+    Tree all(found, L);
+    Mask dead(found.size());
+    Points result;
+    for(int i = 0; i < len(found); ++i) {
+        if(dead[i]) continue;
+        result.push_back(found[i]);
+        for(int j : all.near(found[i], 2)) dead[j] = 1;
+    }
+    return result;
+}
+
+// Vacancies without numbering the crystal as a whole, for one that flowed. It needs prepare() on the crystal scaled
+// to a0 with its cube axes along the box. In a crystal that is only very hot it misses most vacancies.
+void Crystal::local(const Points& centers)
+{
+    F = N = identity;
+    sharp.assign(n, 0);
+    const Tree tree(x, L);
+    Points p = patchSites(tree, centers);
+    const int patches = len(p);
+    {
+        const Points known = p;
+        const Tree sites(known, L);
+        for(V q : holes(tree))
+            if(sites.distance(q) > .7 * d1) p.push_back(q);
+    }
+    const auto votes = empty(p, tree);
+    // Published where the lattice puts them, not where the votes move them. The room is that of this place too.
+    for(int i = 0; i < len(p); ++i)
+        if(votes[i].value >= sound)
+            out.vacancies.push_back(p[i]);
+        else if(i < patches && room(p[i], tree) >= .7 && tree.distance(p[i]) >= .6 * d1)
+            out.doubtful.push_back(p[i]);
+    out.contested.assign(out.vacancies.size(), 0);
 }
 
 // Sparse minimum-cost matching. Each augmentation finds the cheapest alternating
@@ -1768,7 +2085,7 @@ void Crystal::view(int layers, int focus, const Ids& extra, const Points& p, con
 
 }  // namespace
 
-Result analyse(Points x, V box, double a0, bool bcc, int layers, int focus, Check check)
+Result analyse(Points x, V box, double a0, bool bcc, int layers, int focus, const Holes& holes, Check check)
 {
     if(x.size() > size_t(std::numeric_limits<int>::max() / 14) || x.size() <= size_t(bcc ? 14 : 12))
         throw std::runtime_error("Unsupported number of atoms.");
@@ -1778,18 +2095,90 @@ Result analyse(Points x, V box, double a0, bool bcc, int layers, int focus, Chec
     }
     // Use the same sample and summation order even if the trajectory reorders atoms.
     std::sort(x.begin(), x.end());
-    V scale = latticeScale(x, a0, check);
-    V L = box * scale;
-    if(std::min({L[0], L[1], L[2]}) <= 3 * a0 * (bcc ? 1 : std::sqrt(.5)))
-        throw std::runtime_error("The box is too small to distinguish periodic neighbors.");
-    for(V& p : x) p = (p * scale).wrap(L);
-    Crystal c(std::move(x), L, a0, bcc, check);
-    c.number();
-    c.fill(Tree(c.x, c.L), layers, focus);
-    c.out.scale = scale;
-    for(V& p : c.out.vacancies) p = (p / c.rest / scale).wrap(box);
-    for(auto& node : c.out.nodes) node.position = (node.position / c.rest / scale).wrap(box);
-    return std::move(c.out);
+    const int n = len(x);
+    auto crystal = [&](V scale) {
+        const V L = box * scale;
+        if(std::min({L[0], L[1], L[2]}) <= 3 * a0 * (bcc ? 1 : std::sqrt(.5)))
+            throw std::runtime_error("The box is too small to distinguish periodic neighbors.");
+        Points scaled = x;
+        for(V& p : scaled) p = (p * scale).wrap(L);
+        Crystal c(std::move(scaled), L, a0, bcc, check);
+        c.prepare();
+        c.out.scale = scale;
+        return c;
+    };
+    const V one{1, 1, 1};
+    V scale = one;
+    bool aligned = latticeScale(x, a0, check, scale);
+    if(!aligned) scale = one;
+    std::optional<Crystal> c(crystal(scale));
+    if(aligned && !c->alongAxes()) {
+        aligned = false;
+        scale = one;
+        c.emplace(crystal(scale));
+    }
+    c->periods();
+    const double support = c->out.support;
+
+    // Most walks around the box agree: number the whole crystal. Fewer do not prove that it flowed, because heat makes
+    // walks go wrong, more the longer they are. Then the whole crystal is numbered if a second count of its sites
+    // agrees, by the volume (certain) or by the {200} planes, and kept if few pairs had to be taken out.
+    bool whole = support > .5, numbered = false, memory = true;
+    auto number = [&] {
+        c->number();
+        c->fill(Tree(c->x, c->L), layers, focus);
+        numbered = true;
+    };
+    if(!whole) {
+        double planes = bcc ? 2 : 4;
+        for(int k = 0; k < 3; ++k) {
+            const double cells = c->L[k] / a0;
+            planes *= std::abs(cells - std::nearbyint(cells)) < .1 ? std::nearbyint(cells) : 0;
+        }
+        const bool same = aligned && planes == c->out.sites;
+        if(c->out.certain || same) {
+            try {
+                number();
+                whole = c->out.dropped <= 1e-3 * n && (c->out.certain || (same && planes == c->out.sites));
+            }
+            catch(const std::bad_alloc&) {
+                memory = false;
+            }
+            // Numbering changed the crystal.
+            if(!whole) {
+                c.reset();
+                c.emplace(crystal(scale));
+            }
+        }
+    }
+    if(whole) {
+        if(!numbered) number();
+        if(!aligned)
+            c->out.warnings.emplace_back("The cube axes of the crystal are not those of the box, or are not seen: strain was not undone before counting.");
+    }
+    else {
+        if(!aligned)
+            throw std::runtime_error("The cube axes of the crystal are not those of the box, or are not seen, and it is slipped or very disordered.");
+        if(!holes) throw std::runtime_error("The crystal is slipped or very disordered and no Delaunay holes were given.");
+        const auto full = std::count_if(c->graph.begin(), c->graph.end(), [&](auto& a) { return len(a) == c->nb; });
+        c->out = {};
+        c->out.scale = scale;
+        c->out.mode = Mode::Local;
+        c->local(holes(c->x, c->L));
+        auto percent = [](double q) { return std::to_string(std::lround(100 * q)) + "%"; };
+        c->out.warnings.push_back("The count is an estimate, not a balance of sites and atoms: the crystal is slipped or very disordered (only " +
+                                  percent(support) + " of the walks around the box agree). If it did not flow and is only near melting, most vacancies can be missing.");
+        if(full < .5 * n)
+            c->out.warnings.push_back("Only " + percent(double(full) / n) + " of the atoms have all their neighbors: the local mode was never tested on so much disorder.");
+        if(!memory) c->out.warnings.emplace_back("Numbering the whole crystal needs more memory than there is.");
+    }
+    auto& out = c->out;
+    out.support = support;
+    out.aligned = aligned;
+    for(auto* points : {&out.vacancies, &out.doubtful})
+        for(V& p : *points) p = (p / c->rest / scale).wrap(box);
+    for(auto& node : out.nodes) node.position = (node.position / c->rest / scale).wrap(box);
+    return std::move(out);
 }
 
 int matches(const Points& a, const Points& b, V box, Check check)
@@ -1805,10 +2194,12 @@ int matches(const Points& a, const Points& b, V box, Check check)
 
 // Independent local lattice fit of the ML-VAC Delaunay verifier. Its distance
 // cutoffs are in angstroms, unlike Kink's classic mode.
-Points fitVoids(const Points& x, V box, Points centers, double a0, bool bcc, Check check)
+Points fitVoids(const Points& x, V box, Points centers, double a0, bool bcc, bool& torn, Check check)
 {
+    const double reach = a0 * std::sqrt(bcc ? .75 : .5) + .5;
+    torn = false;
     std::sort(centers.begin(), centers.end());
-    auto label = pieces(centers, box, a0 * std::sqrt(bcc ? .75 : .5) + .5);
+    auto label = pieces(centers, box, reach);
     std::map<int, Points> groups;
     for(int i = 0; i < len(centers); ++i) groups[label[i]].push_back(centers[i]);
     Tree tree(x, box);
@@ -1837,6 +2228,12 @@ Points fitVoids(const Points& x, V box, Points centers, double a0, bool bcc, Che
         mid = mid * (1. / len(group));
         double radius = 0;
         for(V p : group) radius = std::max(radius, (p - mid).norm());
+        if(!torn && radius > std::min({box[0], box[1], box[2]}) / 4) {
+            Tree linked(group, box);
+            for(V p : group)
+                for(int j : linked.near(p, reach))
+                    for(int k = 0; k < 3; ++k) torn |= std::abs(p[k] - group[j][k]) > box[k] / 2;
+        }
         Points local;
         V shift{};
         double shortest = inf;

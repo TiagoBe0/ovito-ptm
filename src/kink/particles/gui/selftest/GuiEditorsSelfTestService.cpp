@@ -459,11 +459,12 @@ void GuiEditorsSelfTestService::tick()
                 auto* bonds = editor->container()->findChild<QCheckBox*>(QStringLiteral("showV4Bonds"));
                 auto* predictions = editor->container()->findChild<QCheckBox*>(QStringLiteral("showV4Predictions"));
                 auto* assignments = editor->container()->findChild<QCheckBox*>(QStringLiteral("showV4Assignments"));
-                bool ok = view && view->isHidden() && bonds && predictions && assignments
-                    && toggle && refine && verify && !toggle->isChecked() && !refine->isHidden() && verify->isHidden();
+                auto* doubtful = editor->container()->findChild<QCheckBox*>(QStringLiteral("showDoubtfulSites"));
+                bool ok = view && !view->isHidden() && bonds && predictions && assignments
+                    && doubtful && doubtful->isChecked() && !doubtful->isHidden()
+                    && toggle && refine && verify && toggle->isChecked() && refine->isHidden() && !verify->isHidden();
                 if(ok) {
                     const bool original = dl->refineWithLocalLattice();
-                    toggle->click();
                     ok = dl->useMLVacV4() && refine->isHidden() && !verify->isHidden() && verify->isChecked();
                     verify->click();
                     ok &= !dl->verifyWithDelaunay() && !view->isHidden();
@@ -472,7 +473,7 @@ void GuiEditorsSelfTestService::tick()
                     assignments->click();
                     ok &= dl->showV4Bonds() && dl->showV4Predictions() && dl->showV4Assignments();
                     toggle->click();
-                    ok &= view->isHidden() && !dl->useMLVacV4() && verify->isHidden() && !refine->isHidden() && dl->refineWithLocalLattice() == original;
+                    ok &= view->isHidden() && doubtful->isHidden() && !dl->useMLVacV4() && verify->isHidden() && !refine->isHidden() && dl->refineWithLocalLattice() == original;
                 }
                 if(!ok) {
                     _failures++;

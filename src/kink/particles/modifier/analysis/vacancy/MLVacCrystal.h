@@ -1,9 +1,11 @@
 // Native implementation of Site Balance Analysis (SBA), formerly ML-VAC v4 (ML-VAC afafe0a9, detector_v4.py).
+// The choice of mode and the local mode follow core.py, local.py and _patch.py of delaunayvac 0.3.1 (6c53848).
 // Coordinates are relative to the box origin. Only the adapter uses Kink's data objects.
 #pragma once
 #include <array>
 #include <cmath>
 #include <compare>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -46,8 +48,15 @@ struct Marker {
 struct Link {
     int a, b, type;
 };
+// Whole numbers all the sites of the crystal: vacancies minus extra atoms is a balance. Local numbers a patch around
+// each hole, for a crystal that flowed: an estimate, without sites, extra atoms or balance.
+enum class Mode { Whole, Local };
 struct Result {
-    V scale{};
+    V scale{1, 1, 1};
+    Mode mode = Mode::Whole;
+    bool aligned = true;  // The cube axes are seen along the box. If not, strain is not undone (scale 1).
+    double support = 0;   // Share of the walks around the box that agree on its periods.
+    Points doubtful;      // Local mode only: vacancies or free volume. Not among the vacancies.
     int sites = 0, extra = 0, dropped = 0, recombined = 0, focus = 0;
     bool certain = false;
     Points vacancies;
@@ -58,8 +67,11 @@ struct Result {
 };
 
 using Check = void (*)();
-Result analyse(Points x, V box, double a0, bool bcc, int layers, int focus, Check check);
-Points fitVoids(const Points& x, V box, Points centers, double a0, bool bcc, Check check);
+// Centers of the Delaunay holes of the rescaled crystal. Only the local mode calls it.
+using Holes = std::function<Points(const Points& x, V box)>;
+Result analyse(Points x, V box, double a0, bool bcc, int layers, int focus, const Holes& holes, Check check);
+// torn: a group of holes is so wide that its images were joined on opposite sides, and the count is probably too high.
+Points fitVoids(const Points& x, V box, Points centers, double a0, bool bcc, bool& torn, Check check);
 int matches(const Points& a, const Points& b, V box, Check check);
 
 }  // namespace Kink::MLVac

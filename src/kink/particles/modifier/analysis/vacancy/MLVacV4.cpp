@@ -5,6 +5,7 @@
 
 #include "MLVacCrystal.h"
 #include <kink/delaunay/DelaunayTessellation.h>
+#include <optional>
 
 namespace Kink {
 
@@ -103,13 +104,10 @@ void populateView(const MLVac::Result& graph, const MLVacV4View& view, const Sim
     }
 }
 
-// Geogram supplies the tetrahedra in the same strain-corrected cell as v4.
-// Verification uses the ML-VAC absolute cutoffs separately from the classic overlay.
-MLVac::Points verifySites(MLVac::Points& x, MLVac::V box, MLVac::V scale, double a0, bool bcc, TaskProgress& progress)
+// Geogram supplies the tetrahedra in the same strain-corrected cell as v4. The points lie inside the box.
+// The ML-VAC absolute cutoffs are separate from the classic overlay.
+MLVac::Points holeCenters(const MLVac::Points& x, MLVac::V L, double a0, bool bcc, TaskProgress& progress)
 {
-    const auto L = box * scale;
-    for(auto& p : x) p = (p.wrap(box) * scale).wrap(L);
-    std::sort(x.begin(), x.end());
     auto cell = DataOORef<SimulationCell>::create(ObjectInitializationFlag::DontCreateVisElement,
                                                   Box3(Point3::Origin(), Point3(L[0], L[1], L[2])), true, true, true);
     std::vector<Point3> positions;
@@ -144,9 +142,7 @@ MLVac::Points verifySites(MLVac::Points& x, MLVac::V box, MLVac::V scale, double
         if(!grow) break;
         if(2 * pad > .5 * std::min({L[0], L[1], L[2]})) throw Exception(QObject::tr("Delaunay hole reaches the periodic image limit."));
     }
-    auto sites = MLVac::fitVoids(x, L, std::move(centers), a0, bcc, [] { this_task::throwIfCanceled(); });
-    for(auto& p : sites) p = (p / scale).wrap(box);
-    return sites;
+    return centers;
 }
 
 }  // namespace
@@ -164,16 +160,25 @@ MLVacV4Result runMLVacV4(const BufferReadAccess<Point3>& positions, const Simula
     }
     auto check = [] { this_task::throwIfCanceled(); };
     MLVac::Result data;
+    // The local mode and the verification use the same holes.
+    std::optional<MLVac::Points> centers;
+    const MLVac::Holes holes = [&](const MLVac::Points& points, MLVac::V L) {
+        centers = holeCenters(points, L, a0, bcc, progress);
+        return *centers;
+    };
     try {
-        data = MLVac::analyse(verify ? x : std::move(x), box, a0, bcc, view.layers, view.focus, check);
+        data = MLVac::analyse(verify ? x : std::move(x), box, a0, bcc, view.layers, view.focus, holes, check);
     }
     catch(const std::runtime_error& ex) {
         throw Exception(QObject::tr("Site Balance Analysis failed. %1").arg(QString::fromUtf8(ex.what())));
     }
     MLVacV4Result result;
+    result.local = data.mode == MLVac::Mode::Local;
+    result.aligned = data.aligned;
+    result.support = data.support;
     result.sites = data.sites;
     result.extra = data.extra;
-    result.balance = data.sites - qint64(positions.size());
+    result.balance = result.local ? 0 : data.sites - qint64(positions.size());
     result.certain = data.certain;
     result.dropped = data.dropped;
     result.recombined = data.recombined;
@@ -181,11 +186,22 @@ MLVacV4Result runMLVacV4(const BufferReadAccess<Point3>& positions, const Simula
     for(const auto& warning : data.warnings) result.warnings.push_back(QString::fromStdString(warning));
     result.contested.assign(data.contested.begin(), data.contested.end());
     for(auto p : data.vacancies) vacancies.push_back(origin + Vector3(p[0], p[1], p[2]));
+    for(auto p : data.doubtful) result.doubtful.push_back(origin + Vector3(p[0], p[1], p[2]));
     if(view.overlay) populateView(data, view, cell, a0, vacancies, result);
-    if(verify) {
+    if(verify && !data.aligned) {
+        result.delaunayNote = QObject::tr("Not applied: the cube axes of the crystal are not those of the box, or are not seen.");
+    }
+    else if(verify) {
         progress.setText(QObject::tr("Checking SBA sites with Delaunay"));
         try {
-            auto other = verifySites(x, box, data.scale, a0, bcc, progress);
+            const auto L = box * data.scale;
+            for(auto& p : x) p = (p.wrap(box) * data.scale).wrap(L);
+            std::sort(x.begin(), x.end());
+            if(!centers) centers = holeCenters(x, L, a0, bcc, progress);
+            bool torn = false;
+            auto other = MLVac::fitVoids(x, L, std::move(*centers), a0, bcc, torn, check);
+            for(auto& p : other) p = (p / data.scale).wrap(box);
+            if(torn) result.delaunayNote = QObject::tr("A group of vacancies is too wide for this box and the Delaunay count is probably too high.");
             result.delaunay = other.size();
             result.matched = MLVac::matches(data.vacancies, other, box, check);
             result.verified = result.matched == result.delaunay && result.matched == qint64(vacancies.size());

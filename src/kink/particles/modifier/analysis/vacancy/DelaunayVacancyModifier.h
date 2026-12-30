@@ -34,7 +34,8 @@ namespace Kink {
 /**
  * \brief Reference-free vacancy detection based on Delaunay voids and a locally fitted lattice.
  *
- * Optional Site Balance Analysis (SBA, ported from ML-VAC v4) numbers the periodic crystal using reciprocal bonds. Its output is independent
+ * Site Balance Analysis (SBA, ported from ML-VAC v4), the default of new modifiers, numbers the periodic crystal using reciprocal bonds.
+ * In a crystal that flowed it numbers a patch around each hole instead, and the count is an estimate. Its output is independent
  * of the optional one-to-one comparison with the ML-VAC Delaunay detector. Both modes use the
  * cluster and neighborhood outputs described below.
  *
@@ -103,7 +104,7 @@ protected:
     void loadFromStreamComplete(ObjectLoadStream& stream) override;
 
 private:
-    void initializeNeighborhoodVis(ObjectInitializationFlags flags);
+    void initializeSbaVis(ObjectInitializationFlags flags);
 
     /// The crystal lattice of the material.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(LatticeType{BCC}, lattice, setLattice, PROPERTY_FIELD_MEMORIZE);
@@ -111,9 +112,13 @@ private:
     /// The lattice constant a0 in simulation length units. 0 = estimate from the current frame.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(FloatType{0}, latticeConstant, setLatticeConstant, PROPERTY_FIELD_MEMORIZE);
 
-    /// Number the entire periodic crystal. Older scenes retain the classic method.
+    /// Site Balance Analysis. The value here is that of scenes saved without this field, which retain the classic method.
+    /// initializeObject() turns it on in new modifiers.
     DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, useMLVacV4, setUseMLVacV4);
     DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{true}, verifyWithDelaunay, setVerifyWithDelaunay);
+
+    /// Display the sites that may be vacancies or free volume in a crystal that flowed. They are never counted.
+    DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{true}, showDoubtfulSites, setShowDoubtfulSites);
 
     /// Optional diagnostic layers around one vacancy, numbered in detector output order.
     DECLARE_MODIFIABLE_PROPERTY_FIELD(bool{false}, showV4Bonds, setShowV4Bonds);
@@ -136,6 +141,7 @@ private:
     /// Radius of the circumcenter marker particles in simulation length units.
     DECLARE_MODIFIABLE_PROPERTY_FIELD_FLAGS(FloatType{0.25}, voidCenterMarkerRadius, setVoidCenterMarkerRadius, PROPERTY_FIELD_MEMORIZE);
 
+    DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<ParticlesVis>, doubtfulSitesVis, setDoubtfulSitesVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_OPEN_SUBEDITOR);
     DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<ParticlesVis>, v4MarkersVis, setV4MarkersVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_OPEN_SUBEDITOR);
     DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<BondsVis>, v4LinksVis, setV4LinksVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_OPEN_SUBEDITOR);
     DECLARE_MODIFIABLE_REFERENCE_FIELD_FLAGS(OORef<SurfaceMeshVis>, delaunayMeshVis, setDelaunayMeshVis, PROPERTY_FIELD_DONT_PROPAGATE_MESSAGES | PROPERTY_FIELD_MEMORIZE | PROPERTY_FIELD_OPEN_SUBEDITOR);

@@ -11,23 +11,51 @@ For a strain series, supply the known unstrained lattice constant to keep the sa
 Choosing the detector
 """""""""""""""""""""
 
-By default, the classic detector locates large empty circumspheres in a Delaunay tessellation.
+New modifiers use Site Balance Analysis (SBA) and compare it with a Delaunay detector.
+Scenes saved with an earlier version keep the detector they were saved with.
+
+Turning off :guilabel:`Use Site Balance Analysis (SBA)` selects the classic detector, which locates large empty
+circumspheres in a Delaunay tessellation. It also works in boxes that are not periodic or not aligned with the axes.
 :guilabel:`Separate vacancy clusters (local lattice fit)` fits a lattice around each group of voids
 and reports its empty sites. Turning this off reports merged void centers, which may represent several vacancies.
 
-:guilabel:`Use Site Balance Analysis (SBA)` switches to crystal numbering. SBA was previously called ML-VAC v4,
-and saved identifiers such as attribute names keep the old name. It requires a fully periodic, axis-aligned
-3D box with positive lengths in angstroms. The procedure measures the mean strain from
-the {200} reflections along the box axes. It assumes a single crystal with identifiable peaks.
-The detector follows reciprocal neighbor bonds around the box to determine the number of lattice sites.
-It assigns atoms to sites and maps the empty sites back to the input coordinates.
-The site balance equals the number of vacancies minus the number of atoms without a site.
+SBA was previously called ML-VAC v4, and saved identifiers such as attribute names keep the old name.
+It requires a single BCC or FCC crystal in a fully periodic, axis-aligned 3D box with positive lengths in angstroms.
+Free surfaces, grain boundaries and HCP regions are outside its scope.
+It measures the mean strain from the {200} reflections along the box axes and undoes it before counting.
+If the cube axes of the crystal are not those of the box, or are not seen, it counts without undoing the strain
+and flags the result.
+
+SBA chooses between two modes for every frame:
+
+* **Whole crystal.** It follows reciprocal neighbor bonds around the box to determine the number of lattice sites,
+  assigns atoms to sites and maps the empty sites back to the input coordinates.
+  The site balance equals the number of vacancies minus the number of atoms without a site.
+* **Local.** In a crystal that slipped or is very disordered, it numbers a separate patch of atoms around each hole.
+  There is no balance behind this count: it is an estimate. It needs the cube axes along the box.
+
+The status tells how far to trust the count:
+
+* ``confirmed``: the whole crystal was numbered, the balance is certain and there are no warnings.
+* ``flagged``: the whole crystal was numbered, but there is something to check in the warnings or the balance is uncertain.
+* ``estimate``: local mode.
+
+.. warning::
+
+   Near melting, the local mode misses most vacancies of a crystal that did not flow, and it can report none.
+   The choice of mode follows walks through the bonds whose result depends on the atoms where they start,
+   so a hot crystal can be sent to the local mode by mistake. Do not read a low estimate in a hot crystal as an absence of vacancies.
+
+In local mode, yellow markers show **doubtful sites**: places that may be vacancies or only free volume.
+They are never included in the counts, the clusters or the chart. :guilabel:`Show doubtful sites` hides them.
 
 :guilabel:`Verify SBA sites with Delaunay` is enabled initially. It runs the ML-VAC Delaunay
 detector on the same rescaled frame. This separate check uses the ML-VAC lengths in angstroms.
 Agreement requires equal counts and a one-to-one match of all positions at periodic distances
-strictly below 1.2 Å in the input frame. A discrepancy produces a warning. The displayed sites,
-clusters and vacancy count always come from SBA. Disable verification to avoid its additional cost.
+strictly below 1.2 Å in the input frame. The status panel reports a discrepancy, but it does not change the status of SBA.
+The displayed sites, clusters and vacancy count always come from SBA. Disable verification to avoid its additional cost.
+The check is not applied if the cube axes are not along the box. A note warns when a group of vacancies is so wide
+for the box that the Delaunay count is probably too high.
 The mesh and empty-sphere markers are optional visualizations of Kink's classic geometry in the input frame.
 
 Exploring a vacancy with Site Balance Analysis
@@ -57,6 +85,7 @@ across opposite faces of the box.
 and does not track a defect through time. If the number exceeds the count, the last vacancy is shown.
 Without vacancies, the neighborhood is centered on the first extra atom or, if none exists, the cell center.
 The status panel reports the actual focus and counts for the visible layers.
+The neighborhood is not available in local mode, which does not number the whole crystal.
 
 Output
 """"""
@@ -75,6 +104,10 @@ is available in the data inspector. The common vacancy count is
 
 The following attributes have the prefix ``DelaunayVacancy.v4.``.
 
+* ``mode`` is ``whole`` or ``local``, and ``status`` is ``confirmed``, ``flagged`` or ``estimate``.
+  ``support`` is the share of the walks around the box that agree on its periods.
+* ``doubtful_count`` is the number of doubtful sites. It exists only in local mode, where ``sites``, ``extra``,
+  ``balance``, ``dropped``, ``recombined`` and the site property ``ML-VAC Contested`` do not.
 * ``sites``, ``extra``, ``balance`` and ``certain`` describe the lattice and its balance.
   A certain balance can still have ambiguous vacancy–interstitial pairs.
 * ``scale_x``, ``scale_y`` and ``scale_z`` give the factors applied to positions relative to the cell origin.
@@ -84,9 +117,12 @@ The following attributes have the prefix ``DelaunayVacancy.v4.``.
   The site property ``ML-VAC Contested`` flags ambiguous positions.
 * ``check_requested`` records whether verification was selected. A completed check adds
   ``delaunay_count``, ``matched`` and ``verified``. A failed check reports ``check_error``.
+  ``delaunay_note`` tells why the check was not applied, or that its count is probably too high.
 * With a neighborhood layer enabled, ``focus`` is the displayed vacancy number (0 without vacancies).
   ``local_bonds``, ``predictions`` and ``assignments`` count the corresponding visualized elements.
   A disabled layer contributes zero.
+
+Doubtful sites are in the separate particle object ``sba-doubtful-sites``.
 
 The separate ``mlvac-v4-neighborhood`` particle object keeps diagnostic markers out of vacancy counts,
 cluster statistics and the primary particle output. Its ``ML-VAC Role`` values identify atoms (0),

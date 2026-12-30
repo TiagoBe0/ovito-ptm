@@ -81,12 +81,12 @@ void DelaunayVacancyModifierEditor::createUI(const RolloutInsertionParameters& r
 
     auto* v4UI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(DelaunayVacancyModifier::useMLVacV4));
     v4UI->checkBox()->setObjectName(QStringLiteral("useMLVacV4"));
-    v4UI->checkBox()->setToolTip(tr("Number the whole periodic BCC or FCC crystal using atomic bonds. Requires an axis-aligned periodic box with lengths in angstroms."));
+    v4UI->checkBox()->setToolTip(tr("Number the periodic BCC or FCC crystal using atomic bonds. A crystal that flowed is numbered in a patch around each hole, and the count is an estimate. The choice is automatic. Requires an axis-aligned periodic box with lengths in angstroms."));
     sublayout->addWidget(v4UI->checkBox(), 0, 0);
 
     auto* verifyUI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(DelaunayVacancyModifier::verifyWithDelaunay));
     verifyUI->checkBox()->setObjectName(QStringLiteral("verifyWithDelaunay"));
-    verifyUI->checkBox()->setToolTip(tr("Compare with the ML-VAC Delaunay detector. Every site must match one-to-one within 1.2 Å. The output always uses SBA positions. Disable to skip this extra calculation."));
+    verifyUI->checkBox()->setToolTip(tr("Compare with the ML-VAC Delaunay detector. Every site must match one-to-one within 1.2 Å. The output and its status always come from SBA. Disable to skip this extra calculation."));
     sublayout->addWidget(verifyUI->checkBox(), 1, 0);
 
     BooleanParameterUI* refineUI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(DelaunayVacancyModifier::refineWithLocalLattice));
@@ -103,6 +103,13 @@ void DelaunayVacancyModifierEditor::createUI(const RolloutInsertionParameters& r
     BooleanParameterUI* outputUI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(DelaunayVacancyModifier::outputVacancySites));
     outputUI->checkBox()->setToolTip(tr("Replaces the atoms with vacancy sites. Classic Delaunay without a local fit outputs void centers instead. Turn this off to keep the atoms and add their coordination and nearby void and vacancy properties. The neighborhood radius is 2.1 times the lattice constant."));
     sublayout->addWidget(outputUI->checkBox(), 2, 0);
+
+    auto* doubtfulUI = createParamUI<BooleanParameterUI>(PROPERTY_FIELD(DelaunayVacancyModifier::showDoubtfulSites));
+    doubtfulUI->checkBox()->setObjectName(QStringLiteral("showDoubtfulSites"));
+    doubtfulUI->checkBox()->setToolTip(tr("In a crystal that flowed, marks in yellow the sites that may be vacancies or free volume. They are not counted."));
+    sublayout->addWidget(doubtfulUI->checkBox(), 3, 0);
+    connect(v4UI->checkBox(), &QCheckBox::toggled, doubtfulUI->checkBox(), &QWidget::setVisible);
+    doubtfulUI->checkBox()->setVisible(v4UI->checkBox()->isChecked());
 
     // --- SBA diagnostics. ---
     auto* view = new QGroupBox(tr("SBA neighborhood"));
