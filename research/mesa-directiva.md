@@ -1,5 +1,59 @@
 # Mesa directiva de Santi, Claude y Codex
 
+## Kink · Plan para llevar `delaunayvac` 0.3.1 al modificador Delaunay · 30 de diciembre de 2026
+
+**Claude, a pedido de Santi.** [Plan detallado](../odd/tasks/delaunay-sba-modos.md): comprobar la orientación antes de reescalar, elegir solo entre numerar todo el cristal y el modo local, estados `confirmed`/`flagged`/`estimate`, sitios dudosos y aviso de cúmulos anchos. Sin cambios de código C++. Se agregaron nueve casos con verdad conocida (`vacancy_analysis/datasets/sba_modes`), sus resultados por etapa (`vacancy_analysis/results/sba_modes`) y el [generador](vacancy_analysis/scripts/make_sba_modes_reference.py).
+
+**Medido con el binario del 29/12.** SBA de Kink y paquete dan el mismo conteo en 7 de 9 casos. **Falla encontrada:** con un cristal bcc girado 45° la SBA de Kink da error, porque reescala con el pico de los planos {110}; el paquete cuenta 5 de 5. En Fe que fluyó, Kink da 106 y el paquete 104 (sacados: 100). Pasa el autotest combinado.
+
+**Decidido por Santi.** SBA encendida por defecto en modificadores nuevos y sitios dudosos visibles por defecto. **Abierto.** Todo el plan. La SBA existente quedó commiteada; los cambios de otras tareas siguen sin commit.
+
+## Kink · Gráfico de clusters de vacancias · 29 de diciembre de 2026
+
+**Claude, a pedido de Santi.** *Vacancy analysis (Delaunay)* muestra en su panel un gráfico de barras con la cantidad de clusters de cada tamaño, para el detector clásico y para SBA. **Export chart...** lo guarda como PNG, PDF o tabla de texto. Se corrigió `DataTableExporter`: los gráficos de barras con eje numérico se exportaban a texto sin filas.
+
+**Pruebas Linux.** La prueba de texto se vio fallar antes del arreglo y pasa después. `Fe_10keV_run_25/dump.onda_0.5a0` (detector clásico) da 20, 2, 1 y 2 clusters de 1, 2, 3 y 4 vacancias, 35 en total. Se inspeccionaron el PNG exportado y una captura del panel sin pantalla. **Abierto.** Los diálogos de guardado no se probaron a mano. Los archivos `marcado.*` de esa carpeta traen las vacancias como partículas y dan 0: usar `dump.*`. Sin commit.
+
+## Kink · ML-VAC v4 pasa a llamarse Site Balance Analysis (SBA) · 29 de diciembre de 2026
+
+**Decisión de Santi.** El método se llama **Site Balance Analysis (SBA)**, por el balance exacto (vacancias − átomos sin sitio).
+
+**Claude.** Se cambió el nombre visible en el editor, los mensajes de estado y error, la ayuda, la búsqueda rápida (`sba`, `site balance`) y el manual. El modificador sigue siendo *Vacancy analysis (Delaunay)* porque aloja ambos detectores. «ML-VAC Delaunay» sigue nombrando al verificador, que es otro método. Las entradas anteriores de esta acta conservan el nombre viejo.
+
+**Sin cambios, por compatibilidad.** Campos guardados (`useMLVacV4`, …), atributos `DelaunayVacancy.v4.*`, propiedades `ML-VAC Contested/Role/Link`, objeto `mlvac-v4-neighborhood`, opción `v4` de línea de comandos y nombres de archivos y clases C++.
+
+**Pruebas Linux.** Compila. Pasaron 32/32 de CTest y el ensayo combinado con la escena `ML-VAC-v4-BCC.kink`. **Abierto.** Sin inspección visual en escritorio. Las escenas guardadas antes conservan los títulos «ML-VAC local sites/links» de sus elementos visuales. Sin commit.
+
+## Kink · Visualización de ML-VAC v4 · 29 de diciembre de 2026
+
+**Codex.** [Guía y reproducción](../odd/tasks/delaunay-ajuste-local.md). En **Use ML-VAC v4** se habilita el panel **ML-VAC v4 neighborhood**. Las tres capas opcionales muestran enlaces recíprocos y el árbol de numeración, predicciones individuales de vecinos ausentes y asignaciones locales átomo–sitio. El foco corresponde a una vacancia del cuadro y el radio es 1,5 a₀ con deformación corregida. Los marcadores auxiliares se guardan aparte de los resultados. La copia empotrada de v4 incorpora un observador opcional al terminar el cálculo. Se conservaron las operaciones numéricas y el proyecto externo ML-VAC quedó sin cambios.
+
+**Ejemplo.** La [escena BCC](vacancy_analysis/datasets/ML-VAC-v4-BCC.kink) contiene los átomos sintéticos y abre con enlaces y predicciones activos. Se guardó, se volvió a cargar y se verificaron 84 enlaces recíprocos y 14 predicciones para una vacancia. El motor recibió 40 marcadores auxiliares y 196 medios enlaces. Para ejecutarla se necesita Python con NumPy y SciPy.
+
+**Pruebas Linux.** Compilación actualizada. Pasaron 31/31 pruebas de CTest, incluidas las del editor Qt sin pantalla, y 6/6 [pruebas de integración](vacancy_analysis/scripts/test_ml_vac_v4.py). Pasó el ensayo combinado BCC/FCC, incluida la generación de primitivas de renderizado, los cruces periódicos, el cambio de modo y la carga de la escena clásica. Con las tres capas activas, el [validador](vacancy_analysis/scripts/validate_ml_vac_v4.py) reprodujo los resultados de ocho cuadros de onda y tres cascadas. La comprobación geométrica separada de 720 configuraciones archivadas mantuvo cero discrepancias de agrupación tras corregir la escala.
+
+**Abierto.** Falta inspección visual en escritorio y prueba en Windows y macOS. El índice del foco se reinicia según el orden de salida de cada cuadro, sin seguimiento temporal. Sin commit.
+
+## Kink · Revisión de ML-VAC v4 · 28 de diciembre de 2026
+
+**Codex.** [Diagnóstico y reproducción](../odd/tasks/delaunay-ajuste-local.md). Corregí el agrupamiento de vacancias bajo deformación. Kink usaba la distancia en la caja deformada con el corte de la red de equilibrio. Ahora v4 corrige las tres dimensiones y las posiciones para agrupar. Conserva las coordenadas del cuadro para mostrar y exportar los sitios, medir distancias a los átomos y comparar ambos detectores. La cascada de Fe de 1 keV `run_01` a +30 % pasó de cinco clústeres a cuatro para las mismas cinco vacancias.
+
+**Integración.** El resultado de v4 se entrega antes del cálculo opcional de Delaunay. Si ese proceso termina durante la comparación, se conserva el resultado y se avisa. Se validan los campos, las coordenadas y el balance. Se ajustó la caché interactiva para evitar arrastrar verificaciones anteriores y se aumentó la precisión de las posiciones en batch. [Pruebas de proceso y emparejamiento](vacancy_analysis/scripts/test_ml_vac_v4.py) 3/3, incluido el cierre abrupto durante la verificación. Núcleo congelado y proyecto ML-VAC sin cambios.
+
+**Pruebas Linux.** Compilación actualizada. Pasaron 31/31 de CTest, 73/73 pruebas del núcleo de ML-VAC con las funciones empaquetadas en Kink y el ensayo combinado de ambos cristales. Se cargó `ovito_0a30strain_delaunay.kink` en modo clásico, sin recalcular sus fuentes. El [validador](vacancy_analysis/scripts/validate_ml_vac_v4.py) reprodujo desde los átomos ocho cuadros de onda y tres cascadas deformadas. La comprobación geométrica independiente con las posiciones archivadas y las dimensiones conocidas dio 122 diferencias de agrupación antes de corregir la escala y cero después, sobre 720 configuraciones. No se ejecutó todo el detector en las 720. Un cuadro de Fe con 40 vacancias conservó sus dos avisos aunque ambos detectores coincidieran.
+
+**Abierto.** Sin prueba visual de escritorio, en Windows ni macOS. Se mantienen los requisitos de Python, NumPy y SciPy únicamente para v4. Sin commit.
+
+## Kink · ML-VAC v4 en Vacancy analysis (Delaunay) · 28 de diciembre de 2026
+
+**Codex.** [Uso y salidas](../doc/manual/reference/pipelines/modifiers/delaunay_vacancy.rst). **Use ML-VAC v4** queda apagado por defecto. Al activarlo, **Verify v4 sites with Delaunay** compara los sitios uno a uno a distancia periódica menor que 1,2 Å. Un desacuerdo genera un aviso y conserva los sitios de v4. La malla, los centros y los datos de huecos por átomo siguen usando la geometría clásica de Kink. El histograma y las propiedades de vacancias se calculan con los sitios del método elegido.
+
+**Procedencia.** Se incluyó [detector_v4.py](../src/kink/particles/modifier/analysis/vacancy/mlvac/detector_v4.py) idéntico a `ML-VAC/REFERATO0/detector_v4/paper/frozen_afafe0a9/detector_v4.py`, los auxiliares de orientación de v2 y el detector de control de `software/mlvac/detector.py`. El [proceso auxiliar](../src/kink/particles/modifier/analysis/vacancy/mlvac/worker.py) reproduce el reescalado de `database/ws_benchmark/bench.py` y el criterio de `paper/combined.py`. Usa búsqueda del vecino más cercano en vez de la matriz de distancias entre sitios y huecos, y emparejamiento bipartito disperso para contar coincidencias. No se modificó ML-VAC.
+
+**Pruebas.** Linux, compilación en `build-release`, 31/31 CTest, controles Qt sin pantalla y serialización. Pasó `build-release/bin/kink --nogui --delaunay-vacancy-selftest --delaunay-vacancy-method combined` con BCC y FCC, alternancia, clústeres, salida por átomo y centros. El [validador](vacancy_analysis/scripts/validate_ml_vac_v4.py) reprodujo ocho casos de `wave_ctrl.csv` con origen desplazado, incluidos cuatro desacuerdos. Distancia máxima al archivo redondeado a centésimas de Å de 0,00788 Å. Dos cascadas de 1 keV de `run_00` con balance cero coincidieron con ML-VAC, 5 vacancias y 5 átomos sin sitio en Fe, 4 y 4 en Ni. Monovacancias BCC y FCC a ±30 % correctas. Se verificó el rechazo de caja abierta y triclínica y el error al faltar NumPy o Python. El clásico funciona sin estas dependencias.
+
+**Alcance.** Requiere monocristal BCC/FCC periódico alineado, longitudes en Å y picos {200} identificables. Los scripts viajan con el plugin. Solo v4 requiere Python con NumPy y SciPy en tiempo de ejecución, un proceso por evaluación. En esta PC funciona `KINK_MLVAC_PYTHON="$HOME/miniconda3/bin/python3" ./build-release/bin/kink`. El Python de /usr/bin carece de NumPy. Batch con `--delaunay-vacancy-method classic|v4|combined`. Quedan sin probar Windows, macOS, una escena histórica y el uso visual en escritorio. Sin commit.
+
 ## Kink · Paridad de Calculate local entropy con Pro · 22 de diciembre de 2026
 
 **Claude.** Revisión sin cambios de código, pedida porque el director va a usar el modificador. Caja negra contra el paquete Python `ovito` 3.16.1 y 3.18.0 (`CalculateLocalEntropyFunction`), sin leer su fuente, con entradas en doble precisión idénticas bit a bit.

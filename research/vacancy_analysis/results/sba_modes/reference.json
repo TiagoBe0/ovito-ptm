@@ -1,0 +1,501 @@
+{
+ "package_commit": "6c5384857a094f9273d110abc742d104db2835ae",
+ "package_modified": false,
+ "cases": {
+  "fe_300K": {
+   "lattice": "bcc",
+   "a0": 2.8569,
+   "atoms": 8172,
+   "removed": 20,
+   "vacancies": 20,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "confirmed",
+   "delaunay": 20,
+   "delaunay_note": "",
+   "size_histogram": {
+    "20": 1
+   },
+   "warnings": [],
+   "stages": {
+    "peak_a": [
+     2.8615562138661836,
+     2.8604079755155705,
+     2.8605636102934855
+    ],
+    "peak_height": [
+     0.9568092511902805,
+     0.9540397499281181,
+     0.9545347805571257
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     0.9983728385821599,
+     0.9987736100774443,
+     0.9987192697689706
+    ],
+    "full_fraction": 0.9920460107684778,
+    "bonds": 114268,
+    "support": 1.0,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 8192,
+    "sites_by_planes": 8192,
+    "hole_centers": 108,
+    "torn": false
+   },
+   "whole_dropped": 0
+  },
+  "fe_900K": {
+   "lattice": "bcc",
+   "a0": 2.866,
+   "atoms": 9816,
+   "removed": 10,
+   "vacancies": 10,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "flagged",
+   "delaunay": 1,
+   "delaunay_note": "",
+   "size_histogram": {
+    "1": 5,
+    "2": 1,
+    "3": 1
+   },
+   "warnings": [
+    "an interstitial next to a vacancy at [6.8, 15.4, 4.4]: they count as recombined",
+    "an interstitial next to a vacancy at [7.9, 19.5, 38.3]: they count as recombined",
+    "an interstitial next to a vacancy at [8.7, 20.3, 25.7]: they count as recombined",
+    "an interstitial next to a vacancy at [14.8, 26.5, 31.0]: they count as recombined",
+    "an interstitial next to a vacancy at [43.5, 3.2, 42.9]: they count as recombined",
+    "there is an atom on the vacancy at [3.7, 6.6, 44.9]",
+    "there is an atom on the vacancy at [43.0, 11.5, 11.4]",
+    "an empty place at [0.4, 3.3, 48.4] that is not one of the vacancies"
+   ],
+   "stages": {
+    "peak_a": [
+     2.861874853802678,
+     2.8590129273745144,
+     2.8632044457038237
+    ],
+    "peak_height": [
+     0.2571322840239081,
+     0.3127003080285878,
+     0.23731576454862388
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     1.0014414139010448,
+     1.0024438758421081,
+     1.0009763725745715
+    ],
+    "full_fraction": 0.6030969845150774,
+    "bonds": 127586,
+    "support": 0.515761690754009,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 9826,
+    "sites_by_planes": 9826,
+    "hole_centers": 16,
+    "torn": false
+   },
+   "whole_dropped": 0
+  },
+  "fe_900K_2x2x1": {
+   "lattice": "bcc",
+   "a0": 2.866,
+   "atoms": 39264,
+   "removed": 40,
+   "vacancies": 40,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "flagged",
+   "delaunay": 4,
+   "delaunay_note": "",
+   "size_histogram": {
+    "1": 18,
+    "2": 4,
+    "3": 2,
+    "4": 2
+   },
+   "warnings": [
+    "the number of sites is not certain: the one that most walks around the box give does not agree with the volume of the crystal (the one used has 35 % of them)",
+    "zone at [45.4, 46.5, 37.6], 52 A in radius: 10 pairs of an empty site and an extra atom taken out as disorder",
+    "zone at [3.3, 3.5, 9.4], 28 A in radius: 9 pairs of an empty site and an extra atom taken out as disorder",
+    "an interstitial next to a vacancy at [6.8, 15.3, 4.4]: they count as recombined",
+    "an interstitial next to a vacancy at [6.8, 64.1, 4.4]: they count as recombined",
+    "an interstitial next to a vacancy at [7.8, 19.4, 38.3]: they count as recombined",
+    "an interstitial next to a vacancy at [7.8, 68.2, 38.3]: they count as recombined",
+    "an interstitial next to a vacancy at [8.7, 20.2, 25.7]: they count as recombined",
+    "an interstitial next to a vacancy at [8.7, 69.0, 25.7]: they count as recombined",
+    "an interstitial next to a vacancy at [14.8, 26.5, 31.0]: they count as recombined",
+    "an interstitial next to a vacancy at [14.8, 75.3, 31.0]: they count as recombined",
+    "an interstitial next to a vacancy at [43.5, 3.2, 42.9]: they count as recombined",
+    "an interstitial next to a vacancy at [43.5, 51.9, 42.9]: they count as recombined",
+    "an interstitial next to a vacancy at [55.5, 15.3, 4.4]: they count as recombined",
+    "an interstitial next to a vacancy at [55.5, 64.1, 4.4]: they count as recombined",
+    "an interstitial next to a vacancy at [56.6, 19.4, 38.3]: they count as recombined",
+    "an interstitial next to a vacancy at [56.6, 68.2, 38.3]: they count as recombined",
+    "an interstitial next to a vacancy at [57.4, 20.2, 25.7]: they count as recombined",
+    "an interstitial next to a vacancy at [57.4, 69.0, 25.7]: they count as recombined",
+    "an interstitial next to a vacancy at [63.5, 26.5, 31.0]: they count as recombined",
+    "an interstitial next to a vacancy at [63.5, 75.3, 31.0]: they count as recombined",
+    "an interstitial next to a vacancy at [92.2, 3.2, 42.9]: they count as recombined",
+    "an interstitial next to a vacancy at [92.2, 51.9, 42.9]: they count as recombined",
+    "there is an atom on the vacancy at [51.0, 5.2, 43.5]",
+    "there is an atom on the vacancy at [53.1, 4.3, 44.4]",
+    "there is an atom on the vacancy at [54.5, 8.6, 43.0]",
+    "there is an atom on the vacancy at [88.2, 91.0, 37.9]",
+    "there is an atom on the vacancy at [2.3, 54.0, 43.5]",
+    "there is an atom on the vacancy at [4.4, 53.1, 44.4]",
+    "there is an atom on the vacancy at [5.8, 57.4, 43.0]"
+   ],
+   "stages": {
+    "peak_a": [
+     2.8649674704656563,
+     2.8643012891098336,
+     2.8632044457038237
+    ],
+    "peak_height": [
+     0.2563706621841072,
+     0.3101243467314161,
+     0.23731576454862358
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     1.0003603983448286,
+     1.000593062921357,
+     1.0009763725745715
+    ],
+    "full_fraction": 0.6045232273838631,
+    "bonds": 510512,
+    "support": 0.35182477819245955,
+    "certain": false,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 39304,
+    "sites_by_planes": 39304,
+    "hole_centers": 64,
+    "torn": false,
+    "local_patch_sites": 12,
+    "local_empty_places": 4,
+    "local_places_without_site": 0,
+    "local_sure": 0
+   },
+   "whole_dropped": 19
+  },
+  "ni_wave": {
+   "lattice": "fcc",
+   "a0": 3.533,
+   "atoms": 10956,
+   "removed": 20,
+   "vacancies": 20,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "confirmed",
+   "delaunay": 27,
+   "delaunay_note": "",
+   "size_histogram": {
+    "20": 1
+   },
+   "warnings": [],
+   "stages": {
+    "peak_a": [
+     3.5261758893449047,
+     3.531433801648727,
+     3.530538445421084
+    ],
+    "peak_height": [
+     0.2140262611593683,
+     0.9779431800498279,
+     0.9781503198263195
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     1.0019352723372976,
+     1.0004435021125249,
+     1.0006972178938056
+    ],
+    "full_fraction": 0.9905987586710479,
+    "bonds": 131286,
+    "support": 1.0,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 10976,
+    "sites_by_planes": 10976,
+    "hole_centers": 179,
+    "torn": false
+   },
+   "whole_dropped": 0
+  },
+  "fe_flowed": {
+   "lattice": "bcc",
+   "a0": 2.8569,
+   "atoms": 27548,
+   "removed": 100,
+   "vacancies": 104,
+   "doubtful": 2,
+   "mode": "local",
+   "status": "estimate",
+   "delaunay": 108,
+   "delaunay_note": "",
+   "size_histogram": {
+    "1": 5,
+    "3": 1,
+    "96": 1
+   },
+   "warnings": [
+    "the count is an estimate, not a balance of sites and atoms: the crystal is slipped or very disordered (only 33 % of the walks around the box agree). If it did not flow and is only near melting, most vacancies can be missing"
+   ],
+   "stages": {
+    "peak_a": [
+     2.890834091435411,
+     2.6973766170737363,
+     3.030859704968023
+    ],
+    "peak_height": [
+     0.2607262536583811,
+     0.05139523530034618,
+     0.0437055523830263
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     0.9882614877360321,
+     1.0591401964102898,
+     0.9426038411864206
+    ],
+    "full_fraction": 0.9162189632641208,
+    "bonds": 380964,
+    "support": 0.32765289634647754,
+    "certain": false,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 27648,
+    "sites_by_planes": 27600,
+    "hole_centers": 378,
+    "torn": false,
+    "local_patch_sites": 113,
+    "local_empty_places": 101,
+    "local_places_without_site": 0,
+    "local_sure": 104
+   }
+  },
+  "fe_turned45": {
+   "lattice": "bcc",
+   "a0": 2.86,
+   "atoms": 5595,
+   "removed": 5,
+   "vacancies": 5,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "flagged",
+   "delaunay": null,
+   "delaunay_note": "not applied: the cube axes of the crystal are not those of the box, or are not seen: delaunay needs them there. If a0 and the lattice are right, try sba",
+   "size_histogram": {
+    "1": 5
+   },
+   "warnings": [
+    "the cube axes of the crystal are not those of the box, or are not seen: strain was not undone before counting"
+   ],
+   "stages": {
+    "peak_a": [
+     2.0219303561163993,
+     2.021786847982545,
+     2.8596022781361787
+    ],
+    "peak_height": [
+     0.9534056378427995,
+     0.9530523224082856,
+     0.9768074652669559
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": false,
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "full_fraction": 0.9874888293118856,
+    "bonds": 78260,
+    "support": 1.0,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 5600,
+    "sites_by_planes": null
+   },
+   "whole_dropped": 0
+  },
+  "wide_48": {
+   "lattice": "bcc",
+   "a0": 2.86,
+   "atoms": 1952,
+   "removed": 48,
+   "vacancies": 48,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "confirmed",
+   "delaunay": 81,
+   "delaunay_note": "a group of vacancies is too wide for this box and the count is probably too high: use sba",
+   "size_histogram": {
+    "48": 1
+   },
+   "warnings": [],
+   "stages": {
+    "peak_a": [
+     2.8590548155555107,
+     2.859221825118997,
+     2.8593924836553137
+    ],
+    "peak_height": [
+     0.9761407887838067,
+     0.9756959977338553,
+     0.9763824827260844
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     1.0003305933273285,
+     1.0002721631718696,
+     1.0002124634334597
+    ],
+    "full_fraction": 0.9313524590163934,
+    "bonds": 27030,
+    "support": 1.0,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 2000,
+    "sites_by_planes": 2000,
+    "hole_centers": 308,
+    "torn": true
+   },
+   "whole_dropped": 0
+  },
+  "void_300_of_1024": {
+   "lattice": "bcc",
+   "a0": 2.86,
+   "atoms": 724,
+   "removed": 300,
+   "vacancies": 300,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "confirmed",
+   "delaunay": null,
+   "delaunay_note": "not applied: hole radius reaches periodic pad; increase pad and repeat",
+   "size_histogram": {
+    "300": 1
+   },
+   "warnings": [],
+   "stages": {
+    "peak_a": [
+     2.8585667455878747,
+     2.857168196249526,
+     2.857715286751417
+    ],
+    "peak_height": [
+     0.9751088553437095,
+     0.9766174472434701,
+     0.9772162880135237
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     1.0005013891714571,
+     1.00099112252271,
+     1.0007994894590007
+    ],
+    "full_fraction": 0.6132596685082873,
+    "bonds": 9248,
+    "support": 1.0,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 1024,
+    "sites_by_planes": 1024,
+    "delaunay_error": "hole radius reaches periodic pad; increase pad and repeat"
+   },
+   "whole_dropped": 0
+  },
+  "void_1000_of_5488": {
+   "lattice": "bcc",
+   "a0": 2.86,
+   "atoms": 4488,
+   "removed": 1000,
+   "vacancies": 1000,
+   "doubtful": 0,
+   "mode": "whole",
+   "status": "confirmed",
+   "delaunay": null,
+   "delaunay_note": "not applied: hole radius reaches periodic pad; increase pad and repeat",
+   "size_histogram": {
+    "1000": 1
+   },
+   "warnings": [],
+   "stages": {
+    "peak_a": [
+     2.85940405549768,
+     2.8595912950311186,
+     2.8594832297905564
+    ],
+    "peak_height": [
+     0.9758428472295176,
+     0.9765582609067646,
+     0.9761144358292224
+    ],
+    "peaks_seen": true,
+    "bonds_along_axes": true,
+    "scale": [
+     1.0002084156316329,
+     1.000142924259698,
+     1.0001807215387941
+    ],
+    "full_fraction": 0.858957219251337,
+    "bonds": 60860,
+    "support": 1.0,
+    "certain": true,
+    "goes_around": [
+     true,
+     true,
+     true
+    ],
+    "sites_by_periods": 5488,
+    "sites_by_planes": 5488,
+    "delaunay_error": "hole radius reaches periodic pad; increase pad and repeat"
+   },
+   "whole_dropped": 0
+  }
+ }
+}
